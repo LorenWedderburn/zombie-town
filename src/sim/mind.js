@@ -36,8 +36,8 @@ const canUse=(s,l)=>!l.owner||l===s.home||!alive(l.owner)||rel(l.owner,s).t>=65;
 const overrun=l=>zInside(l)>0||(l.bar===0&&zNear(l.cx,l.cy,5)>3);
 function think(s){
   const night=darkness()>.5,fk=has(s,'Cowardly')?1.3:has(s,'Brave')?.3:.7,sc=has(s,'Scavenger')?1.25:1,opts=[];
-  const best=(key,w)=>{let bb=null,bs=0;for(const l of G.L){if(!(l.stock[key]>0)||!canUse(s,l))continue;const d=Math.hypot(l.cx-s.x,l.cy-s.y),dz=zNear(l.cx,l.cy,7),
-    v=w*(l.kind==='field'&&has(s,'Farmer')?1.4:1)*(l===s.home?1.5:1)/(1+d/30)/(1+dz*fk);if(v>bs){bs=v;bb=l}}return bb?[bb,bs]:null};
+  const best=(key,w)=>{let bb=null,bs=0;for(const l of G.L){if(!(l.stock[key]>0)||!canUse(s,l)||(s.noPath&&s.noPath[l.id]>G.clock))continue;const d=Math.hypot(l.cx-s.x,l.cy-s.y),dz=zNear(l.cx,l.cy,7),
+    v=w*(l.kind==='field'&&has(s,'Farmer')?1.4:1)*(l===s.home?1.5:1)*(avoided(s,l.cx,l.cy)?.15:1)/(1+d/30)/(1+dz*fk);if(v>bs){bs=v;bb=l}}return bb?[bb,bs]:null};
   const add=(kind,r)=>{if(r)opts.push({kind,b:r[0],v:r[1]})};
   if(s.inv.food<2)add('food',best('food',(s.hunger/100)**1.4*1.3*sc));
   if(s.inv.water<2)add('water',best('water',(s.thirst/100)**1.4*1.4*sc));
@@ -60,9 +60,9 @@ function think(s){
   }
   // shelter: home, or a trusted survivor's home if ours is overrun
   let shelter=s.home,mv=null;
-  if(overrun(s.home)){let bt=54;for(const o of G.S)if(alive(o)&&o!==s&&o.home!==s.home&&rel(s,o).t>bt&&!overrun(o.home)){bt=rel(s,o).t;mv=o}
+  if(overrun(s.home)||avoided(s,s.home.cx,s.home.cy)){let bt=54;for(const o of G.S)if(alive(o)&&o!==s&&o.home!==s.home&&rel(s,o).t>bt&&!overrun(o.home)){bt=rel(s,o).t;mv=o}
     if(mv)shelter=mv.home;else{let bd=1e9;for(const l of G.L){if(l.kind==='field')continue;const d=Math.hypot(l.cx-s.x,l.cy-s.y)+zNear(l.cx,l.cy,6)*20;if(d<bd){bd=d;shelter=l}}}}
-  const fat=has(s,'Night owl')?.8:1,restV=(s.fatigue/100)**2*1.3*fat+(night?.45:0);
+  const fat=has(s,'Night owl')?.8:1,restV=((s.fatigue/100)**2*1.3*fat+(night?.45:0))*(s.hunger>80||s.thirst>80?.15:1);
   const sleeper=G.S.find(o=>alive(o)&&o!==s&&o.sleeping&&inL(o,shelter)&&rel(s,o).t>=50),guarded=G.S.some(o=>alive(o)&&o.guarding&&inL(o,shelter));
   if(kn===2&&night&&sleeper&&!guarded&&s.fatigue<60)opts.push({kind:'guard',b:shelter,v:.75+(has(s,'Night owl')?.2:0)});
   opts.push({kind:mv?'movein':'rest',b:shelter,v:restV,mv});
@@ -77,7 +77,7 @@ function think(s){
   s.goal=o;s.sleeping=false;s.drive=null;
   if(o.b)s.path=pathTo(s,o.b);else if(o.p)s.path=pathToP(s,o.p);
   else{const gx=clamp(Math.floor(s.x+rnd(-8,8)),1,W-2),gy=clamp(Math.floor(s.y+rnd(-8,8)),1,H-2),gi=gy*W+gx;s.path=bfs(s.x,s.y,c=>c===gi)||[]}
-  if(!s.path){s.goal=null;return}
+  if(!s.path){if(o.b)(s.noPath=s.noPath||{})[o.b.id]=G.clock+30;s.goal=null;s.thinkT=.5;return}
   if(o.b&&o.kind!=='carry'&&Math.hypot(o.b.cx-s.x,o.b.cy-s.y)>22&&o.b.park>=0){const car=pickCar(s);if(car){const vt=ti(car),pp=bfs(s.x,s.y,c=>c===vt);if(pp){s.drive={v:car};s.path=pp}}}
   const tgt=o.b?o.b.name:o.p?o.p.first:'';
   s.status=o.kind==='evacuate'?'Evacuating to '+o.b.name:GL[o.kind]+(o.p?(o.p.first?' '+o.p.first:''):o.b&&o.kind!=='fortify'?' at '+o.b.name:'');
@@ -89,6 +89,12 @@ function think(s){
     if(c){c.goal={kind:'escort',p:s};c.lead=s;s.esc=c;c.path=pathToP(c,s);c.status='Covering '+s.first;say(c,pick(TH.escort).replace('{p}',s.first));log(s,`${s.first} asked ${c.first} to cover them on a run to ${o.b.name}.`,1)}
   }
 }
+function fled(s,z){
+  const near=s.dz&&G.clock-s.dz.t<25&&Math.hypot(s.dz.x-z.x,s.dz.y-z.y)<8;
+  s.dz={x:z.x,y:z.y,t:G.clock,n:near?s.dz.n+1:1};s.fleeT=1.2;
+  if(s.dz.n===3&&Math.hypot(s.home.cx-z.x,s.home.cy-z.y)<10){log(s,`${s.first} gave up trying to get back to ${s.home.name} for now.`,1,'avoid');say(s,"I can't get back in. Not with them there.")}
+}
+const avoided=(s,x,y)=>s.dz&&s.dz.n>=2&&G.clock-s.dz.t<25&&Math.hypot(s.dz.x-x,s.dz.y-y)<10;
 function dropGoal(s){if(s.goal&&s.goal.kind==='carry'&&s.goal.p2)s.goal.p2.carer=null;release(s);s.goal=null;s.path=null}
 function release(s){if(s.esc){const e=s.esc;if(e.lead===s){e.lead=null;if(e.goal&&e.goal.kind==='escort')e.goal=null}s.esc=null}}
 function arrive(s){
@@ -141,4 +147,4 @@ function arrivePerson(s){
   s.goal=null;s.path=null;s.thinkT=.3;
 }
 
-export { TH, GL, LOOT, canUse, overrun, think, dropGoal, release, arrive, finish, arrivePerson };
+export { TH, GL, LOOT, canUse, overrun, think, fled, avoided, dropGoal, release, arrive, finish, arrivePerson };

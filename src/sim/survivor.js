@@ -2,7 +2,7 @@
 import { G } from '../state.js';
 import { DT, bid, clamp, dist, pick, rnd, ti } from '../core.js';
 import { KNOW, learn } from './awareness.js';
-import { arrive, arrivePerson, dropGoal, finish, think } from './mind.js';
+import { arrive, arrivePerson, dropGoal, finish, fled, think } from './mind.js';
 import { bfs, follow, inL, nearest, pathToP, slide } from './movement.js';
 import { alive, has, trust } from './people.js';
 import { credit, social, turn } from './social.js';
@@ -27,7 +27,7 @@ function survivor(s,night){
     if(s.sleeping&&d<3){s.sleeping=false;s.goal=null;say(s,'Who are you? Get out of my house!')}
     if(kn===1&&s.gun&&s.inv.ammo>0&&d<2.5&&s.cd<=0){s.cd=.9;s.inv.ammo--;noise(s.x,s.y,14);G.shots.push({x1:s.x,y1:s.y,x2:z.x,y2:z.y,l:.2});if(Math.random()<.5){z.dead=true;G.kills++;s.kills++;credit(s,z);learn(s,20)}}
     const fl=kn===1?4:1.1;
-    if(d<fl&&!s.busy&&!(s.goal&&s.goal.kind==='check')){s.a=Math.atan2(s.y-z.y,s.x-z.x)+rnd(-.4,.4);slide(s,has(s,'Athlete')?3:2.4);dropGoal(s);s.status='Running!';
+    if(d<fl&&!s.busy&&!(s.goal&&s.goal.kind==='check')){s.a=Math.atan2(s.y-z.y,s.x-z.x)+rnd(-.4,.4);slide(s,has(s,'Athlete')?3:2.4);dropGoal(s);fled(s,z);s.status='Running!';
       if(s.thT<=0)say(s,kn?pick(["Something's very wrong with them.","Stay back!"]):pick(["Get off me! What's wrong with you?!","Are you drunk?! Back off!"]));return}
     if(kn===0&&s.thT<=0&&Math.random()<.01)say(s,pick(['That person looks really sick.','Is that guy drunk?','Someone should call an ambulance.']));
   }
@@ -39,10 +39,11 @@ function survivor(s,night){
       if(!s.inv.ammo){say(s,"I'm out of ammo!");log(s,`${s.first} ran out of ammo.`)}}
     else if(d<.9&&s.cd<=0){s.cd=.8;if(Math.random()<(has(s,'Brave')?.45:.22)){z.dead=true;G.kills++;s.kills++;credit(s,z);say(s,'Got one with my bare hands!')}}
     const flee=(!s.gun||!s.inv.ammo)?(has(s,'Cowardly')?6:3.5):2;
-    if(d<flee&&!s.busy&&!(s.goal&&s.goal.kind==='help'&&d>1.5)){s.a=Math.atan2(s.y-z.y,s.x-z.x)+rnd(-.4,.4);slide(s,has(s,'Athlete')?3:2.4);
+    if(d<flee&&!s.busy&&!(s.goal&&s.goal.kind==='help'&&d>1.5)){s.a=Math.atan2(s.y-z.y,s.x-z.x)+rnd(-.4,.4);slide(s,has(s,'Athlete')?3:2.4);fled(s,z);
       if(s.goal&&s.goal.kind!=='escort')dropGoal(s);s.path=null;s.sleeping=false;s.guarding=false;s.status='Running!';if(s.thT<=0)say(s,pick(['Too close!','Run, run, run!','Get away from me!']));return}
   }
-  if(s.sleeping){if(s.fatigue<5||s.hunger>85||s.thirst>85){s.sleeping=false;s.goal=null;say(s,'Morning. Or close enough.');if(KNOW(s)<2&&darkness()<.3&&Math.random()<.7){const l=G.L[bid[ti(s)]];if(l)setCurtains(l,false)}}return}
+  if(s.fleeT>0){s.fleeT-=DT;slide(s,has(s,'Athlete')?2.6:2);s.status='Running!';return}
+  if(s.sleeping){if((s.fatigue<5&&darkness()<.5)||s.hunger>85||s.thirst>85){s.sleeping=false;s.goal=null;say(s,'Morning. Or close enough.');if(KNOW(s)<2&&darkness()<.3&&Math.random()<.7){const l=G.L[bid[ti(s)]];if(l)setCurtains(l,false)}}return}
   if(s.guarding){if(s.fatigue>85||darkness()<.3){s.guarding=false;const b=s.goal.b;let n2=0;for(const o of G.S)if(alive(o)&&o.sleeping&&inL(o,b)){trust(o,s,8);n2++}
     if(n2)s.st.watch++;if(n2)log(s,`${s.first} kept watch over ${b.name} through the night.`,1,'watch');s.goal=null}return}
   if(s.busy>0){s.busy-=DT;if(s.busy<=0)finish(s);return}
@@ -60,7 +61,7 @@ function survivor(s,night){
     if(!ok){s.goal=null;return}
     if(s.goal.p&&dist(s,s.goal.p)<1.6){arrivePerson(s);return}
     const done=follow(s,(s.goal.kind==='carry'?1.25:has(s,'Athlete')?1.6:1.3)*(night?.85:1));
-    if(done&&s.goal.b&&inL(s,s.goal.b))arrive(s);else if(done&&s.goal.p)s.thinkT=0;else if(done){s.path=null;s.goal=null}
+    if(done&&s.goal.b&&inL(s,s.goal.b))arrive(s);else if(done&&s.goal.p)s.thinkT=.4;else if(done){s.path=null;s.goal=null}
   }
   s.stuckT+=DT;if(s.stuckT>2){if(Math.hypot(s.x-s.lx,s.y-s.ly)<.3&&s.goal&&!s.busy&&s.goal.kind!=='visit')dropGoal(s);s.lx=s.x;s.ly=s.y;s.stuckT=0}
 }
