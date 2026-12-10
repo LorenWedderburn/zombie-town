@@ -12,7 +12,7 @@ These came out of planning and should guide every session.
 - **Groups:** they form around leaders in different areas. Good leaders are fair, decisive and have a track record. Better leaders mean bigger groups, which mean more tension and splintering.
 - **The middle of a run:** carried by social friction (who does the chores, especially the supply runs) and needs (spoiling food, running out of medicine).
 - **Threat:** two or three big hordes in rough windows, plus small random arrivals drawn by noise. Runs end only when the named survivors are gone.
-- **Cast:** civilians step up into named characters. Strangers are rare, their arrival is a director moment, and they can step up too.
+- **Cast:** mostly adults, with children and elderly people in families; age sets stats (speed, strength, stamina, health) and carrying limits. Some households have dogs, which turn feral if abandoned and unfed. Civilians step up into named characters. Strangers are rare, their arrival is a director moment, and they can step up too.
 - **Conflict:** medium as the norm, with cooperation the default. Deaths between people are rare and come from broken bonds or splits gone wrong.
 - **Watching:** director mode runs fast, then drops to 1× on drama and waits for me to resume.
 - **Ending:** a late rescue with limited seats, bittersweet with the bitter leading.
@@ -47,9 +47,17 @@ These came out of planning and should guide every session.
 
 # Wave 1: cheap, dramatic ingredients
 
-These produce a story on almost every run and build on systems that already exist (trust, awareness, infection, location stock).
+These produce a story on almost every run and build on systems that already exist (trust, awareness, infection, location stock). Ages and stats come first because almost everything after depends on them.
 
-## Session 3: Memories
+## Session 3: Ages, stats and inventories
+
+> Give every person (survivors and civilians) an age group (child, adult or elderly) and stats derived from it with individual variation: speed, strength, stamina and health, all set in `rules.js`. Adults are most of the cast; each run should have some children and some elderly people, mostly inside families. Children are fast but weak, can't carry much or fight, and never do dangerous chores. Elderly people are slower, with less stamina, more often have medical needs, but bring skills and judgement. Replace unlimited inventories with a carry limit set by strength (items have weights), so supply runs mean choosing what to bring. Stats affect movement, fleeing, fighting, carrying and recovery. Households with children or elderly members weigh them in decisions like evacuating or long runs. Keep anything that happens to children off-screen in tone: logged plainly, never dwelt on. Show age and stats in the survivor file.
+
+**Done when:** a seeded run shows a family's decision shaped by a child or elderly member (for example refusing a long walk), and a supply run limited by what someone could carry.
+
+---
+
+## Session 4: Memories
 
 > Give survivors memories. Add a `memories` list to each survivor recording notable events involving other people (shared with me, refused me, stole from me, saved me, kept watch over me, warned me, abandoned me), with the day. Make memories matter: survivors won't ask someone who refused them, will rush to help someone who saved them, and get wary when someone who stole from them comes close. Show the five most recent memories in the survivor file and add a "Grudges and debts" section to the run report. New numbers go in `rules.js`.
 
@@ -57,7 +65,7 @@ These produce a story on almost every run and build on systems that already exis
 
 ---
 
-## Session 4: Rumours
+## Session 5: Rumours
 
 > Add rumours that spread by word of mouth like awareness does, but can be false. Examples: "the army is evacuating people from the school", "the hospital is safe", "the Timber yard is full of them", "there's food at Ashby Farm". A rumour starts from an event or at random, is passed on when people meet (believed more readily from someone trusted, less by sceptical traits), and changes decisions: believers head to the promised safety or avoid the warned place. Some rumours are true and some aren't; the sim decides when it starts one. When believers find the truth, trust in whoever told them changes. Log rumours starting, spreading and being proved right or wrong, and add a "Rumours" section to the run report.
 
@@ -65,7 +73,7 @@ These produce a story on almost every run and build on systems that already exis
 
 ---
 
-## Session 5: Hiding a bite
+## Session 6: Hiding a bite
 
 > Bitten survivors may hide it, depending on fear, trust in their household and traits. Hidden bites look normal to others. Medics and very close family have a daily chance to notice. If it's found before they turn, that's a big trust event, positive or negative depending on how people react (care for them, quarantine them, or throw them out). If it isn't found, they turn inside the household. Log discoveries and add a "Secrets" section to the report.
 
@@ -73,7 +81,7 @@ These produce a story on almost every run and build on systems that already exis
 
 ---
 
-## Session 6: Amputation
+## Session 7: Amputation
 
 > Give each bite a location (arm, leg, torso, neck); only arm and leg bites are treatable. Add amputation as a way to save a bitten survivor: it only works within a short window after the bite (in `rules.js`, about two in-game hours), so a hidden bite usually means it's too late. Nobody knows it works at first. The knowledge spreads like awareness, from someone trying it or from a later radio broadcast, and a false remedy ("burn the wound") can spread first. Success depends on who does it (Medics best), bandages or medicine to hand, and being at the hospital or clinic. Failure can still mean death from blood loss, or turning anyway. Survivors who make it keep a lasting effect: a lost leg means slower movement and no running; a lost arm means poor shooting and no driving. The patient's consent, who does it and who hesitates are big trust events. Show it in the survivor file, log it as a story, and add outcomes to the report.
 
@@ -81,7 +89,7 @@ These produce a story on almost every run and build on systems that already exis
 
 ---
 
-## Session 7: Medical needs
+## Session 8: Medical needs
 
 > Give a few survivors (and some civilians) an ongoing need for medication, such as insulin or heart tablets, that only the pharmacies and hospital stock. They carry a few days' supply. Running low becomes a high-priority goal for them and for family who trust them, which creates risky supply runs. Running out causes failing health and eventually death (and rising). Medicine stock is finite. Show supply in the survivor file; log runs, near misses and deaths; add the outcomes to the report.
 
@@ -89,7 +97,7 @@ These produce a story on almost every run and build on systems that already exis
 
 ---
 
-## Session 8: Vehicle fixes
+## Session 9: Vehicle fixes
 
 > Two fixes. (1) Refuelling: survivors whose car is low on fuel can stop at the petrol station, with fuel stock limited. (2) Vehicles shouldn't drive through each other: slow down and queue behind a vehicle ahead in the same lane, and treat wrecks as obstacles to route around.
 
@@ -101,7 +109,7 @@ These produce a story on almost every run and build on systems that already exis
 
 Straight after Wave 1, so every later ingredient can be judged by whether it makes long runs better. Without this slice most runs end within two weeks.
 
-## Session 9: Director mode
+## Session 10: Director mode
 
 > Add a director mode for long runs. Define one list of "drama" events in `rules.js` (dilemmas such as one bandage for two wounded, fights, splits, betrayals, a hidden bite discovered, a death between people, a stranger arriving, a horde arriving, a leader's hard call). In director mode the sim runs fast (allow 16×, 32× and 64×) and, when a drama event fires, drops to 1×, zooms and follows the people involved, and shows a short caption. It stays at 1× until I press "Back to fast". Add per-type "don't stop for this" toggles. Count drama events per in-game week in `G` so the report and the tune script can use them.
 
@@ -109,7 +117,7 @@ Straight after Wave 1, so every later ingredient can be judged by whether it mak
 
 ---
 
-## Session 10: Two-phase economy
+## Session 11: Two-phase economy
 
 > Make survival two-phase. Phase 1 is scavenging: town stocks are finite and get harder to reach as sites are overrun. Phase 2 is producing: fields need planting, tending and harvesting by people (crops grow over in-game days; Farmers work faster), rain collected at farms gives water, and food spoils over time in stores. Medicine and ammunition never regrow. Tune starting stocks in `rules.js` so a typical group's town supplies run low around weeks 2–3, pushing groups out to the farms, where space and food are limited. Show stores and crop growth in the UI, and add an economy section (food in store and produced per week) to the report.
 
@@ -117,7 +125,7 @@ Straight after Wave 1, so every later ingredient can be judged by whether it mak
 
 ---
 
-## Session 11: Chores and fairness
+## Session 12: Chores and fairness
 
 > Add chores for groups living together: supply runs, guard duty, farming and cooking. Someone assigns them (the leader once leaders exist; until then the most trusted adult in the house). Each person keeps a running tally of their share of dangerous or tiring chores compared with others. Feeling unfairly loaded lowers trust in whoever assigned the work and in those who get off lightly, and creates friction events such as complaints ("Why do I always have to go on the supply run?"), refusals and arguments. Friction builds up over days, and enough of it splits a group (handled properly in the leaders session; for now log it). Show chores and grievances in the survivor file. Put limits in `rules.js` so friction can't run away into every group splitting within days.
 
@@ -125,7 +133,7 @@ Straight after Wave 1, so every later ingredient can be judged by whether it mak
 
 ---
 
-## Session 12: Hordes and arrivals
+## Session 13: Hordes and arrivals
 
 > Add outside pressure and cast renewal. (1) Hordes: two or three big hordes per run, each arriving on a random day within a window (roughly days 15–25, 40–55 and 70–85, set in `rules.js`), entering from a map edge and drawn towards noise. (2) Small random groups throughout, more likely near noise: gunfire, vehicles and large settlements. Loud, thriving groups attract trouble. (3) Civilians step up: an unnamed civilian who survives long enough or joins a group becomes a named character with traits and relationships. (4) Strangers: rare arrivals from outside, sometimes carrying a hidden bite, that trigger a director moment ("Do we take them in?") and can step up over time. Runs end only when the named survivors are gone, never because the town is clear. Log all of it and add an "Arrivals" section to the report.
 
@@ -133,7 +141,7 @@ Straight after Wave 1, so every later ingredient can be judged by whether it mak
 
 ---
 
-## Session 13: Tune script
+## Session 14: Tune script
 
 > Add `npm run tune -- 20` which runs N seeded headless runs (default 20, up to 90 days each, stopping when the named survivors are gone) and prints a summary: drama events per in-game week (median and the emptiest fortnight), the spread of run lengths, the most common causes of death, how many runs reached the farming phase and how many saw a group split. Also flag problem patterns: most runs collapsing before day 20, or groups splitting within days of forming. Keep it fast enough to run 20 seeds in a few minutes.
 
@@ -143,7 +151,7 @@ Straight after Wave 1, so every later ingredient can be judged by whether it mak
 
 # Wave 2: deeper individuals
 
-## Session 14: Personal goals
+## Session 15: Personal goals
 
 > Give some survivors a personal goal at the start of a run, chosen to fit their situation: find a family member who lives in another household, get my family out to a farm, keep the household fed, or prove the radio wrong. Goals compete with needs in `think()` through a new option scored from `rules.js`. When a goal succeeds or becomes impossible, log it as a story event. Show goals in the survivor file and list goals and their outcomes in the report.
 
@@ -151,7 +159,7 @@ Straight after Wave 1, so every later ingredient can be judged by whether it mak
 
 ---
 
-## Session 15: Values and mood
+## Session 16: Values and mood
 
 > Give each survivor a core value (family first, the group first, or themselves first) that weights decisions about sharing, rescuing and leaving people behind. Add a mood (hope, fear, grief, despair) driven by events: losses, rescues, good finds, radio news. Mood changes behaviour; for example, grieving survivors scavenge less and despairing ones take reckless risks or give up. Show both in the survivor file and mark big mood swings in the log.
 
@@ -159,7 +167,7 @@ Straight after Wave 1, so every later ingredient can be judged by whether it mak
 
 ---
 
-## Session 16: Sceptics and skills
+## Session 17: Sceptics and skills
 
 > (1) Add a sceptic trait: sceptics barely believe word of mouth or the radio and only learn the truth by seeing it. (2) Add skills: Mechanic (can get wrecked vehicles running again), Farmer (crops regrow faster where they work), Nurse (better at bandaging and at spotting hidden bites), Teacher (warnings and rumours they pass on are believed more). Skills should make specific people valuable to their group. Show skills in the survivor file.
 
@@ -167,9 +175,17 @@ Straight after Wave 1, so every later ingredient can be judged by whether it mak
 
 ---
 
+## Session 18: Dogs
+
+> Some households have a dog. Dogs follow their family, bark at zombies (an early warning that wakes the house, but noise that draws zombies to a hiding place), and need feeding from the household stores. Dogs left behind after an evacuation, or whose owners died, go hungry; after roughly two weeks unfed (set in `rules.js`) they turn feral and form small packs that are fast, fearless and dangerous to everyone, raid stores and feed on the dead. A family can meet their abandoned dog again later. Draw dogs on the map, show the family dog in the survivor file, and log barking saves, losses and dogs turning feral as story events.
+
+**Done when:** a seeded 40-day run includes a dog warning or dooming a household and, in a longer run, a feral pack.
+
+---
+
 # Wave 3: group dynamics
 
-## Session 17: Leaders
+## Session 19: Leaders
 
 > Groups living together form around a leader. A good leader is fair (shares and rations evenly, doesn't favour their own family), decisive (willing to make the hard call) and has a track record (their calls worked out). Followers' trust grows from those three, and better leaders draw bigger groups, settling in different areas around town and the farms. Leaders make group calls: chore assignments, when to evacuate, whether to ration, whether to take in strangers or the bitten. Others mostly follow but can refuse if trust is low. Bigger groups carry more tension: unfairness, chore grievances and bad calls build up, and groups fracture into splinter groups that leave and re-form elsewhere. Leaders can lose the role after a bad call. Log leadership changes, hard calls and splits, and add a "Leaders and groups" section to the report.
 
@@ -177,7 +193,7 @@ Straight after Wave 1, so every later ingredient can be judged by whether it mak
 
 ---
 
-## Session 18: Factions and debts
+## Session 20: Factions and debts
 
 > Groups that live together become factions with a name, a base and shared stores. Factions compete over the warehouses and the farms: they avoid each other, bargain, steal or sabotage. Conflict stays medium by default (arguments, exile, fistfights, theft, sabotage); people would rather get through this together. Deaths between people are possible but rare, reserved for the most broken bonds, such as ex-best friends or a split gone badly wrong. Tune that rarity in `rules.js`. Add explicit debts and favours between individuals ("you covered me at the depot, I owe you"), repaid later by sharing, escorting or rescuing. Show factions on the map, and add faction histories and outstanding debts to the report.
 
@@ -185,7 +201,7 @@ Straight after Wave 1, so every later ingredient can be judged by whether it mak
 
 ---
 
-## Session 19: Hoarding and lying
+## Session 21: Hoarding and lying
 
 > Two more secrets. (1) Hoarding: selfish or desperate survivors keep food back from the household stores. If it's discovered, trust drops sharply and can split the household. (2) Lying: a survivor may lie about a sighting ("the mall's clear") to send a rival into danger or to keep a hiding place to themselves. Lies spread like rumours, and when they're exposed the liar's trust collapses. Log both and add them to the "Secrets" section of the report.
 
@@ -193,17 +209,17 @@ Straight after Wave 1, so every later ingredient can be judged by whether it mak
 
 ---
 
-## Session 20: Pets and precious things
+## Session 22: Precious things
 
-> (1) Some households have a dog. Dogs bark at zombies, which wakes the house (an early warning) but also draws zombies to a hiding place. Dogs can be lost, and the family grieves. (2) Some survivors have a precious item left at their old home, such as a ring or a photo, and may risk a trip back for it after evacuating. Log both and include them in the report's notable moments.
+> Some survivors have a precious item left at their old home, such as a ring, a photo or a child's toy, and may risk a trip back for it after evacuating, weighing it against danger and what the group thinks. Log the trips and their outcomes and include them in the report's notable moments.
 
-**Done when:** a seeded run includes a dog saving or dooming a household, or a trip back for a precious item.
+**Done when:** a seeded run includes a trip back for a precious item and its outcome in the report.
 
 ---
 
 # Ending
 
-## Session 21: Rescue ending
+## Session 23: Rescue ending
 
 > Add a possible late rescue. Somewhere in the second half of a run (a window set in `rules.js`), the radio announces an evacuation point (a field off the far end of the country road) with a set day and limited seats. It becomes a final dilemma: who goes, who's left behind, which groups race for it or fight over it, and whether people trust the broadcast at all. The convoy is often late, short of seats, or never comes; the tone is bittersweet with the bitter leading. Even a good ending should cost something. The run report gets an "Ending" section telling who made it, who didn't and why.
 
@@ -213,11 +229,27 @@ Straight after Wave 1, so every later ingredient can be judged by whether it mak
 
 # Looks
 
-## Session 22: Isometric look
+## Session 24: Isometric look
 
 > Add an isometric renderer in `src/render/iso/` that draws the same simulation in a Project Zomboid-style 2.5D view: walls with height, roofs that fade when a survivor is inside, lit windows at night, and vehicles and people as simple original sprites drawn in code. Add a toggle between top-down and isometric views. Don't change anything in `src/sim/` or `src/world/`. Keep it at 60fps on a laptop.
 
 **Done when:** the toggle switches views live and the simulation behaves identically in both.
+
+---
+
+## Ideas parked for later
+
+- Save and load a run
+- An always-running town on the home machine (needs a server, see README)
+- More farmsteads and a second town down the road
+
+---
+
+## Ideas parked for later
+
+- Save and load a run
+- An always-running town on the home machine (needs a server, see README)
+- More farmsteads and a second town down the road
 
 ---
 
