@@ -1,6 +1,8 @@
 // Collision, spatial hash, line of sight, BFS pathfinding and steering.
 import { G } from '../state.js';
 import { CROP, DOOR, DT, FENCE, FLOOR, GRASS, H, PAVE, ROAD, TREE, TX, W, WALL, WATER, WINDOW, bid, clamp, dist, map, rnd, ti } from '../core.js';
+import { KNOW } from './awareness.js';
+import { alive, rel } from './people.js';
 import { log, say } from './time.js';
 import { smash, winOpaque, winOpen } from './windows.js';
 
@@ -41,12 +43,24 @@ function zNear(x,y,r){let n=0;each(x,y,r,b=>{if(b.type==='z'&&!b.dead&&(b.x-x)**
 function zInside(l){let n=0;each(l.cx,l.cy,Math.max(l.w,l.h)/2+1,b=>{if(b.type==='z'&&!b.dead&&bid[ti(b)]===l.id)n++});return n}
 const prev=new Int32Array(W*H),Q=new Int32Array(W*H),D4=[[1,0],[-1,0],[0,1],[0,-1]];
 function bfs(sx,sy,goal,pass){
-  const s=Math.floor(sy)*W+Math.floor(sx);prev.fill(-2);let h=0,t=0;Q[t++]=s;prev[s]=-1;
+  const s=Math.floor(sy)*W+Math.floor(sx),b0=bid[s];prev.fill(-2);let h=0,t=0;Q[t++]=s;prev[s]=-1;
   while(h<t){const c=Q[h++];if(c!==s&&goal(c)){const p=[];let k=c;while(k!==s){p.push(k);k=prev[k]}return p.reverse()}
-    const cx=c%W,cy=c/W|0;for(const [dx,dy] of D4){const nx=cx+dx,ny=cy+dy;if(nx<0||ny<0||nx>=W||ny>=H)continue;const n=ny*W+nx;if(prev[n]!==-2)continue;if(pass){if(!pass(n))continue}else{const tt=map[n];if(tt===WALL||tt===TREE||tt===FENCE||tt===WATER)continue;if(tt===WINDOW&&!winOpen(G.WIN.get(n)))continue}prev[n]=c;Q[t++]=n}}
+    const cx=c%W,cy=c/W|0;for(const [dx,dy] of D4){const nx=cx+dx,ny=cy+dy;if(nx<0||ny<0||nx>=W||ny>=H)continue;const n=ny*W+nx;if(prev[n]!==-2)continue;if(pass){if(!pass(n))continue}else{const tt=map[n];if(tt===WALL||tt===TREE||tt===FENCE||tt===WATER)continue;if(tt===WINDOW&&!winOpen(G.WIN.get(n)))continue;if(!resOK(n,b0))continue}prev[n]=c;Q[t++]=n}}
   return null;
 }
-const pathTo=(s,l)=>bfs(s.x,s.y,c=>isIn(c,l.id)&&Math.random()<.3)||bfs(s.x,s.y,c=>isIn(c,l.id));
+// homes are private: you get in with your own key, by being let in by people who trust you, or, once things fall apart, by breaking in
+const RESK=new Set(['house','flats','farmhouse']);
+// how many living townsfolk still call each home theirs (an empty home is easier to justify breaking into)
+function countHomes(){for(const l of G.L)l.occ=0;for(const a of G.ag)if(!a.dead&&(a.type==='c'||a.type==='i')&&a.home)a.home.occ++}
+function access(a,l){
+  if(!RESK.has(l.kind)||a.home===l||a.type==='p')return 'key';
+  if(a.type!=='s')return null;
+  const o=l.owner;if(o&&alive(o))return rel(o,a).t>=65?'letin':null;
+  const k=KNOW(a);return k===2||(k===1&&!(l.occ>0))||(k>=1&&l.broken)?'break':null}
+const BQ={who:null,dest:-1};
+function resOK(n,b0){const b=bid[n];if(b<0||b===b0||b===BQ.dest)return true;const l=G.L[b];if(!RESK.has(l.kind))return true;return BQ.who?!!access(BQ.who,l):false}
+const asWho=(who,dest,fn)=>{BQ.who=who;BQ.dest=dest;try{return fn()}finally{BQ.who=null;BQ.dest=-1}};
+const pathTo=(s,l)=>asWho(s,l.id,()=>bfs(s.x,s.y,c=>isIn(c,l.id)&&Math.random()<.3)||bfs(s.x,s.y,c=>isIn(c,l.id)));
 // flow fields: one shared route map per destination, built on first use; anyone anywhere just walks downhill
 const FLOW=new Map(),FNONE=65535;
 function flowTo(l){let f=FLOW.get(l.id);if(f)return f;f=new Uint16Array(W*H).fill(FNONE);let h=0,t=0;
@@ -54,24 +68,26 @@ function flowTo(l){let f=FLOW.get(l.id);if(f)return f;f=new Uint16Array(W*H).fil
   if(!t)for(let i=0;i<W*H;i++)if(isIn(i,l.id)){f[i]=0;Q[t++]=i}
   while(h<t){const c=Q[h++],v=f[c]+1,cx=c%W,cy=c/W|0;
     for(const [dx,dy] of D4){const nx=cx+dx,ny=cy+dy;if(nx<0||ny<0||nx>=W||ny>=H)continue;const n=ny*W+nx;if(f[n]!==FNONE)continue;
-      const tt=map[n];if(tt===WALL||tt===TREE||tt===FENCE||tt===WATER)continue;if(tt===WINDOW&&!winOpen(G.WIN.get(n)))continue;f[n]=v;Q[t++]=n}}
+      const tt=map[n];if(tt===WALL||tt===TREE||tt===FENCE||tt===WATER)continue;if(tt===WINDOW&&!winOpen(G.WIN.get(n)))continue;const b=bid[n];if(b>=0&&b!==l.id&&RESK.has(G.L[b].kind))continue;f[n]=v;Q[t++]=n}}
   FLOW.set(l.id,f);return f}
 const passNow=n=>{const tt=map[n];if(tt===WALL||tt===TREE||tt===FENCE||tt===WATER)return false;return tt!==WINDOW||winOpen(G.WIN.get(n))};
 // one step towards l; false when the map can't get them there (they fall back to a full search)
 function flowStep(a,l,sp){
   if(a.fl!==l){a.fl=l;a.ft=-1;a.fs=0}
   if(a.ft>=0){const tx=a.ft%W+.5,ty=(a.ft/W|0)+.5;if(Math.hypot(tx-a.x,ty-a.y)<.3)a.ft=-1}
-  if(a.ft<0){const f=flowTo(l),c=ti(a);let best=-1,bv=f[c];if(bv===FNONE)return false;
+  if(a.ft<0){const f=flowTo(l),c=ti(a);let best=-1,bv=f[c];
+    // still inside a home (theirs, or one they were let into): find the way out to where the route map starts
+    if(bv===FNONE){const b=bid[c];if(b<0)return false;const p=bfs(a.x,a.y,n=>f[n]!==FNONE,n=>passNow(n)&&(bid[n]===b||f[n]!==FNONE));if(!p||!p.length)return false;a.path=p;a.fl=null;follow(a,sp);return true}
     for(const d of [1,-1,W,-W]){const n=c+d;if(n<0||n>=W*H||(d===1&&n%W===0)||(d===-1&&c%W===0))continue;if(f[n]<bv&&passNow(n)){bv=f[n];best=n}}
     if(best<0)return false;a.ft=best;a.fs=0}
   if(++a.fs>120){a.ft=-1;a.fl=null;return false}
   a.a=Math.atan2((a.ft/W|0)+.5-a.y,a.ft%W+.5-a.x);slide(a,sp);return true}
 // a path that stays inside one building (cheap: only searches that building)
 const spotIn=(a,t,l)=>t>=0?bfs(a.x,a.y,c=>c===t,n=>bid[n]===l.id&&passNow(n)):null;
-const pathToP=(s,o)=>{const g=ti(o);return bfs(s.x,s.y,c=>c===g)};
+const pathToP=(s,o)=>{const g=ti(o);return asWho(s,bid[g],()=>bfs(s.x,s.y,c=>c===g))};
 function slide(a,sp){const dx=Math.cos(a.a)*sp*DT,dy=Math.sin(a.a)*sp*DT;if(!blocked(a,a.x+dx,a.y))a.x+=dx;if(!blocked(a,a.x,a.y+dy))a.y+=dy}
 function bounce(a,sp){const dx=Math.cos(a.a)*sp*DT,dy=Math.sin(a.a)*sp*DT;if(!blocked(a,a.x+dx,a.y))a.x+=dx;else a.a=Math.PI-a.a+rnd(-.6,.6);if(!blocked(a,a.x,a.y+dy))a.y+=dy;else a.a=-a.a+rnd(-.6,.6)}
 function follow(s,sp){if(!s.path||!s.path.length)return true;const i=s.path[0],tx=i%W+.5,ty=(i/W|0)+.5,d=Math.hypot(tx-s.x,ty-s.y);if(d<.3){s.path.shift();return!s.path.length}s.a=Math.atan2(ty-s.y,tx-s.x);slide(s,sp);return false}
 const inL=(s,l)=>bid[ti(s)]===l.id;
 
-export { solid, opaque, isIn, blocked, quietSpot, outside, inside, mk, CS, GW, GH, hash, los, each, sense, nearest, zNear, zInside, prev, Q, D4, bfs, pathTo, FLOW, FNONE, flowTo, passNow, flowStep, spotIn, pathToP, slide, bounce, follow, inL };
+export { solid, opaque, isIn, blocked, quietSpot, outside, inside, mk, CS, GW, GH, hash, los, each, sense, nearest, zNear, zInside, prev, Q, D4, bfs, RESK, countHomes, access, BQ, resOK, asWho, pathTo, FLOW, FNONE, flowTo, passNow, flowStep, spotIn, pathToP, slide, bounce, follow, inL };

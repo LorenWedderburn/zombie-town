@@ -3,7 +3,7 @@ import { G } from '../state.js';
 import { DAY, pick, ri, rnd, shuffle } from '../core.js';
 import { drawTown } from '../render/town.js';
 import { P } from '../settings.js';
-import { inside, mk, quietSpot } from './movement.js';
+import { countHomes, inside, mk, quietSpot } from './movement.js';
 import { COPS, FAMILY, FIRST, HUES, SUR, has, link, profiles, rel, traits } from './people.js';
 import { log } from './time.js';
 import { spawnVehicles } from './vehicles.js';
@@ -12,7 +12,7 @@ import { KIND } from '../world/locations.js';
 
 function reset(nt){
   if(nt){genTown();drawTown()}
-  for(const l of G.L){l.bar=0;l.owner=null;l.stock=KIND[l.kind].st();l.name=l.base}
+  for(const l of G.L){l.bar=0;l.owner=null;l.broken=false;l.occ=0;l.stock=KIND[l.kind].st();l.name=l.base}
   G.ag=[];G.S=[];G.logs=[];G.events=[];G.hist=[];G.peakZ=0;G.shots=[];G.clock=0;G.kills=0;G.ended=false;G.running=true;G.sel=null;
   const homes=shuffle(G.L.filter(l=>l.kind==='house')),farms=G.L.filter(l=>l.kind==='farmhouse'),firsts=shuffle([...FIRST]),surs=shuffle([...SUR]),house=[];
   let h=0;
@@ -46,7 +46,7 @@ function reset(nt){
   profiles(house);
   G.FC=G.L.find(l=>l.kind==='foodcourt')||G.L.find(l=>l.kind==='concourse');
   G.LEIS=G.L.filter(l=>['concourse','foodcourt','church','pub','chippy','library','leisure','supermarket'].includes(l.kind));
-  G.JOBS=G.L.filter(l=>!['house','concourse','park','place','flats','field'].includes(l.kind)||l.name==='Allotments');
+  G.JOBS=G.L.filter(l=>!['house','concourse','park','place','flats','field','farmhouse'].includes(l.kind)||l.name==='Allotments');
   const chomes=G.L.filter(l=>(l.kind==='house'||l.kind==='flats')&&!l.owner);
   G.R0=G.R.map(r=>r.map(x=>x.t));
   const byNear=(ls,h,n)=>ls.slice().sort((a,b)=>Math.hypot(a.cx-h.cx,a.cy-h.cy)-Math.hypot(b.cx-h.cx,b.cy-h.cy)).slice(0,n);
@@ -62,6 +62,7 @@ function reset(nt){
     else{const[x,y]=quietSpot(),z=mk('z',x,y);z.p0=true;G.ag.push(z)}}
   if(G.onReset)G.onReset();
   log(null,`The outbreak begins. ${G.S.length} survivors in ${house.length} households are holed up around town.`,0,'start');
+  countHomes();
   for(const a of G.ag)if(a.pz)log(null,`At ${a.home.name}, someone woke up this morning burning with fever and has gone back to bed.`,0,'start');
 }
 

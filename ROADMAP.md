@@ -27,6 +27,7 @@ These came out of planning and should guide every session.
 - **Radio:** driven by reports reaching the authorities, not a fixed schedule. Officials dither, so broadcasts come late, vary run to run, and may never reach the truth; people often have to work it out themselves or from rumours.
 - **Phones and walkie-talkies:** calls carry warnings and rumours between trusted people, 999 calls feed the radio, networks fail early, and walkie-talkies outlast them but can be overheard.
 - **Scale:** aim for a town of about 7,500 people. The structure that makes this possible (a bigger map, full and light detail, a Web Worker) is built early, in Sessions 3 and 4, so every later system is written with it in mind. Pure speed tuning waits until the end, when it's clear what is actually slow.
+- **Homes:** private. You get in with your own key, by being let in by people who trust you, or by breaking in once things have fallen apart.
 - **Outbreak start:** a single patient zero, infected at home among family, who turns overnight. No scattered zombies at the start.
 - **Pace:** a 10-minute day at 1×, so people can get to work and back in a day; long runs lean on 32×, 64× and director mode.
 - **Parked:** a rival challenging the leader (revisit if the middle of runs drags).
@@ -97,6 +98,8 @@ These produce a story on almost every run and build on systems that already exis
 ## Session 7: Items, furniture and containers
 
 > Replace the six stock counts (food, water, meds, ammo, planks, guns) with real items. Define item types in `rules.js` with a category, weight and effect: food (tins, crisps, fresh food that spoils, pet food that people eat when desperate), drink (bottled water, juice, beer), clothing (coats, boots, jumpers; warmth matters once seasons exist), medical (bandages, painkillers, insulin), tools and improvised weapons (hammer, crowbar, kitchen knife, cricket bat), fuel and warmth (firewood, candles, petrol cans) and comfort (books, cigarettes, alcohol; these help mood). Furniture already placed by `src/world/furnish.js` becomes containers: fridges and cupboards hold food, wardrobes hold clothing, bathroom cabinets hold medicine, shop shelves hold their shop's goods. Each building kind gets a loot table in `rules.js` (the pet shop has pet food, pubs have crisps and beer, the chemist has medicine, the clothes shop has clothes). Some furniture (beds, shelves, counters, pallets) blocks movement. Searching means opening containers one at a time, which takes time and makes noise. Carrying uses the weight limit from Session 6. Show items in the survivor file and item finds in the log, and update the AI so "getting food" means finding containers likely to hold food.
+
+> Add door keys as items. Everyone carries their own; a household can give a spare to someone they trust (which replaces the trust check for being let in), and keys can be found on bodies. Locked doors take time and noise to force, more for a front door than a back door or a window.
 
 **Done when:** a seeded run shows survivors searching specific containers (for example "found 2 tins of beans in a kitchen cupboard"), carrying limits shaping what they take, and shops emptying item by item.
 

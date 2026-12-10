@@ -4,12 +4,12 @@ import { H, W, clamp, dist, pick, rnd, ti } from '../core.js';
 import { P } from '../settings.js';
 import { KNOW, learn, report } from './awareness.js';
 import { ACT, ACTH, ACTXT, furnSpot, spotPath, windowSpot } from './home-life.js';
-import { bfs, inL, nearest, pathTo, pathToP, zInside, zNear } from './movement.js';
+import { RESK, access, bfs, inL, nearest, pathTo, pathToP, zInside, zNear } from './movement.js';
 import { FAMILY, alive, has, rel, trust } from './people.js';
 import { bandage, infect, offer } from './social.js';
 import { darkness, hour, log, say } from './time.js';
 import { pickCar } from './vehicles.js';
-import { setCurtains } from './windows.js';
+import { noise, setCurtains } from './windows.js';
 
 const TH={
   food:["I'm starving. {p} might still have something.","Need to eat. Trying {p}.","Stomach's growling. {p}, then."],
@@ -35,7 +35,7 @@ const TH={
 };
 const GL={food:'Getting food',water:'Getting water',meds:'Fetching medicine',arm:'Arming up',planks:'Collecting planks',fortify:'Boarding up home',rest:'Heading to rest',movein:'Moving in',guard:'Going on watch',help:'Rushing to help',heal:'Bringing bandages to',ask:'Asking for food from',escort:'Covering',work:'Going to work',home:'At home',evacuate:'Evacuating',patrol:'Keeping watch',visit:'Visiting',check:'Checking on a sick-looking stranger',care:'Going to look after',carry:'Helping'};
 const LOOT=['food','water','meds','arm','planks'];
-const canUse=(s,l)=>!l.owner||l===s.home||!alive(l.owner)||rel(l.owner,s).t>=65;
+const canUse=(s,l)=>RESK.has(l.kind)?!!access(s,l):!l.owner||l===s.home||!alive(l.owner)||rel(l.owner,s).t>=65;
 const overrun=l=>zInside(l)>0||(l.bar===0&&zNear(l.cx,l.cy,5)>3);
 function think(s){
   const night=darkness()>.5,fk=has(s,'Cowardly')?1.3:has(s,'Brave')?.3:.7,sc=has(s,'Scavenger')?1.25:1,opts=[];
@@ -127,6 +127,7 @@ function arrive(s){
 function finish(s){
   const g=s.goal,b=g.b,st=b.stock,m=has(s,'Scavenger')||(b.kind==='field'&&has(s,'Farmer'))?1.5:1;let got='',item=null;
   const take=(k,n)=>{const q=Math.min(st[k],Math.round(n*m));st[k]-=q;s.inv[k]+=q;if(q)item=item||k;return q};
+  if(RESK.has(b.kind)&&b!==s.home&&!b.broken&&access(s,b)==='break'){b.broken=true;noise(s.x,s.y,12);log(s,`${s.first} broke into ${b.name}.`,0,'breakin');say(s,pick(["Sorry. We need this more than they do.","Nobody's coming back for this.","Mind the glass."]))}
   if(g.kind==='food'){const q=take('food',3),w=take('water',1);got=q?`${q} food`+(w?` and ${w} water`:''):''}
   if(g.kind==='water'){const q=take('water',3);got=q?`${q} water`:''}
   if(g.kind==='meds'){const q=take('meds',2);got=q?`${q} bandages`:''}

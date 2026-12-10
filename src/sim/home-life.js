@@ -1,6 +1,6 @@
 // Everyday use of rooms: beds, sofas, tables, kitchens, windows; civilians at home and at work.
 import { FLOOR, W, bid, map, pick, shuffle } from '../core.js';
-import { bfs } from './movement.js';
+import { asWho, bfs } from './movement.js';
 import { hour } from './time.js';
 
 // Everyday use of rooms: sleeping in beds, lounging on sofas, sitting at tables, pottering in the kitchen,
@@ -24,7 +24,7 @@ function windowSpot(l){
   for(const i of shuffle([...l.win]))for(const d of [-1,1,-W,W]){const n=i+d;if(bid[n]===l.id&&map[n]===FLOOR)return n}
   return -1;
 }
-const spotPath=(a,t)=>t>=0?bfs(a.x,a.y,c=>c===t):null;
+const spotPath=(a,t)=>t>=0?asWho(a,bid[t],()=>bfs(a.x,a.y,c=>c===t)):null;
 // civilians: bed at night at home, a home activity by day, something to do at work
 function civSpot(a,l){
   const h=hour();

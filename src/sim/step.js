@@ -4,7 +4,7 @@ import { DAY, DT, TS, dist, pick, rnd } from '../core.js';
 import { P } from '../settings.js';
 import { radioTick, report, witness } from './awareness.js';
 import { civRoutine } from './civilians.js';
-import { bounce, flowStep, follow, hash, inL, pathTo, pathToP, sense, slide } from './movement.js';
+import { bounce, countHomes, flowStep, follow, hash, inL, pathTo, pathToP, sense, slide } from './movement.js';
 import { alive } from './people.js';
 import { officer } from './police.js';
 import { infect, turn } from './social.js';
@@ -14,7 +14,7 @@ import { vehicleStep } from './vehicles.js';
 
 function step(){
   G.clock+=DT;hash();G.radioT-=DT;
-  if(Math.floor(G.clock/(DAY/24))!==Math.floor((G.clock-DT)/(DAY/24))){let c=0,p=0,z=0,i=0;for(const a of G.ag){if(a.type==='c')c++;else if(a.type==='p')p++;else if(a.type==='z')z++;else if(a.type==='i')i++}
+  if(Math.floor(G.clock/(DAY/24))!==Math.floor((G.clock-DT)/(DAY/24))){countHomes();let c=0,p=0,z=0,i=0;for(const a of G.ag){if(a.type==='c')c++;else if(a.type==='p')p++;else if(a.type==='z')z++;else if(a.type==='i')i++}
     G.hist.push({c:G.clock,s:G.S.filter(alive).length,civ:c+p,z,i});if(z>G.peakZ)G.peakZ=z}
   radioTick();
   const night=darkness()>.5,zsp=P.zs*(night?1.3:1);
