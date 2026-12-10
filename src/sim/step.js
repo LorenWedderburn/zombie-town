@@ -126,6 +126,9 @@ function step() {
           a.cd = rnd(...RULES.zombies.attackGap);
           if (random() < P.bite / 100) {
             a.p0 = false;
+            // bitten while still trying to reach someone they loved
+            if (v.conf && v.conf.z === a && a.first && v.conf.b !== "stranger")
+              note(v, "bittenByLoved", { o: a });
             if (v.name) infect(v);
             else {
               if (v.type === "p") {
@@ -246,6 +249,8 @@ function step() {
           if (a.quarantined && a.bedL && inL(a, a.bedL)) a.jail = a.bedL;
         } else {
           a.type = "z";
+          a.turnedAt = G.clock;
+          a.cd = rnd(...RULES.encounters.risingFor);
           if (a.pz) {
             a.pz = false;
             a.p0 = true;

@@ -177,6 +177,8 @@ function buildReport() {
         "hide",
         "discover",
         "secret",
+        "confused",
+        "recognise",
       ].includes(e.kind) ||
       (e.kind === "death" && /bed|hospital|starved/.test(e.txt)),
   );
@@ -205,6 +207,7 @@ function buildReport() {
     ["Vehicles wrecked", n("crash")],
     ["Windows smashed", n("window")],
     ["Warnings passed on", n("warn")],
+    ["Went to help someone they knew, not understanding", n("confused")],
     ["Town seed", G.townSeed],
     ["Run seed", G.runSeed],
   ];

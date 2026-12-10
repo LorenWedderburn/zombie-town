@@ -496,6 +496,51 @@ const RULES = {
     secondTraitChance: 0.55, // chance a survivor has a second trait
   },
 
+  // ---- First encounters: seeing one of the dead before you understand (see src/sim/encounters.js) ----
+  // A fresh, unmarked zombie still looks like a person. The first time a survivor sees one, they may be
+  // confused instead of running: calling out, staring, or walking up to help. A group is alarming.
+  encounters: {
+    // how alive a zombie still looks
+    freshForDays: 2, // days after turning until they look plainly dead (Session 12 will add real decay)
+    mauledLooks: 0.35, // someone torn apart looks this much as alive as an unmarked body
+    // the chance of confusion at first sight is how alive it looks, times these...
+    unaware: 0.95, // ...for someone who doesn't know the truth
+    uneasy: 0.6, // ...for someone who thinks something is very wrong
+    knows: 0.3, // ...for someone who knows (only ever for people they knew)
+    bond: { family: 1, friend: 0.85, known: 0.65, rival: 0.45, stranger: 0.5 }, // ...times who they were to them
+    pairDoubt: 0.6, // ...times this if more than one is in sight
+    groupAlarm: 3, // this many in sight at once: no confusion, fear at full speed, and the unaware run sooner
+    perPerception: 0.04, // taken off the chance for each point of perception above 5 (added below 5)
+    most: 0.95, // the chance never goes above this
+    // while confused
+    longest: 9, // seconds (an in-game hour is 25) before it sinks in, at the latest
+    knowsLongest: 3, // ...for someone who already knows the truth
+    realisePerSecond: 0.12, // chance each second that it sinks in...
+    rotSpeedsUp: 3, // ...up to 1 + this times faster the deader they look
+    closeUp: 1.6, // tiles: this close...
+    closeUpBoost: 2.5, // ...it sinks in this many times faster
+    perceptionSpeedsUp: 0.1, // ...and this much faster for each point of perception above 5
+    carefulAt: 7, // self-preservation this high: hang back from anyone but family and friends
+    approachSpeed: 1, // walking pace when going to help (walking is about 1.3)
+    reachOutAt: 0.9, // tiles: stop this close and reach out
+    callOutChance: 0.02, // chance per tick of calling out again
+    fearWhileConfused: 0.15, // fear rises at this share of its usual speed while confused...
+    fearUnawareAlone: 0.35, // ...at this share for someone unaware facing a lone figure (or two)...
+    fearUneasyAlone: 0.6, // ...and this share for someone uneasy
+    // realising: awareness gained and the fear it brings, by who it was
+    learn: { family: 50, friend: 40, known: 32, rival: 30, stranger: 25 },
+    fearOnRealising: {
+      family: 100,
+      friend: 85,
+      known: 70,
+      rival: 60,
+      stranger: 60,
+    },
+    // family who turn out of sight: their loved ones don't know until they see them
+    risingFor: [3, 6], // seconds a newly risen body is too dazed to bite: the moment people mistake it for life
+    missingAfterHours: 14, // hours before a family member notes that someone hasn't come back
+  },
+
   // ---- Character attributes: numbers from 1 to 10, random for each survivor for now ----
   character: {
     honesty: [1, 10], // how readily they tell the truth when it costs them

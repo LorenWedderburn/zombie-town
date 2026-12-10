@@ -8,6 +8,13 @@ import { alive, has, trust } from "./people.js";
 import { credit, social, turn } from "./social.js";
 import { darkness, log, say } from "./time.js";
 import { note } from "./journal.js";
+import {
+  crowd,
+  fearRate,
+  firstLook,
+  fleeAt,
+  missingTick,
+} from "./encounters.js";
 import { boardS, carFree } from "./vehicles.js";
 import { noise, setCurtains } from "./windows.js";
 import { random } from "../rng.js";
@@ -96,12 +103,19 @@ function survivor(s, night) {
           : RULES.combat.sightNight
       : RULES.combat.sightDay,
     n = nearest(s, sight, (b) => b.type === "z");
+  const kn = KNOW(s);
+  // how many of the dead are in sight: a lone figure is confusing, a group is alarming
+  const count = n && kn < 2 ? crowd(s, sight) : 1;
   s.fear = clamp(
-    s.fear + (n ? RULES.fear.rise : -RULES.fear.fall) * DT,
+    s.fear +
+      (n ? RULES.fear.rise * fearRate(s, kn, count) : -RULES.fear.fall) * DT,
     0,
     100,
   );
-  const kn = KNOW(s);
+  missingTick(s);
+  if (!n) s.conf = null;
+  // the first sight of someone: maybe confusion, not flight (see encounters.js)
+  if (n && firstLook(s, n, kn)) return;
   if (n && kn < 2) {
     const z = n[0],
       d = n[1];
@@ -129,7 +143,7 @@ function survivor(s, night) {
         learn(s, RULES.combat.panicKillLearn);
       }
     }
-    const fl = kn === 1 ? RULES.combat.fleeUneasy : RULES.combat.fleeUnaware;
+    const fl = fleeAt(kn, count);
     if (d < fl && !s.busy && !(s.goal && s.goal.kind === "check")) {
       s.a = Math.atan2(s.y - z.y, s.x - z.x) + rnd(-0.4, 0.4);
       slide(

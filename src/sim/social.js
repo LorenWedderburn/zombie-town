@@ -8,6 +8,7 @@ import { FAMILY, alive, has, rel, trust } from "./people.js";
 import { dayNo, log, say, stamp } from "./time.js";
 import { random } from "../rng.js";
 import { RULES } from "../rules.js";
+import { turnedAway } from "./encounters.js";
 import { biteSpot, hideBite, willHide } from "./secrets.js";
 import { killNote, note } from "./journal.js";
 
@@ -226,13 +227,12 @@ function turn(s, why) {
   note(s, "end", { why, key: false });
   s.carer = null;
   witness(s.x, s.y, RULES.awareness.seeTurn);
-  for (const o of G.S)
-    if (alive(o) && FAMILY.includes(rel(o, s).k)) {
-      o.fear = 100;
-      say(o, `No… not ${s.first}…`);
-      log(o, `${o.first} is grieving ${s.first}.`, 1, "grief");
-      note(o, "grief", { o: s });
-    }
+  // how fresh they look depends on when and how they died (see encounters.js)
+  s.turnedAt = G.clock;
+  s.mauled = why.includes("torn apart");
+  s.cd = rnd(...RULES.encounters.risingFor);
+  // family don't grieve yet: they find out when they see what's left of them
+  turnedAway(s);
 }
 
 export { willing, offer, bandage, social, credit, infect, turn };

@@ -432,6 +432,117 @@ const BOOK = {
           "Is that all they've got to say?",
         ],
   ],
+  // first encounters (see encounters.js): before it sinks in, and the moment it does
+  confused: (s, t, { o, b, kn, help }) =>
+    kn === 2
+      ? [
+          `Saw ${o.first}. I know what they are now. I couldn't move.`,
+          "grief",
+          -3,
+          [
+            "My legs wouldn't run. Not from them.",
+            `It still looks like ${o.first}. That's the cruel part.`,
+          ],
+        ]
+      : b === "family"
+        ? [
+            help
+              ? `Found ${o.first} up on their feet. Went to them.`
+              : `Found ${o.first} up on their feet. Called and called.`,
+            "hope",
+            1,
+            [
+              "I thought the fever had broken. I actually thought that.",
+              `${o.first} just stood there, swaying. Not looking at me.`,
+              "Why wouldn't they answer me?",
+            ],
+          ]
+        : [
+            help
+              ? `${o.first} looked ill. Went over to help.`
+              : `${o.first} looked ill. Called out to them.`,
+            "fear",
+            0,
+            [
+              "Grey. Swaying. Didn't know my voice.",
+              `Thought ${o.first} had had a turn.`,
+            ],
+          ],
+  confusedStranger: (s, t, { help }) => [
+    help
+      ? "Someone in a bad way. Went over to help."
+      : "Someone in a bad way. Called out to them.",
+    "fear",
+    0,
+    t.knows
+      ? ["Couldn't be sure. Not from there."]
+      : [
+          "Thought they were drunk. Or hurt.",
+          "Grey in the face and not answering.",
+          "Someone should call an ambulance, I thought.",
+        ],
+  ],
+  realised: (s, t, { o, b, how }) =>
+    b === "family"
+      ? [
+          how === "hurt"
+            ? `${o.first} went for me. That's when I knew.`
+            : how === "first"
+              ? `Saw what ${o.first} has become.`
+              : `Got close enough to see ${o.first}'s eyes. ${o.first} is gone.`,
+          "grief",
+          -5,
+          how === "hurt"
+            ? [
+                "I reached for their hand. It reached for my throat.",
+                "They didn't know me. Not even a flicker.",
+              ]
+            : [
+                "Nothing behind the eyes. Nothing at all.",
+                `I keep saying ${o.first}'s name. It doesn't stop.`,
+                "It's still wearing their face.",
+              ],
+        ]
+      : [
+          how === "hurt"
+            ? `${o.first} went for me. They're one of them now.`
+            : `${o.first} is one of them now.`,
+          "grief",
+          b === "rival" ? -1 : b === "friend" ? -4 : -2,
+          b === "rival"
+            ? ["Never liked them. Wouldn't wish that on anyone."]
+            : [
+                `I knew ${o.first}. I knew them.`,
+                "Somebody's going to have to put them down. Not me. Please.",
+              ],
+        ],
+  realisedStranger: (s, t, { how }) => [
+    how === "hurt"
+      ? "Went to help a stranger. It went for me."
+      : "Got close to a stranger in a bad way. It wasn't a person.",
+    "fear",
+    -3,
+    [
+      "Grey skin. Dead eyes. And it was still walking.",
+      "I was going to call it an ambulance.",
+    ],
+  ],
+  missing: (s, t, { o }) => [
+    `${o.first} hasn't come back.`,
+    "fear",
+    -2,
+    [
+      `Keep looking up at the door for ${o.first}.`,
+      "No word. Nothing. Where are they?",
+      "Left a light on. In case.",
+    ],
+  ],
+  bittenByLoved: (s, t, { o }) => [
+    `${o.first} bit me. I was trying to help.`,
+    "despair",
+    -5,
+    ["I'd go to them again. That's the worst of it.", "They didn't know me."],
+  ],
   // loss
   grief: (s, t, { o }) => [
     `${o.first} is gone.`,
