@@ -8,6 +8,8 @@ import { solid } from "../sim/movement.js";
 import { KL, SPEEDS, TRAITDESC, alive, rel } from "../sim/people.js";
 import { buildReport, reportText } from "../sim/report.js";
 import { covered } from "../sim/secrets.js";
+import { GRUDGES, MEMTXT } from "../sim/memories.js";
+import { RULES } from "../rules.js";
 import { reset } from "../sim/setup.js";
 import { darkness, dayNo, stamp } from "../sim/time.js";
 import { newSeed } from "../rng.js";
@@ -33,6 +35,17 @@ const character = (s) =>
         ),
         word(s.perception, "Misses things", "Fairly observant", "Sharp-eyed"),
       ].join(" · ");
+// The five most recent things others did to them, newest first.
+function memoriesHTML(s) {
+  const m = (s.memories || []).slice(-RULES.memories.fileShows).reverse();
+  if (!m.length) return `<p class="empty">Nothing yet.</p>`;
+  return `<ol class="journal mems">${m
+    .map(
+      (x) =>
+        `<li class="f-${GRUDGES.includes(x.kind) ? "anger" : "warmth"}"><time>Day ${x.day}</time><span>${esc(G.S[x.who].first)} ${esc(MEMTXT[x.kind])}.</span></li>`,
+    )
+    .join("")}</ol>`;
+}
 // The personal log, newest first: what happened, then how they felt about it.
 function journalHTML(s) {
   const j = s.journal || [];
@@ -48,7 +61,7 @@ function journalHTML(s) {
 }
 // The survivor file is redrawn several times a second; keep the log's scroll position across redraws.
 function fileUI() {
-  const prev = document.querySelector("#file .journal"),
+  const prev = document.querySelector("#file .journal:not(.mems)"),
     keep = prev ? [prev.dataset.id, prev.scrollTop] : null;
   if (!G.sel) {
     $("file").innerHTML =
@@ -73,6 +86,7 @@ function fileUI() {
   ${s.th && s.type === "s" ? `<div class="thought">“${esc(s.th)}”</div>` : '<div style="height:10px"></div>'}
   <div class="bars">${barHTML("Knows", s.aw, "#ffd34d").replace(`<em>${Math.round(s.aw)}</em>`, `<em></em>`)}${barHTML("Health", Math.max(0, s.hp), "#e8584a")}${barHTML("Hunger", s.hunger, "#e0a94a")}${barHTML("Thirst", s.thirst, "#5aa9e6")}${barHTML("Tiredness", s.fatigue, "#9b8be0")}${barHTML("Fear", s.fear, "#d46fb0")}${barHTML("Dread", s.dread || 0, "#8a5f9e")}</div>
   <div class="inv"><span class="tag">Food ${inv.food}</span><span class="tag">Water ${inv.water}</span><span class="tag">Bandages ${inv.meds}</span><span class="tag">Ammo ${inv.ammo}</span><span class="tag">Planks ${inv.planks}</span><span class="tag">Kills ${s.kills}</span></div>
+  <h3>Memories</h3>${memoriesHTML(s)}
   <h3>Personal log</h3>${journalHTML(s)}
   <h3>Relationships</h3><div class="rels">${others
     .map((o) => {
@@ -81,7 +95,7 @@ function fileUI() {
     })
     .join("")}</div>
   <p class="note">Bars show how much ${esc(s.first)} trusts each person.</p>`;
-  const jl = document.querySelector("#file .journal");
+  const jl = document.querySelector("#file .journal:not(.mems)");
   if (jl) {
     jl.dataset.id = s.id;
     if (keep && keep[0] === String(s.id)) jl.scrollTop = keep[1];

@@ -3,7 +3,15 @@ import { G } from "../state.js";
 import { DT, TS, bid, clamp, dist, pick, rnd, ti } from "../core.js";
 import { KNOW, learn } from "./awareness.js";
 import { arrive, arrivePerson, dropGoal, finish, fled, think } from "./mind.js";
-import { bfs, follow, inL, nearest, pathToP, slide } from "./movement.js";
+import {
+  bfs,
+  follow,
+  inL,
+  nearest,
+  pathToP,
+  slide,
+  zNear,
+} from "./movement.js";
 import { alive, has, trust } from "./people.js";
 import { credit, social, turn } from "./social.js";
 import { darkness, log, say } from "./time.js";
@@ -19,6 +27,7 @@ import { boardS, carFree } from "./vehicles.js";
 import { noise, setCurtains } from "./windows.js";
 import { random } from "../rng.js";
 import { RULES } from "../rules.js";
+import { remember } from "./memories.js";
 
 function survivor(s, night) {
   const dd = DT / TS;
@@ -307,6 +316,7 @@ function survivor(s, night) {
       for (const o of G.S)
         if (alive(o) && o.sleeping && inL(o, b)) {
           trust(o, s, RULES.trust.watch);
+          remember(o, s, "watched");
           n2++;
         }
       if (n2) s.st.watch++;
@@ -338,6 +348,16 @@ function survivor(s, night) {
       s.hp < RULES.decisions.escortGiveUpHealth
     ) {
       if (l && l.esc === s) l.esc = null;
+      // walking off while the person you're covering is still out there among the dead
+      if (l && alive(l) && (l.goal || l.busy) && zNear(l.x, l.y, 6) > 0) {
+        remember(l, s, "abandoned");
+        log(
+          s,
+          `${s.first} left ${l.first} to finish the run alone.`,
+          1,
+          "abandon",
+        );
+      }
       s.lead = null;
       s.goal = null;
     } else {

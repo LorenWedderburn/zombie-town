@@ -10,6 +10,7 @@
 import { G } from "../state.js";
 import { DT, TS, bid, clamp, dist, pick, ti } from "../core.js";
 import { RULES } from "../rules.js";
+import { remember } from "./memories.js";
 import { random } from "../rng.js";
 import { KNOW, learn, report } from "./awareness.js";
 import { dropGoal } from "./mind.js";
@@ -284,6 +285,7 @@ function discover(h, o) {
     h.exiled = true;
     h.bedL = exile;
     trust(h, o, S.thrownOut);
+    remember(h, o, "abandoned");
     for (const f of G.S)
       if (f !== o && f !== h && alive(f) && FAMILY.includes(rel(f, h).k))
         trust(f, o, S.familyThrownOut);

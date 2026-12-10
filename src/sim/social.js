@@ -8,6 +8,7 @@ import { FAMILY, alive, has, rel, trust } from "./people.js";
 import { dayNo, log, say, stamp } from "./time.js";
 import { random } from "../rng.js";
 import { RULES } from "../rules.js";
+import { actedOn, remember, remembers } from "./memories.js";
 import { turnedAway } from "./encounters.js";
 import { biteSpot, hideBite, willHide } from "./secrets.js";
 import { killNote, note } from "./journal.js";
@@ -28,8 +29,24 @@ function offer(s, o, key, asked) {
     if (asked) say(o, `${s.first} has nothing to spare.`);
     return false;
   }
+  if (remembers(s, o, "stole")) {
+    // not giving anything to someone who robbed them
+    s.st.refused++;
+    trust(o, s, RULES.trust.refuse);
+    remember(o, s, "refused");
+    actedOn(
+      s,
+      o,
+      "noShare",
+      `${s.first} wouldn't share ${key} with ${o.first}, who stole from them before.`,
+      `Wouldn't give ${o.first} anything. Not after they stole from me.`,
+    );
+    say(s, "After what you did? No.");
+    return false;
+  }
   if (willing(s, o, key)) {
     s.st.shared++;
+    remember(o, s, "shared");
     s.inv[key]--;
     o.inv[key]++;
     trust(o, s, RULES.trust.shareReceiver);
@@ -43,6 +60,7 @@ function offer(s, o, key, asked) {
   }
   s.st.refused++;
   trust(o, s, RULES.trust.refuse);
+  remember(o, s, "refused");
   log(s, `${s.first} refused to share ${key} with ${o.first}.`, 1, "refuse");
   note(s, "refused", { o, key });
   note(o, "refusedMe", { o: s, key });
@@ -53,6 +71,7 @@ function offer(s, o, key, asked) {
 function bandage(s, o) {
   s.st.healed++;
   s.inv.meds--;
+  remember(o, s, "patched");
   o.hp = Math.min(
     100,
     o.hp +
@@ -97,6 +116,7 @@ function social(s) {
         "warn",
       );
       note(s, "warned", { o, bel });
+      remember(o, s, "warned");
       note(o, "warnedBy", { o: s, bel });
       say(
         s,
@@ -137,6 +157,18 @@ function social(s) {
       s.shareCD = RULES.social.bandageGap;
       continue;
     }
+    // someone who stole from you before, close by: you keep an eye on them
+    if (remembers(s, o, "stole")) {
+      s.fear = Math.min(100, s.fear + RULES.memories.waryFear);
+      actedOn(
+        s,
+        o,
+        "wary",
+        `${s.first} kept a wary eye on ${o.first}, who stole from them before.`,
+        `${o.first} came close. Kept my hand on my bag.`,
+        "fear",
+      );
+    }
     if (
       s.hunger > RULES.social.stealHunger &&
       s.inv.food === 0 &&
@@ -144,7 +176,22 @@ function social(s) {
       r.t < RULES.social.stealFromTrust &&
       (has(s, "Selfish") || random() < RULES.social.stealChance)
     ) {
+      if (remembers(o, s, "stole")) {
+        // the victim is watching this time
+        trust(o, s, RULES.trust.stealThief);
+        s.shareCD = RULES.social.stealGap;
+        actedOn(
+          o,
+          s,
+          "caught",
+          `${s.first} went for ${o.first}'s food again, but ${o.first} was watching this time.`,
+          `Caught ${s.first} reaching for my food again. Not this time.`,
+        );
+        say(o, "Don't even think about it.");
+        continue;
+      }
       s.st.stole++;
+      remember(o, s, "stole");
       o.inv.food--;
       s.inv.food++;
       trust(o, s, RULES.trust.stealVictim);
@@ -171,6 +218,7 @@ function credit(s, z) {
         log(s, `${s.first} saved ${o.first} from a zombie.`, 1, "rescue");
         note(s, "saved", { o });
         note(o, "savedMe", { o: s });
+        remember(o, s, "saved");
       }
     }
   }

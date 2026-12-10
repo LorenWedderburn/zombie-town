@@ -623,6 +623,26 @@ const RULES = {
     exileDistance: 8, // tiles: someone thrown out goes to the nearest empty building at least this far away
   },
 
+  // ---- Memories: what survivors remember others doing to them (src/sim/memories.js) ----
+  memories: {
+    grudgeDays: 7, // days a refusal, theft or abandonment still changes what someone does
+    savedHelp: 2, // the urge to help someone who once saved your life is multiplied by this
+    waryFear: 15, // fear gained when someone who stole from you comes close
+    fileShows: 5, // memories shown in the survivor file
+    reportPairs: 6, // grudges and debts listed in the report, of each
+    // how much each kind of memory counts when ranking the report's grudges and debts
+    weight: {
+      saved: 5,
+      abandoned: 5,
+      stole: 4,
+      patched: 3,
+      shared: 2,
+      watched: 2,
+      refused: 2,
+      warned: 1,
+    },
+  },
+
   // ---- The personal log: each named survivor's own story (src/sim/journal.js) ----
   // These only change what gets written down, never what anyone does.
   journal: {

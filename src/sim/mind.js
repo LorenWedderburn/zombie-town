@@ -30,6 +30,7 @@ import { pickCar } from "./vehicles.js";
 import { noise, setCurtains } from "./windows.js";
 import { random } from "../rng.js";
 import { RULES } from "../rules.js";
+import { actedOn, remembers } from "./memories.js";
 
 const TH = {
   food: [
@@ -291,14 +292,17 @@ function think(s) {
       d = dist(s, o);
     if (
       d < RULES.decisions.helpRange &&
-      r >= RULES.decisions.helpTrust &&
-      ((s.gun && s.inv.ammo > 0) || has(s, "Brave")) &&
+      (r >= RULES.decisions.helpTrust || remembers(s, o, "saved")) &&
+      ((s.gun && s.inv.ammo > 0) ||
+        has(s, "Brave") ||
+        remembers(s, o, "saved")) &&
       zNear(o.x, o.y, 4) > 0
     )
       opts.push({
         kind: "help",
         p: o,
         v:
+          (remembers(s, o, "saved") ? RULES.memories.savedHelp : 1) *
           (r / 100) *
           RULES.decisions.help *
           (has(s, "Cowardly") ? RULES.traits.Cowardly.help : 1),
@@ -323,12 +327,23 @@ function think(s) {
       s.hunger > RULES.decisions.askHunger &&
       o.inv.food > 0 &&
       r >= RULES.decisions.askTrust
-    )
+    ) {
+      if (remembers(s, o, "refused")) {
+        actedOn(
+          s,
+          o,
+          "noAsk",
+          `${s.first} was hungry, but wouldn't ask ${o.first} for food. Not after last time.`,
+          `Didn't ask ${o.first}. Not after last time.`,
+        );
+        continue;
+      }
       opts.push({
         kind: "ask",
         p: o,
         v: (s.hunger / 100) * RULES.decisions.ask * (r / 100),
       });
+    }
   }
   // shelter: home, or a trusted survivor's home if ours is overrun
   let shelter = s.home,
@@ -514,7 +529,16 @@ function think(s) {
     );
   if (!same && o.p && o.kind === "help" && G.clock - (s.helpT || -99) > 25) {
     s.helpT = G.clock;
-    log(s, `${s.first} ran to help ${o.p.first}.`, 1);
+    if (remembers(s, o.p, "saved"))
+      actedOn(
+        s,
+        o.p,
+        "repay",
+        `${s.first} ran to help ${o.p.first}, who once saved their life.`,
+        `${o.p.first} saved me once. My turn.`,
+        "resolve",
+      );
+    else log(s, `${s.first} ran to help ${o.p.first}.`, 1);
   }
   // recruit an escort for risky supply runs
   if (

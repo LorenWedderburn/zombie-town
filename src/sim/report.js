@@ -3,6 +3,8 @@ import { G } from "../state.js";
 import { FAMILY, KL, alive, rel } from "./people.js";
 import { actionText } from "./actions.js";
 import { dayNo } from "./time.js";
+import { GRUDGES, MEMTXT } from "./memories.js";
+import { RULES } from "../rules.js";
 
 // Builds a summary of the run from the event history, survivor stats and the trust matrix.
 const firstOf = (k) => G.events.find((e) => e.kind === k),
@@ -234,6 +236,7 @@ function buildReport() {
     outcome,
     secrets,
     told,
+    ...grudgesAndDebts(),
     stats,
     timeline: tl.slice(0, 18),
     fates,
@@ -246,6 +249,61 @@ function buildReport() {
     actions: G.actions.map(
       (a) => `Tick ${a.tick} (${a.at}): you ${actionText(a)}`,
     ),
+  };
+}
+// Grudges and debts: for each pair, what one remembers the other doing to them.
+function grudgesAndDebts() {
+  const grudges = [],
+    debts = [];
+  for (const s of G.S) {
+    const by = {};
+    for (const m of s.memories || []) (by[m.who] = by[m.who] || []).push(m);
+    for (const [who, ms] of Object.entries(by)) {
+      const o = G.S[who],
+        W = RULES.memories.weight,
+        times = ["", "", " twice", " three times"],
+        list = (kinds) => {
+          const c = {};
+          let n = 0;
+          for (const m of ms)
+            if (kinds.includes(m.kind)) {
+              (c[m.kind] = c[m.kind] || []).push(m.day);
+              n += W[m.kind] || 1;
+            }
+          const txt = Object.entries(c)
+            .sort(([a], [b]) => (W[b] || 1) - (W[a] || 1))
+            .map(([k, days]) => {
+              const u = [...new Set(days)];
+              return `${MEMTXT[k]}${days.length < times.length ? times[days.length] : ` ${days.length} times`} (day${u.length > 1 ? "s" : ""} ${u.join(", ")})`;
+            });
+          return { n, txt };
+        },
+        g = list(GRUDGES),
+        d = list(Object.keys(MEMTXT).filter((k) => !GRUDGES.includes(k)));
+      if (g.n)
+        grudges.push({
+          n: g.n,
+          txt: `${s.first} against ${o.first}: ${g.txt.join("; ")}`,
+        });
+      if (d.n)
+        debts.push({
+          n: d.n,
+          txt: `${s.first} owes ${o.first}: ${d.txt.join("; ")}`,
+        });
+    }
+  }
+  const top = (l) =>
+    l
+      .sort((a, b) => b.n - a.n)
+      .slice(0, RULES.memories.reportPairs)
+      .map((x) => x.txt);
+  return {
+    grudges: top(grudges).map((t) => "Grudge: " + t),
+    debts: top(debts).map((t) => "Debt: " + t),
+    memActs: G.events
+      .filter((e) => e.kind === "memory")
+      .slice(0, RULES.memories.reportPairs)
+      .map((e) => `${e.t}  ${e.txt}`),
   };
 }
 function reportText(r) {
@@ -276,6 +334,13 @@ function reportText(r) {
     ...(r.rifts.length
       ? r.rifts.map((b) => `${b.txt} (${b.k}), trust ${b.d}`)
       : ["None yet"]),
+    "",
+    "GRUDGES AND DEBTS",
+    ...(r.grudges.length ? r.grudges : ["No grudges"]),
+    ...(r.debts.length ? r.debts : ["No debts"]),
+    ...(r.memActs.length
+      ? ["Decisions memories changed:", ...r.memActs]
+      : ["No decisions changed by a memory yet"]),
     "",
     "SECRETS",
     `Bites owned up to straight away: ${r.told}. Bites kept secret: ${r.secrets.length}.`,

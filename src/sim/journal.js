@@ -374,6 +374,15 @@ const BOOK = {
               -3,
               ["Did I just kill them?", "I keep looking at the door."],
             ],
+  // a memory changed what they did (src/sim/memories.js)
+  memory: (s, t, { txt, feel }) => [
+    txt,
+    feel,
+    feel === "warmth" ? 1 : -1,
+    feel === "warmth"
+      ? ["You don't forget something like that."]
+      : ["Fool me once.", "I remember. I always remember."],
+  ],
   liedTo: (s, t, { o }) => [
     `Found out ${o.first} had been hiding a bite.`,
     "anger",
