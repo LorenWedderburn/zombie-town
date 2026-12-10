@@ -24,6 +24,7 @@ These came out of planning and should guide every session.
 - **Replays:** every run is saved with its seeds and my interventions, and can be replayed exactly. Nothing in the UI or director mode may affect the simulation's randomness.
 - **Windows:** glass you can see through both ways, curtains that block the view (closed at night and when hiding), zombies smashing glass to reach people they've seen, noise that draws others, broken glass that can cut, and windows boarded up with planks. Already built.
 - **Floors:** houses, flats and big buildings get upper floors with stairs; upstairs is the safest place to sleep and the easiest place to get trapped.
+- **Radio:** driven by reports reaching the authorities, not a fixed schedule. Officials dither, so broadcasts come late, vary run to run, and may never reach the truth; people often have to work it out themselves or from rumours.
 - **Parked:** a rival challenging the leader (revisit if the middle of runs drags).
 
 # Foundation
@@ -123,7 +124,7 @@ These produce a story on almost every run and build on systems that already exis
 
 ## Session 11: Amputation
 
-> Give each bite a location (arm, leg, torso, neck); only arm and leg bites are treatable. Add amputation as a way to save a bitten survivor: it only works within a short window after the bite (in `rules.js`, about two in-game hours), so a hidden bite usually means it's too late. Nobody knows it works at first. The knowledge spreads like awareness, from someone trying it or from a later radio broadcast, and a false remedy ("burn the wound") can spread first. Success depends on who does it (Medics best), bandages or medicine to hand, and being at the hospital or clinic. Failure can still mean death from blood loss, or turning anyway. Survivors who make it keep a lasting effect: a lost leg means slower movement and no running; a lost arm means poor shooting and no driving. The patient's consent, who does it and who hesitates are big trust events. Show it in the survivor file, log it as a story, and add outcomes to the report.
+> Give each bite a location (arm, leg, torso, neck); only arm and leg bites are treatable. Add amputation as a way to save a bitten survivor: it only works within a short window after the bite (in `rules.js`, about two in-game hours), so a hidden bite usually means it's too late. Nobody knows it works at first. The knowledge spreads like awareness, from someone trying it or from a radio broadcast, if one ever comes, and a false remedy ("burn the wound") can spread first. Success depends on who does it (Medics best), bandages or medicine to hand, and being at the hospital or clinic. Failure can still mean death from blood loss, or turning anyway. Survivors who make it keep a lasting effect: a lost leg means slower movement and no running; a lost arm means poor shooting and no driving. The patient's consent, who does it and who hesitates are big trust events. Show it in the survivor file, log it as a story, and add outcomes to the report.
 
 **Done when:** a seeded run includes an amputation attempt that succeeds or fails, and the report tells who acted, who hesitated and how it ended.
 

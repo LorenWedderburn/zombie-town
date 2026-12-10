@@ -2,7 +2,7 @@
 import { G } from '../state.js';
 import { H, W, clamp, dist, pick, rnd, ti } from '../core.js';
 import { P } from '../settings.js';
-import { KNOW, learn } from './awareness.js';
+import { KNOW, learn, report } from './awareness.js';
 import { ACT, ACTH, ACTXT, furnSpot, spotPath, windowSpot } from './home-life.js';
 import { bfs, inL, nearest, pathTo, pathToP, zInside, zNear } from './movement.js';
 import { FAMILY, alive, has, rel, trust } from './people.js';
@@ -115,7 +115,7 @@ function arrive(s){
   if(g.kind==='home'){s.actT=rnd(6,14);s.status=ACTXT[g.act]||'At home';if(Math.random()<.35)say(s,pick(ACTH[g.act]||['Home.']));return}
   if(g.kind==='visit'){s.goal=null;s.thinkT=rnd(4,8);s.status='Spending time at '+b.name;return}
   if(g.kind==='carry'){const p=g.p2;if(p&&p.type==='i'&&!p.gone&&dist(p,s)<4){p.bedL=b;p.carer=null;p.cared=true;
-      if(b.kind==='hospital'){log(s,`${s.first} took ${p.first} to the hospital. The staff admitted them for observation.`,1,'care');say(s,"They'll look after you here.")}
+      if(b.kind==='hospital'){report(3,1);log(s,`${s.first} took ${p.first} to the hospital. The staff admitted them for observation.`,1,'care');say(s,"They'll look after you here.")}
       else{log(s,`${s.first} put ${p.first} to bed at ${b.name}.`,1,'care');say(s,"Get some rest. You'll feel better in the morning.")}}
     s.goal=null;s.path=null;return}
   if(g.kind==='patrol'){s.goal=null;return}

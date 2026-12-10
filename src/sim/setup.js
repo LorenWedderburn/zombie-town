@@ -51,7 +51,7 @@ function reset(nt){
   for(let i=0;i<P.civ;i++){const home=pick(chomes.length?chomes:G.L.filter(l=>l.kind==='house')),[x,y]=inside(home),c=mk('c',x,y);c.car=null;c.inCar=null;
     Object.assign(c,{aw:false,cur:Math.random()<.5,home,job:(()=>{const near=G.JOBS.filter(j=>Math.hypot(j.cx-home.cx,j.cy-home.cy)<35);return near.length&&Math.random()<.7?pick(near):pick(G.JOBS)})(),lunch:Math.random()<.5,off:rnd(-1,1),sp:rnd(.9,1.3),path:null,wait:rnd(0,4),hide:false,eveD:0,eve:null});G.ag.push(c)}
   const st=G.L.find(l=>l.kind==='police');if(st)for(const n of COPS){const[x,y]=inside(st),o=mk('p',x,y);Object.assign(o,{pname:n,aware:false,held:null,path:null,repT:0,st,car:null,inCar:null,patrolT:0});G.ag.push(o)}
-  G.bcI=0;G.radio='';G.radioT=0;
+  G.bcI=0;G.radio='';G.radioT=0;G.official=0;G.bcPend=-1;
   spawnVehicles(house);
   for(let i=0;i<P.z0;i++){const[x,y]=outside(TX);G.ag.push(mk('z',x,y))}
   if(G.onReset)G.onReset();

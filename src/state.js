@@ -1,5 +1,7 @@
 // Shared mutable simulation state. Modules read and write it as G.<name>.
 export const G = {
+  official: 0,
+  bcPend: -1,
   WIN: new Map(),
   V: [],
   movers: [],
