@@ -29,7 +29,7 @@ function survivor(s,night){
     if(kn===0&&s.thT<=0&&Math.random()<.01)say(s,pick(['That person looks really sick.','Is that guy drunk?','Someone should call an ambulance.']));
   }
   if(n&&kn===2){const z=n[0],d=n[1];
-    if(s.guarding){let woke=0;for(const o of G.S)if(alive(o)&&o.sleeping&&inL(o,s.goal.b)){o.sleeping=false;o.goal=null;trust(o,s,5);woke++}if(woke){log(s,`${s.first} raised the alarm at ${s.goal.b.name}.`,1);say(s,'Up! Everyone up! They’re here!')}}
+    if(s.guarding){let woke=0;for(const o of G.S)if(alive(o)&&o.sleeping&&inL(o,s.goal.b)){o.sleeping=false;o.goal=null;trust(o,s,5);woke++}if(woke){log(s,`${s.first} raised the alarm at ${s.goal.b.name}.`,1,'alarm');say(s,'Up! Everyone up! They’re here!')}}
     if(s.sleeping&&d<4){s.sleeping=false;s.goal=null;say(s,"Something woke me. They're here!")}
     if(s.gun&&s.inv.ammo>0&&s.cd<=0){s.cd=has(s,'Brave')?.6:.85;s.inv.ammo--;G.shots.push({x1:s.x,y1:s.y,x2:z.x,y2:z.y,l:.2});
       if(Math.random()<(night?.4:.65)+(has(s,'Ex-cop')?.15:0)){z.dead=true;G.kills++;s.kills++;credit(s,z)}
@@ -41,7 +41,7 @@ function survivor(s,night){
   }
   if(s.sleeping){if(s.fatigue<5||s.hunger>85||s.thirst>85){s.sleeping=false;s.goal=null;say(s,'Morning. Or close enough.')}return}
   if(s.guarding){if(s.fatigue>85||darkness()<.3){s.guarding=false;const b=s.goal.b;let n2=0;for(const o of G.S)if(alive(o)&&o.sleeping&&inL(o,b)){trust(o,s,8);n2++}
-    if(n2)log(s,`${s.first} kept watch over ${b.name} through the night.`,1);s.goal=null}return}
+    if(n2)s.st.watch++;if(n2)log(s,`${s.first} kept watch over ${b.name} through the night.`,1,'watch');s.goal=null}return}
   if(s.busy>0){s.busy-=DT;if(s.busy<=0)finish(s);return}
   if(s.goal&&s.goal.kind==='escort'){
     const l=s.lead;if(!l||!alive(l)||(!l.goal&&!l.busy)||s.hunger>85||s.thirst>85||s.hp<40){if(l&&l.esc===s)l.esc=null;s.lead=null;s.goal=null}

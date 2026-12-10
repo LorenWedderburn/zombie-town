@@ -18,7 +18,7 @@ Other scripts:
 | `npm run host` | Dev server visible to other devices on your network |
 | `npm run build` | Production build into `dist/` |
 | `npm run preview` | Serves the built `dist/` on your network |
-| `npm run sim` | Runs 10 days headless in Node and prints the event log (`npm run sim -- 5` for 5 days) |
+| `npm run sim` | Runs 10 days headless in Node and prints the run report (`npm run sim -- 5 --log` for 5 days plus the full event log) |
 | `npm run format` | Formats the code with Prettier (the code is currently compact; run this once) |
 
 ## Deploying to a home machine
@@ -54,6 +54,7 @@ src/
     civilians.js        civilian daily routines
     police.js           arrests while unaware, lethal force once they know
     step.js             one tick of the whole world
+    report.js           end-of-run report: timeline, fates, awards, bonds, notable moments
   render/
     town.js             pre-renders the static map
     renderer.js         draws agents, barricades, night, labels, bubbles
@@ -72,6 +73,7 @@ The `sim/` and `world/` folders don't touch the DOM (apart from the town pre-ren
 - **Relationships** are a trust matrix (`G.R[a][b]`). Sharing, bandaging, rescues and keeping watch raise trust; refusing and stealing lower it. Trust decides who shares, who escorts whom, and who believes a warning.
 - **Awareness** (`s.aw`, 0–100) moves people from Unaware to Uneasy to Knowing the truth through witnessing, word of mouth and four radio broadcasts. Most behaviour is gated on it.
 - **Civilians** follow a daily routine; **police** arrest until they know better.
+- **Run report:** every notable action is recorded as a tagged event (`G.events`), the population is sampled hourly (`G.hist`), and `buildReport()` turns these into the report shown in the app, or printed by `npm run sim`.
 - **Time:** one in-game day is 60 real seconds at 1× speed.
 
 ## Ideas for next steps

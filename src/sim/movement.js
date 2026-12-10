@@ -10,7 +10,7 @@ function blocked(a,x,y){
   if(solid(x,y))return true;
   const i=Math.floor(y)*W+Math.floor(x);
   if(a.jail&&bid[i]!==a.jail.id)return true;
-  if(map[i]===DOOR&&a.type==='z'){const l=G.L[bid[i]];if(l.bar>0){l.bar-=DT*2.5;if(l.bar<=0){l.bar=0;log(null,`Zombies broke through the barricade at ${l.name}.`)}return true}}
+  if(map[i]===DOOR&&a.type==='z'){const l=G.L[bid[i]];if(l.bar>0){l.bar-=DT*2.5;if(l.bar<=0){l.bar=0;log(null,`Zombies broke through the barricade at ${l.name}.`,0,'breach')}return true}}
   return false;
 }
 const outside=()=>{for(;;){const x=rnd(.5,W-.5),y=rnd(.5,H-.5),t=map[Math.floor(y)*W+Math.floor(x)];if(t===GRASS||t===ROAD||t===PAVE)return[x,y]}};

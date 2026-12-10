@@ -3,14 +3,14 @@ import { G } from '../state.js';
 import { CROP, DAY, bid, map, ti } from '../core.js';
 import { each, los } from './movement.js';
 import { alive } from './people.js';
-import { log, say } from './time.js';
+import { log, say, stamp } from './time.js';
 
 // 0 = unaware (thinks they're sick or violent people), 1 = uneasy, 2 = knows the truth
 const KNOW=s=>s.aw<30?0:s.aw<70?1:2;
 const KNOWL=['Unaware','Uneasy','Knows the truth'];
 function learn(s,amt){const b=KNOW(s);s.aw=Math.min(100,s.aw+amt);const a=KNOW(s);
-  if(a>b){if(a===1){log(s,`${s.first} is starting to think something is very wrong.`,1);say(s,"That wasn't normal. None of this is normal.")}
-    else{log(s,`${s.first} now understands: the dead are walking.`,1);say(s,"They're not sick. They're dead. They're all dead.")}}}
+  if(a>b){if(a===1)s.uneasyAt=s.uneasyAt||stamp();else s.learnedAt=s.learnedAt||stamp();if(a===1){log(s,`${s.first} is starting to think something is very wrong.`,1,'uneasy');say(s,"That wasn't normal. None of this is normal.")}
+    else{log(s,`${s.first} now understands: the dead are walking.`,1,'learn');say(s,"They're not sick. They're dead. They're all dead.")}}}
 function witness(x,y,amt){each(x,y,7,b=>{if(b.dead||(b.x-x)**2+(b.y-y)**2>49)return;
   if(b.type==='c'){if(Math.random()<.8)b.aw=true}
   else if(b.type==='p'){if(Math.random()<.5)b.aware=true}
@@ -24,7 +24,7 @@ const BC=[
 ];
 
 function broadcast(b){
-  G.radio=b.txt;G.radioT=25;log(null,'Radio: '+b.txt,'radio');
+  G.radio=b.txt;G.radioT=25;log(null,'Radio: '+b.txt,'radio','radio');
   for(const s of G.S)if(alive(s)){const c=ti(s);if(bid[c]>=0&&map[c]!==CROP){learn(s,b.amt);if(s.thT<=0)say(s,'Did you hear the radio?')}}
   for(const a of G.ag){if(a.type==='c'&&Math.random()<b.civ)a.aw=true;if(a.type==='p'&&b.cops)a.aware=true}
 }

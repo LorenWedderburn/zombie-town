@@ -5,6 +5,7 @@ import { cv } from '../render/renderer.js';
 import { KNOW, KNOWL } from '../sim/awareness.js';
 import { mk, solid } from '../sim/movement.js';
 import { KL, SPEEDS, alive, rel } from '../sim/people.js';
+import { buildReport, reportText } from '../sim/report.js';
 import { reset } from '../sim/setup.js';
 import { darkness, dayNo, log, stamp } from '../sim/time.js';
 
@@ -47,14 +48,41 @@ function ui(){
   }
 }
 const play=$('play');
-G.onReset=()=>{$('end').classList.remove('on');play.textContent='Pause'};
+G.onReset=()=>{$('end').classList.remove('on');$('report').hidden=true;play.textContent='Pause'};
 play.addEventListener('click',()=>{if(G.ended)return;G.running=!G.running;play.textContent=G.running?'Pause':'Play'});
 $('spd').addEventListener('click',()=>{G.spIdx=(G.spIdx+1)%SPEEDS.length;$('spd').textContent='Speed '+SPEEDS[G.spIdx]+'×'});
 $('restart').addEventListener('click',()=>{reset(false);ui()});
 $('newtown').addEventListener('click',()=>{reset(true);ui()});
 $('again').addEventListener('click',()=>{reset(true);ui()});
 $('drop').addEventListener('click',()=>{G.dropMode=!G.dropMode;$('drop').textContent='Tap drops zombie: '+(G.dropMode?'on':'off');$('drop').classList.toggle('on',G.dropMode)});
-$('horde').addEventListener('click',()=>{const side=ri(0,3);let n=0;for(let i=0;i<60&&n<15;i++){const x=side===0?.5:side===1?W-.5:rnd(1,W-1),y=side===2?.5:side===3?H-.5:rnd(1,H-1);if(!solid(x,y)){G.ag.push(mk('z',x,y));n++}}log(null,`A horde of ${n} shambles in from the ${['west','east','north','south'][side]}.`)});
+$('horde').addEventListener('click',()=>{const side=ri(0,3);let n=0;for(let i=0;i<60&&n<15;i++){const x=side===0?.5:side===1?W-.5:rnd(1,W-1),y=side===2?.5:side===3?H-.5:rnd(1,H-1);if(!solid(x,y)){G.ag.push(mk('z',x,y));n++}}log(null,`A horde of ${n} shambles in from the ${['west','east','north','south'][side]}.`,0,'horde')});
+function spark(pts,series,max,days){
+  const n=pts.length;if(n<2)return '<p class="empty">Not enough time has passed yet.</p>';
+  const lines=series.map(([k,col])=>`<polyline fill="none" stroke="${col}" stroke-width="2.5" vector-effect="non-scaling-stroke" points="${pts.map((p,i)=>`${(i/(n-1)*1000).toFixed(1)},${(195-p[k]/max*185).toFixed(1)}`).join(' ')}"/>`).join('');
+  const ax=Array.from({length:Math.min(days,8)},(_,i)=>`<span>Day ${Math.round(1+i*(days-1)/Math.max(1,Math.min(days,8)-1))}</span>`).join('');
+  return `<svg viewBox="0 0 1000 200" preserveAspectRatio="none" role="img">${lines}</svg><div class="ax">${ax}</div>`;
+}
+function showReport(){
+  const r=buildReport(),el=$('report'),days=Math.max(1,dayNo());
+  const maxPop=Math.max(1,...r.hist.map(h=>Math.max(h.civ,h.z)));
+  el.innerHTML=`<div class="rhead"><div><h2>Run report</h2><p class="outcome">${esc(r.outcome)}</p></div><div class="row" style="margin:0"><button class="btn" id="repCopy">Copy as text</button><button class="btn" id="repClose">Hide</button></div></div>
+  <div class="rstats">${r.stats.map(([k,v])=>`<div><b>${esc(v)}</b><span>${esc(k)}</span></div>`).join('')}</div>
+  <div class="chart2"><div><h3>Town population</h3><div class="leg"><span style="--k:#8fb3d9"><i></i>Townsfolk and police</span><span style="--k:var(--z)"><i></i>Zombies</span></div>${spark(r.hist,[['civ','#8fb3d9'],['z','#9be04a']],maxPop,days)}</div>
+    <div><h3>Named survivors alive</h3><div class="leg"><span style="--k:var(--s)"><i></i>Survivors (out of ${G.S.length})</span></div>${spark(r.hist,[['s','#ffd34d']],Math.max(1,G.S.length),days)}</div></div>
+  <div class="cols"><div><h3>Timeline</h3><ul class="tl">${r.timeline.map(e=>`<li><time>${esc(e.t)}</time><span>${esc(e.txt)}</span></li>`).join('')||'<li class="empty">Nothing yet.</li>'}</ul></div>
+    <div><h3>Awards</h3><div class="awards">${r.awards.map(a=>`<div><b>${esc(a.title)}</b>: ${esc(a.name)}<p>${esc(a.why)}</p></div>`).join('')||'<p class="empty">No standouts yet.</p>'}</div></div></div>
+  <div class="cols"><div><h3>Strongest bonds</h3><ul class="pairs">${r.bonds.map(b=>`<li><span>${esc(b.txt)} <em>${esc(b.k)}</em></span><b class="up">+${b.d}</b></li>`).join('')||'<li class="empty">None yet.</li>'}</ul></div>
+    <div><h3>Worst fallings-out</h3><ul class="pairs">${r.rifts.map(b=>`<li><span>${esc(b.txt)} <em>${esc(b.k)}</em></span><b class="down">${b.d}</b></li>`).join('')||'<li class="empty">None yet.</li>'}</ul></div></div>
+  <div><h3>Notable moments</h3><ul class="tl">${r.stories.map(e=>`<li><time>${esc(e.t)}</time><span>${esc(e.txt)}</span></li>`).join('')||'<li class="empty">Nothing yet.</li>'}</ul></div>
+  <div><h3>What happened to everyone</h3><div class="scroll"><table class="fates stack"><thead><tr><th>Survivor</th><th>Fate</th><th>Understood</th><th>Kills</th><th>Helped</th><th>Saved</th></tr></thead><tbody>
+    ${r.fates.map(f=>`<tr class="${f.alive?'':'lost'}"><td><span class="dot" style="--k:${f.col};display:inline-block;width:10px;height:10px;margin-right:6px"></span>${esc(f.name)}</td><td>${esc(f.fate)}</td><td>${esc(f.knew)}</td><td class="n" data-l="Kills">${f.kills}</td><td class="n" data-l="Helped">${f.helped}</td><td class="n" data-l="Saved">${f.saved}</td></tr>`).join('')}</tbody></table></div></div>`;
+  el.hidden=false;
+  $('repClose').addEventListener('click',()=>{el.hidden=true});
+  $('repCopy').addEventListener('click',async e=>{try{await navigator.clipboard.writeText(reportText(r));e.target.textContent='Copied'}catch{e.target.textContent='Copy blocked'}});
+  el.scrollIntoView({behavior:'smooth',block:'start'});
+}
+$('repBtn').addEventListener('click',showReport);
+$('endRep').addEventListener('click',()=>{$('end').classList.remove('on');showReport()});
 $('roster').addEventListener('click',e=>{const c=e.target.closest('.card');if(c){G.sel=G.S[+c.dataset.id];ui()}});
 cv.addEventListener('pointerdown',e=>{
   const b=cv.getBoundingClientRect(),x=(e.clientX-b.left)/b.width*W,y=(e.clientY-b.top)/b.height*H;
@@ -63,4 +91,4 @@ cv.addEventListener('pointerdown',e=>{
   G.sel=best;ui();
 });
 
-export { $, status, tcol, barHTML, fileUI, rosterUI, ui, play };
+export { $, status, tcol, barHTML, fileUI, rosterUI, ui, play, spark, showReport };

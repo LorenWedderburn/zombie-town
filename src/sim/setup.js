@@ -12,7 +12,7 @@ import { KIND } from '../world/locations.js';
 function reset(nt){
   if(nt){genTown();drawTown()}
   for(const l of G.L){l.bar=0;l.owner=null;l.stock=KIND[l.kind].st();l.name=l.base}
-  G.ag=[];G.S=[];G.logs=[];G.shots=[];G.clock=0;G.kills=0;G.ended=false;G.running=true;G.sel=null;
+  G.ag=[];G.S=[];G.logs=[];G.events=[];G.hist=[];G.peakZ=0;G.shots=[];G.clock=0;G.kills=0;G.ended=false;G.running=true;G.sel=null;
   const homes=shuffle(G.L.filter(l=>l.kind==='house')),farm=G.L.find(l=>l.kind==='farmhouse'),firsts=shuffle([...FIRST]),surs=shuffle([...SUR]),house=[];
   let h=0;
   while(G.S.length<P.surv){
@@ -22,7 +22,7 @@ function reset(nt){
       const [x,y]=inside(home),s=mk('s',x,y),id=G.S.length;
       Object.assign(s,{id,first:firsts[id%firsts.length],sur,col:HUES[id%HUES.length],traits:traits(),home,hh:h,hunger:rnd(10,40),thirst:rnd(10,40),fatigue:rnd(0,30),fear:0,hp:100,
         inv:{food:ri(0,2),water:ri(0,2),meds:0,ammo:0,planks:0},gun:false,goal:null,path:null,thinkT:rnd(0,2),busy:0,sleeping:false,guarding:false,th:'',thT:0,lx:x,ly:y,stuckT:0,
-        status:'Waking up',kills:0,aw:rnd(0,8),carer:null,bedL:null,tell:{},socT:rnd(0,1),shareCD:0,askCD:0,lead:null,esc:null,repT:0});
+        status:'Waking up',kills:0,st:{shared:0,refused:0,healed:0,saved:0,stole:0,watch:0,warned:0},uneasyAt:null,learnedAt:null,fate:null,fateAt:null,fateDay:null,aw:rnd(0,8),carer:null,bedL:null,tell:{},socT:rnd(0,1),shareCD:0,askCD:0,lead:null,esc:null,repT:0});
       s.name=s.first+' '+sur;
       if(home===farm&&!has(s,'Farmer'))s.traits.push('Farmer');
       if(has(s,'Ex-cop')){s.gun=true;s.inv.ammo=12;s.aw+=5}
@@ -46,13 +46,14 @@ function reset(nt){
   G.LEIS=G.L.filter(l=>['concourse','foodcourt','church','grocery','clothes','electronics'].includes(l.kind));
   G.JOBS=G.L.filter(l=>!['house','concourse'].includes(l.kind));
   const chomes=G.L.filter(l=>l.kind==='house'&&!l.owner);
+  G.R0=G.R.map(r=>r.map(x=>x.t));
   for(let i=0;i<P.civ;i++){const home=pick(chomes.length?chomes:G.L.filter(l=>l.kind==='house')),[x,y]=inside(home),c=mk('c',x,y);
     Object.assign(c,{aw:false,cur:Math.random()<.5,home,job:pick(G.JOBS),lunch:Math.random()<.5,off:rnd(-1,1),sp:rnd(.9,1.3),path:null,wait:rnd(0,4),hide:false,eveD:0,eve:null});G.ag.push(c)}
   const st=G.L.find(l=>l.kind==='police');if(st)for(const n of COPS){const[x,y]=inside(st),o=mk('p',x,y);Object.assign(o,{pname:n,aware:false,held:null,path:null,repT:0,st});G.ag.push(o)}
   G.bcI=0;G.radio='';G.radioT=0;
   for(let i=0;i<P.z0;i++){const[x,y]=outside();G.ag.push(mk('z',x,y))}
   if(G.onReset)G.onReset();
-  log(null,`The outbreak begins. ${G.S.length} survivors in ${house.length} households are holed up around town.`);
+  log(null,`The outbreak begins. ${G.S.length} survivors in ${house.length} households are holed up around town.`,0,'start');
 }
 
 export { reset };

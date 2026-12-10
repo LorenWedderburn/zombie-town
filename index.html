@@ -14,7 +14,7 @@
   <div class="map"><canvas id="cv" aria-label="Town map simulation"></canvas>
     <div class="hud"><span class="pill" id="hudDay">Day 1 · 06:00</span><span class="pill" id="hudN">Daytime</span></div>
     <div class="radio" id="hudR" hidden></div>
-    <div class="end" id="end"><div><h2 id="endT"></h2><p id="endP"></p><button class="btn pri" id="again">New town</button></div></div>
+    <div class="end" id="end"><div><h2 id="endT"></h2><p id="endP"></p><button class="btn" id="endRep">Read the report</button> <button class="btn pri" id="again">New town</button></div></div>
   </div>
   <p class="tip">Tap a survivor (the ringed dots) to open their file. Lines show who they trust (teal) and who they don't (red). Police are dark blue.</p>
   <div class="row">
@@ -22,6 +22,7 @@
     <button class="btn" id="spd">Speed 1×</button>
     <button class="btn" id="horde">Send a horde</button>
     <button class="btn" id="drop">Tap drops zombie: off</button>
+    <button class="btn" id="repBtn">Run report</button>
     <button class="btn" id="restart">Restart</button>
     <button class="btn" id="newtown">New town</button>
   </div>
@@ -46,6 +47,8 @@
   <section class="panel"><h2>Households</h2><div id="roster"></div></section>
   <section class="panel"><h2>Event log</h2><ul class="log" id="log"></ul></section>
 </div>
+
+<section class="panel report" id="report" hidden></section>
 </div>
 
 <script type="module" src="/src/main.js"></script>

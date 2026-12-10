@@ -1,5 +1,9 @@
 // Shared mutable simulation state. Modules read and write it as G.<name>.
 export const G = {
+  R0: [],
+  events: [],
+  hist: [],
+  peakZ: 0,
   L: [],
   roadV: [],
   roadH: [],

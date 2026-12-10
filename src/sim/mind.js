@@ -86,14 +86,14 @@ function release(s){if(s.esc){const e=s.esc;if(e.lead===s){e.lead=null;if(e.goal
 function arrive(s){
   const g=s.goal,b=g.b;
   if(g.kind==='rest'||g.kind==='movein'){
-    if(g.kind==='movein'&&g.mv&&alive(g.mv)){s.home=b;trust(g.mv,s,5);log(s,`${s.first} moved in with ${g.mv.first} at ${b.name}.`,1)}
+    if(g.kind==='movein'&&g.mv&&alive(g.mv)){s.home=b;trust(g.mv,s,5);log(s,`${s.first} moved in with ${g.mv.first} at ${b.name}.`,1,'movein')}
     if(b===s.home){const df=Math.max(0,s.inv.food-2),dw=Math.max(0,s.inv.water-2);if(df+dw>=2){s.inv.food-=df;s.inv.water-=dw;b.stock.food+=df;b.stock.water+=dw;log(s,`${s.first} added ${df+dw} supplies to the stores at ${b.name}.`)}}
     s.sleeping=true;s.status='Asleep at '+b.name;say(s,'Zzz…');return}
   if(g.kind==='guard'){s.guarding=true;s.status='On watch at '+b.name;return}
   if(g.kind==='visit'){s.goal=null;s.thinkT=rnd(4,8);s.status='Spending time at '+b.name;return}
   if(g.kind==='carry'){const p=g.p2;if(p&&p.type==='i'&&!p.gone&&dist(p,s)<4){p.bedL=b;p.carer=null;p.cared=true;
-      if(b.kind==='hospital'){log(s,`${s.first} took ${p.first} to the hospital. The staff admitted them for observation.`,1);say(s,"They'll look after you here.")}
-      else{log(s,`${s.first} put ${p.first} to bed at ${b.name}.`,1);say(s,"Get some rest. You'll feel better in the morning.")}}
+      if(b.kind==='hospital'){log(s,`${s.first} took ${p.first} to the hospital. The staff admitted them for observation.`,1,'care');say(s,"They'll look after you here.")}
+      else{log(s,`${s.first} put ${p.first} to bed at ${b.name}.`,1,'care');say(s,"Get some rest. You'll feel better in the morning.")}}
     s.goal=null;s.path=null;return}
   if(g.kind==='patrol'){s.goal=null;return}
   s.busy=g.kind==='fortify'?3:1.5;s.status=g.kind==='fortify'?'Boarding up the doors':'Searching '+b.name;
@@ -106,11 +106,11 @@ function finish(s){
   if(g.kind==='meds'){const q=take('meds',2);got=q?`${q} bandages`:''}
   if(g.kind==='planks'){const q=take('planks',4);got=q?`${q} planks`:''}
   if(g.kind==='arm'){if(!s.gun&&st.guns>0){st.guns--;s.gun=true;got='a gun'}const q=take('ammo',15);if(q)got+=(got?' and ':'')+`${q} rounds`}
-  if(g.kind==='fortify'){b.bar=Math.min(100,b.bar+50);s.inv.planks-=2;log(s,`${s.first} boarded up ${b.name}.`);say(s,'That should hold them.')}
+  if(g.kind==='fortify'){b.bar=Math.min(100,b.bar+50);s.inv.planks-=2;log(s,`${s.first} boarded up ${b.name}.`,0,'fortify');say(s,'That should hold them.')}
   else if(got){log(s,`${s.first} ${b.kind==='field'?'harvested':'found'} ${got} at ${b.name}.`);say(s,`Got ${got}.`)}
   else{say(s,`Nothing left at ${b.name}.`);log(s,`${s.first} found ${b.name} picked clean.`)}
   const e=s.esc;
-  if(e&&alive(e)&&dist(e,s)<6&&item&&s.inv[item]>0){s.inv[item]--;e.inv[item]++;trust(e,s,10);trust(s,e,8);log(s,`${s.first} split the haul with ${e.first} for covering them.`,1);say(e,'Thanks. Anytime.')}
+  if(e&&alive(e)&&dist(e,s)<6&&item&&s.inv[item]>0){s.inv[item]--;e.inv[item]++;trust(e,s,10);trust(s,e,8);log(s,`${s.first} split the haul with ${e.first} for covering them.`,1,'escort');say(e,'Thanks. Anytime.')}
   release(s);s.goal=null;s.path=null;s.thinkT=.5;s.busy=0;
 }
 function arrivePerson(s){
@@ -118,12 +118,12 @@ function arrivePerson(s){
   if(g.kind==='heal'&&s.inv.meds>0&&o.hp<100){bandage(s,o)}
   if(g.kind==='ask'){s.askCD=30;offer(o,s,'food',true)}
   if(g.kind==='check'&&o.type==='z'&&!o.dead){say(s,'Sir? Can you hear me?');learn(s,45);
-    if(Math.random()<P.bite/100){infect(s);log(s,`${s.first} tried to help a sick-looking stranger and was bitten.`,1)}
-    else{s.hp-=20;log(s,`${s.first} tried to help a sick-looking stranger. It went for their throat. ${s.first} got away.`,1);say(s,'It tried to bite me! What the hell?!')}}
+    if(Math.random()<P.bite/100){infect(s);log(s,`${s.first} tried to help a sick-looking stranger and was bitten.`,1,'check')}
+    else{s.hp-=20;log(s,`${s.first} tried to help a sick-looking stranger. It went for their throat. ${s.first} got away.`,1,'check');say(s,'It tried to bite me! What the hell?!')}}
   if(g.kind==='care'&&o.type==='i'&&!o.gone&&!o.carer){const hosp=G.L.find(l=>l.kind==='hospital'),fam=FAMILY.includes(rel(s,o).k);
     const home=o.bedL||s.home,dest=(fam&&Math.random()<.6)||!hosp||overrun(hosp)?home:hosp;
-    if(dest===o.bedL&&inL(o,dest)){o.cared=true;log(s,`${s.first} found ${o.first} feverish in bed at ${dest.name} and sat with them.`,1);say(s,"You'll feel better in the morning. I'm right here.");s.goal=null;s.path=null;return}
-    o.carer=s;o.bedL=null;s.goal={kind:'carry',b:dest,p2:o};s.path=pathTo(s,dest);log(s,dest===hosp?`${s.first} is taking ${o.first} to the hospital.`:`${s.first} is helping ${o.first} home to bed.`,1);s.status=dest===hosp?`Taking ${o.first} to the hospital`:`Taking ${o.first} home to bed`;
+    if(dest===o.bedL&&inL(o,dest)){o.cared=true;log(s,`${s.first} found ${o.first} feverish in bed at ${dest.name} and sat with them.`,1,'care');say(s,"You'll feel better in the morning. I'm right here.");s.goal=null;s.path=null;return}
+    o.carer=s;o.bedL=null;s.goal={kind:'carry',b:dest,p2:o};s.path=pathTo(s,dest);log(s,dest===hosp?`${s.first} is taking ${o.first} to the hospital.`:`${s.first} is helping ${o.first} home to bed.`,1,'care');s.status=dest===hosp?`Taking ${o.first} to the hospital`:`Taking ${o.first} home to bed`;
     say(o,pick(['I feel awful…','It was just a bite… I\'ll be fine.','So cold. Why am I so cold?']));return}
   s.goal=null;s.path=null;s.thinkT=.3;
 }
