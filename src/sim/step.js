@@ -27,6 +27,7 @@ import { infect, turn } from "./social.js";
 import { survivor } from "./survivor.js";
 import { darkness, log, say } from "./time.js";
 import { note, watchNeeds } from "./journal.js";
+import { dreadTick } from "./dread.js";
 import { vehicleStep } from "./vehicles.js";
 import { random } from "../rng.js";
 
@@ -88,7 +89,10 @@ function step() {
       if (a.hidBite) hiddenTick(a);
       if (a.type === "s") {
         survivor(a, night);
-        if (a.type === "s") watchNeeds(a);
+        if (a.type === "s") {
+          dreadTick(a);
+          watchNeeds(a);
+        }
         continue;
       }
     }

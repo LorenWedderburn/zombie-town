@@ -543,6 +543,35 @@ const BOOK = {
     -5,
     ["I'd go to them again. That's the worst of it.", "They didn't know me."],
   ],
+  // dread: the fear that lingers (see dread.js)
+  dread: (s, t, { why, o }) => [
+    why === "loved"
+      ? `Can't stop worrying about ${o.first}.`
+      : why === "town"
+        ? "Can't shake it. The whole town is going wrong."
+        : "On edge all the time now.",
+    "fear",
+    -2,
+    why === "loved"
+      ? [
+          "Every noise, I think it's them.",
+          "I keep checking the door.",
+          "Can't eat. Can't sleep. Can't stop thinking.",
+        ]
+      : t.brave
+        ? ["Keep busy. Keep moving. Don't think."]
+        : [
+            "Jumped at my own shadow twice today.",
+            "Lay awake listening to the street.",
+            "It's always there now, in the back of my head.",
+          ],
+  ],
+  dreadEased: () => [
+    "First time in days I've felt able to breathe.",
+    "relief",
+    2,
+    ["It's still out there. But not right now.", "Slept properly. Imagine."],
+  ],
   // loss
   grief: (s, t, { o }) => [
     `${o.first} is gone.`,

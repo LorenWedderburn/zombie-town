@@ -7,6 +7,7 @@ import { hour, log, say, stamp } from "./time.js";
 import { note } from "./journal.js";
 import { random } from "../rng.js";
 import { RULES } from "../rules.js";
+import { radioJolt } from "./dread.js";
 
 // 0 = unaware (thinks they're sick or violent people), 1 = uneasy, 2 = knows the truth
 const KNOW = (s) =>
@@ -83,6 +84,7 @@ function broadcast(b) {
       if (bid[c] >= 0 && map[c] !== CROP) {
         note(s, "radio", { txt: b.txt, key: false });
         learn(s, b.learn);
+        radioJolt(s);
         if (s.thT <= 0) say(s, "Did you hear the radio?");
       }
     }

@@ -48,6 +48,24 @@ const RULES = {
     loungeCalm: 4, // extra fear lost per second while lounging at home
   },
 
+  // ---- Dread: the fear that lingers (see src/sim/dread.js) ----
+  // Fear jumps with one of the dead in sight; dread is the slow fear underneath, and fear never
+  // drops below it. Dread settles towards what someone has to worry about, which adds up from these.
+  dread: {
+    uneasy: 15, // worry for someone who thinks something is very wrong
+    knows: 25, // ...for someone who knows the dead are walking
+    townGone: 30, // ...plus up to this much as the town is lost (the share of people now dead and walking)
+    perLovedOne: 15, // ...plus this for each family member they know is bitten and sick, or who is missing
+    most: 75, // dread never goes above this
+    climbPerHour: 15, // how fast dread climbs towards their worry, per in-game hour
+    easePerHour: 4, // how fast it fades once above their worry, per in-game hour...
+    sleepEases: 2, // ...this many times faster while asleep
+    soak: 0.03, // share per second of the gap between fear and dread that soaks in after a fright
+    radioJolt: 8, // dread added by hearing news on the radio
+    noteAt: 45, // dread this high gets a line in the personal log...
+    easedAt: 20, // ...and another once it's back down to this
+  },
+
   // ---- Survivors fighting and running ----
   combat: {
     sightDay: 7, // tiles a survivor can see zombies by day
