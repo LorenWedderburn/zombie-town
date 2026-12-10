@@ -26,8 +26,8 @@ import { RULES } from "../rules.js";
 // can roam their own house.
 const inCells = (z) => !!z.jail && z.jail.kind === "police";
 
+// o.cd (time until the next arrest attempt or shot) ticks down in step.js, like everyone else's.
 function officer(o, night) {
-  o.cd -= DT;
   if (o.held) {
     const z = o.held;
     if (z.dead || z.type !== "z") {
