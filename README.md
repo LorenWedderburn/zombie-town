@@ -1,0 +1,82 @@
+# Zombie town
+
+An agent-based zombie outbreak simulation. Families and friends live through the first days of an outbreak nobody understands, in a town with residential streets, a mall, civic buildings and farmland. You don't play it — you watch it.
+
+## Run it
+
+Needs Node.js 20.19+ (or 22.12+).
+
+```bash
+npm install
+npm run dev        # http://localhost:5173 with hot reload
+```
+
+Other scripts:
+
+| Command | What it does |
+| --- | --- |
+| `npm run host` | Dev server visible to other devices on your network |
+| `npm run build` | Production build into `dist/` |
+| `npm run preview` | Serves the built `dist/` on your network |
+| `npm run sim` | Runs 10 days headless in Node and prints the event log (`npm run sim -- 5` for 5 days) |
+| `npm run format` | Formats the code with Prettier (the code is currently compact; run this once) |
+
+## Deploying to a home machine
+
+`npm run build` produces a fully static site in `dist/`: no server code, no database. Any static file server will do:
+
+- Quickest: `npm run preview` on the home machine, then open `http://<machine-ip>:4173` from any device on your network.
+- Always-on: point nginx or Caddy at `dist/`. A Caddyfile is one line: `:8080 { root * /path/to/dist; file_server }`.
+- Or copy `dist/` to Netlify, like the CRM.
+
+## How the code is organised
+
+```
+index.html              page markup
+src/
+  main.js               entry point and animation loop
+  state.js              shared mutable state (G.ag, G.S, G.L, G.clock …)
+  core.js               constants, tile types, the tile map, helpers
+  settings.js           tunable outbreak settings (P) and slider definitions
+  styles.css
+  world/
+    locations.js        location kinds, buildings, multi-room splitting, the mall
+    generate.js         procedural town: roads, mall, civic ring, houses, farmland
+  sim/
+    setup.js            households, relationships, civilians, police, zombies
+    people.js           names, traits, relationship kinds, trust helpers
+    movement.js         collision, spatial hash, line of sight, BFS pathfinding
+    time.js             clock, day/night, event log, speech
+    awareness.js        what people understand, witnessing, radio broadcasts
+    mind.js             survivor utility AI: scoring options and choosing goals
+    social.js           sharing, refusing, bandaging, stealing, warnings, grief
+    survivor.js         per-tick survivor update: needs, combat, sleep, goals
+    civilians.js        civilian daily routines
+    police.js           arrests while unaware, lethal force once they know
+    step.js             one tick of the whole world
+  render/
+    town.js             pre-renders the static map
+    renderer.js         draws agents, barricades, night, labels, bubbles
+  ui/
+    ui.js               side panel, survivor file, households, log, controls
+    settings-ui.js      settings sliders
+scripts/
+  simulate.mjs          headless runner
+```
+
+The `sim/` and `world/` folders don't touch the DOM (apart from the town pre-render), so you can run and test the simulation in Node.
+
+## How the simulation works
+
+- **Survivors** have needs (hunger, thirst, tiredness, fear, health), traits and an inventory. Every few seconds `think()` in `sim/mind.js` scores each option (getting food, arming up, resting, helping a friend…) by need, distance and danger, and picks the best.
+- **Relationships** are a trust matrix (`G.R[a][b]`). Sharing, bandaging, rescues and keeping watch raise trust; refusing and stealing lower it. Trust decides who shares, who escorts whom, and who believes a warning.
+- **Awareness** (`s.aw`, 0–100) moves people from Unaware to Uneasy to Knowing the truth through witnessing, word of mouth and four radio broadcasts. Most behaviour is gated on it.
+- **Civilians** follow a daily routine; **police** arrest until they know better.
+- **Time:** one in-game day is 60 real seconds at 1× speed.
+
+## Ideas for next steps
+
+- Isometric rendering (swap `render/` without touching `sim/`)
+- Save and load a run (serialise `G`)
+- Seeded random numbers for reproducible towns
+- Unit tests for `sim/` with Vitest

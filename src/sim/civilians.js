@@ -1,0 +1,23 @@
+// Daily routines for civilians: home, work, lunch, evenings, hiding.
+import { G } from '../state.js';
+import { DT, pick, rnd } from '../core.js';
+import { follow, inL, pathTo } from './movement.js';
+import { dayNo, hour } from './time.js';
+
+// home overnight, work in the day, lunch at the food court, an evening out, then home; once they know, they hide at home
+
+function civWhere(a){
+  const h=(hour()+a.off+24)%24,d=dayNo();
+  if(a.hide||a.type==='i')return a.home;
+  if(h>=22||h<7.5)return a.home;
+  if(h<17)return h>=12&&h<13.2&&a.lunch&&G.FC?G.FC:a.job;
+  if(a.eveD!==d){a.eveD=d;a.eve=Math.random()<.5?a.home:pick(G.LEIS)}
+  return a.eve;
+}
+function civRoutine(a){
+  if(a.path&&a.path.length){follow(a,a.type==='i'?.7:a.sp);return}
+  if(a.wait>0){a.wait-=DT;return}
+  const l=civWhere(a);a.path=pathTo(a,l)||[];a.wait=inL(a,l)?rnd(5,15):rnd(.5,2);
+}
+
+export { civWhere, civRoutine };

@@ -1,0 +1,58 @@
+// Creates households, relationships, civilians, police and zombies for a run.
+import { G } from '../state.js';
+import { pick, ri, rnd, shuffle } from '../core.js';
+import { drawTown } from '../render/town.js';
+import { P } from '../settings.js';
+import { inside, mk, outside } from './movement.js';
+import { COPS, FAMILY, FIRST, HUES, SUR, has, link, rel, traits } from './people.js';
+import { log } from './time.js';
+import { genTown } from '../world/generate.js';
+import { KIND } from '../world/locations.js';
+
+function reset(nt){
+  if(nt){genTown();drawTown()}
+  for(const l of G.L){l.bar=0;l.owner=null;l.stock=KIND[l.kind].st();l.name=l.base}
+  G.ag=[];G.S=[];G.logs=[];G.shots=[];G.clock=0;G.kills=0;G.ended=false;G.running=true;G.sel=null;
+  const homes=shuffle(G.L.filter(l=>l.kind==='house')),farm=G.L.find(l=>l.kind==='farmhouse'),firsts=shuffle([...FIRST]),surs=shuffle([...SUR]),house=[];
+  let h=0;
+  while(G.S.length<P.surv){
+    const size=Math.min(pick([1,2,2,3,3,4]),P.surv-G.S.length),home=h===1&&farm?farm:homes.pop();if(!home)break;
+    const sur=surs[h%surs.length],mem=[];
+    for(let k=0;k<size;k++){
+      const [x,y]=inside(home),s=mk('s',x,y),id=G.S.length;
+      Object.assign(s,{id,first:firsts[id%firsts.length],sur,col:HUES[id%HUES.length],traits:traits(),home,hh:h,hunger:rnd(10,40),thirst:rnd(10,40),fatigue:rnd(0,30),fear:0,hp:100,
+        inv:{food:ri(0,2),water:ri(0,2),meds:0,ammo:0,planks:0},gun:false,goal:null,path:null,thinkT:rnd(0,2),busy:0,sleeping:false,guarding:false,th:'',thT:0,lx:x,ly:y,stuckT:0,
+        status:'Waking up',kills:0,aw:rnd(0,8),carer:null,bedL:null,tell:{},socT:rnd(0,1),shareCD:0,askCD:0,lead:null,esc:null,repT:0});
+      s.name=s.first+' '+sur;
+      if(home===farm&&!has(s,'Farmer'))s.traits.push('Farmer');
+      if(has(s,'Ex-cop')){s.gun=true;s.inv.ammo=12;s.aw+=5}
+      if(has(s,'Medic'))s.inv.meds=2;
+      G.S.push(s);G.ag.push(s);mem.push(s);
+    }
+    home.owner=mem[0];if(home!==farm)home.name=sur+' house';
+    house.push(mem);h++;
+  }
+  const N=G.S.length;G.R=Array.from({length:N},()=>Array.from({length:N},()=>({k:'stranger',t:rnd(15,30)})));
+  for(const m of house){
+    if(m.length===2)Math.random()<.6?link(m[0],m[1],'partner','partner',90):link(m[0],m[1],'sibling','sibling',82);
+    if(m.length>=3){link(m[0],m[1],'partner','partner',90);
+      for(const c of m.slice(2)){link(c,m[0],'parent','child',85);link(c,m[1],'parent','child',85)}
+      for(let i=2;i<m.length;i++)for(let j=i+1;j<m.length;j++)link(m[i],m[j],'sibling','sibling',80)}
+  }
+  for(const a of G.S)for(const b of G.S)if(a.id<b.id&&a.hh!==b.hh&&Math.hypot(a.home.cx-b.home.cx,a.home.cy-b.home.cy)<16)link(a,b,'neighbour','neighbour',40);
+  for(const a of G.S){const n=ri(1,2);for(let k=0;k<n;k++){const b=pick(G.S);if(b!==a&&b.hh!==a.hh&&!FAMILY.includes(rel(a,b).k))link(a,b,'friend','friend',65)}}
+  for(let k=0;k<Math.max(1,Math.floor(N/7));k++){const a=pick(G.S),b=pick(G.S);if(a!==b&&a.hh!==b.hh&&!FAMILY.includes(rel(a,b).k)&&rel(a,b).k!=='friend')link(a,b,'rival','rival',10)}
+  G.FC=G.L.find(l=>l.kind==='foodcourt')||G.L.find(l=>l.kind==='concourse');
+  G.LEIS=G.L.filter(l=>['concourse','foodcourt','church','grocery','clothes','electronics'].includes(l.kind));
+  G.JOBS=G.L.filter(l=>!['house','concourse'].includes(l.kind));
+  const chomes=G.L.filter(l=>l.kind==='house'&&!l.owner);
+  for(let i=0;i<P.civ;i++){const home=pick(chomes.length?chomes:G.L.filter(l=>l.kind==='house')),[x,y]=inside(home),c=mk('c',x,y);
+    Object.assign(c,{aw:false,cur:Math.random()<.5,home,job:pick(G.JOBS),lunch:Math.random()<.5,off:rnd(-1,1),sp:rnd(.9,1.3),path:null,wait:rnd(0,4),hide:false,eveD:0,eve:null});G.ag.push(c)}
+  const st=G.L.find(l=>l.kind==='police');if(st)for(const n of COPS){const[x,y]=inside(st),o=mk('p',x,y);Object.assign(o,{pname:n,aware:false,held:null,path:null,repT:0,st});G.ag.push(o)}
+  G.bcI=0;G.radio='';G.radioT=0;
+  for(let i=0;i<P.z0;i++){const[x,y]=outside();G.ag.push(mk('z',x,y))}
+  if(G.onReset)G.onReset();
+  log(null,`The outbreak begins. ${G.S.length} survivors in ${house.length} households are holed up around town.`);
+}
+
+export { reset };

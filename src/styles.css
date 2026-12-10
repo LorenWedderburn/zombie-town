@@ -1,0 +1,73 @@
+/* VOICE: tense, observational; a night-shift monitoring desk watching a town's survivors.
+   IDEA: an overhead surveillance feed of a small town, with case files on each survivor and their people.
+   PICTURE: the live town map, large, at the top.
+   COLOUR and TYPE: charcoal night ground; toxic green zombies, orange infected, each survivor their own colour. Barlow Condensed + Barlow.
+   LAYOUT: map left, survivor file right; roster and event log below; stacks on a phone. */
+:root{color-scheme:dark;--bg:#101210;--panel:#191c19;--line:#2b302b;--ink:#ebe8df;--mute:#9ba191;--z:#9be04a;--i:#ff8a3d;--s:#ffd34d}
+:root[data-theme=light],:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Barlow Condensed",Barlow,sans-serif;font-weight:700;line-height:1.05;margin:0;text-wrap:balance}
+.wrap{max-width:1240px;margin:0 auto;padding:clamp(18px,3vw,40px) max(4vw,14px)}
+button,input{font:inherit}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+header{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 18px;margin-bottom:16px}
+header h1{font-size:clamp(32px,5vw,48px)}
+header p{margin:0;color:var(--mute);max-width:66ch}
+.main{display:grid;grid-template-columns:minmax(0,1fr) 350px;gap:18px;align-items:start}
+@media(max-width:940px){.main{grid-template-columns:minmax(0,1fr)}}
+.map{position:relative;aspect-ratio:3/2;border-radius:10px;overflow:hidden;background:#222;box-shadow:0 0 0 1px var(--line),0 18px 40px #0008}
+.map canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:manipulation;cursor:pointer}
+.hud{position:absolute;left:10px;top:10px;display:flex;gap:8px;pointer-events:none;flex-wrap:wrap}
+.pill{background:#000b;border:1px solid #ffffff22;border-radius:999px;padding:3px 11px;font-size:14px;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+.end{position:absolute;inset:0;display:none;place-items:center;background:#000b;text-align:center;padding:20px}
+.end.on{display:grid}.end h2{font-size:clamp(28px,5vw,44px);margin-bottom:6px}.end p{margin:0 0 14px;color:var(--mute)}
+.radio{position:absolute;left:10px;right:10px;bottom:10px;background:#000c;border:1px solid #ffd34d66;border-radius:8px;padding:6px 10px;font-size:14px;color:#ffe9a8;pointer-events:none}
+.radio b{color:var(--s)}
+.tip{color:var(--mute);font-size:14px;margin:8px 2px 0}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.btn{min-height:44px;padding:0 14px;border-radius:8px;border:1px solid var(--line);background:#262a26;color:var(--ink);font-weight:600;cursor:pointer}
+.btn:hover{background:#30352f}.btn.pri{background:var(--z);color:#10200a;border-color:var(--z)}.btn.on{background:#3a2a12;border-color:var(--i);color:var(--i)}
+.btn:focus-visible,input:focus-visible,.card:focus-visible{outline:2px solid var(--s);outline-offset:2px}
+aside{display:grid;gap:14px}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.stat{background:#0003;border-radius:8px;padding:6px 8px;border-left:3px solid var(--k)}
+.stat b{display:block;font:700 24px/1.1 "Barlow Condensed",sans-serif;font-variant-numeric:tabular-nums}
+.stat span{font-size:13px;color:var(--mute)}
+.file h2{font-size:30px;display:flex;align-items:center;gap:10px}
+.fam{color:var(--mute);font-size:14px;margin-top:2px}
+.dot{width:14px;height:14px;border-radius:50%;flex:none;background:var(--k);box-shadow:0 0 0 2px #0008}
+.traits{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.tag{font-size:13px;padding:2px 9px;border-radius:999px;background:#2b302b;color:var(--ink);white-space:nowrap}
+.goal{font-weight:600;color:var(--s)}
+.thought{margin:8px 0 12px;padding:10px 12px;background:#f3efe2;color:#1d1d1a;border-radius:12px 12px 12px 3px;font-style:italic}
+.bars{display:grid;gap:6px}
+.bar{display:grid;grid-template-columns:5.5em minmax(0,1fr) 2.5em;gap:8px;align-items:center;font-size:14px}
+.bar i,.rel i{display:block;height:8px;border-radius:4px;background:#2b302b;overflow:hidden}
+.bar i b,.rel i b{display:block;height:100%;border-radius:4px}
+.bar em{font-style:normal;text-align:right;color:var(--mute);font-variant-numeric:tabular-nums}
+.inv{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+.file h3{font-size:19px;margin:16px 0 8px}
+.rels{display:grid;gap:7px}
+.rel{display:grid;grid-template-columns:minmax(0,1fr) 6.5em 4.5em;gap:8px;align-items:center;font-size:14px}
+.rel span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.rel em{font-style:normal;color:var(--mute)}
+.rel.dead span{text-decoration:line-through;color:var(--mute)}
+.empty{color:var(--mute)}
+.sl label{display:flex;justify-content:space-between;font-size:14px;font-weight:500}
+.sl output{color:var(--mute)}.sl input{width:100%;accent-color:var(--z);height:28px}
+.note{font-size:13px;color:var(--mute);margin:6px 0 0}
+.lower{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:18px;margin-top:18px}
+@media(max-width:940px){.lower{grid-template-columns:minmax(0,1fr)}}
+.lower h2{font-size:24px;margin-bottom:10px}
+.hh{margin-bottom:12px}.hh h3{font-size:16px;color:var(--mute);margin:0 0 6px;font-family:Barlow,sans-serif;font-weight:600}
+.roster{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.card{text-align:left;background:#0003;border:1px solid var(--line);border-radius:8px;padding:8px 10px;color:var(--ink);cursor:pointer;min-height:44px}
+.card.sel{border-color:var(--s)}.card.gone{opacity:.5}
+.card h4{margin:0;font:700 18px/1.1 "Barlow Condensed",sans-serif;display:flex;align-items:center;gap:7px}.card .dot{width:10px;height:10px}
+.card p{margin:2px 0 6px;font-size:13px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mini{display:grid;gap:3px}.mini i{display:block;height:4px;border-radius:2px;background:#2b302b}.mini b{display:block;height:100%;border-radius:2px}
+.log{list-style:none;margin:0;padding:0;max-height:520px;overflow-y:auto;font-size:14px}
+.log li{padding:6px 0;border-bottom:1px solid var(--line);display:grid;grid-template-columns:4.8em minmax(0,1fr);gap:8px}
+.log time{color:var(--mute);font-variant-numeric:tabular-nums;white-space:nowrap}
+.log .soc{font-weight:600}.log .radio-l{color:#ffe9a8!important;font-style:italic}

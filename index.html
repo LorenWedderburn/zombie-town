@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Zombie town</title>
+<meta name="claude:search" content="A top-down zombie outbreak simulation of a zoned town with residential streets, a multi-shop mall, civic buildings and farmland with fields and a barn. Named survivors live in families, keep friendships and rivalries, and build or lose trust by sharing food and bandages, keeping watch, escorting supply runs, refusing help or stealing. Tap a survivor to see their needs, inventory, thoughts and relationships while an event log tells the story. Similar to RimWorld-style colony simulations and isometric zombie survival sandboxes.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/src/styles.css">
+</head><body>
+<div class="wrap">
+
+<header><h1>Zombie town</h1><p>Families and friends live through the first days of an outbreak nobody understands. At first the bitten are put to bed and the police make arrests; the truth spreads by word of mouth and over the radio. You watch.</p></header>
+<div class="main">
+<div>
+  <div class="map"><canvas id="cv" aria-label="Town map simulation"></canvas>
+    <div class="hud"><span class="pill" id="hudDay">Day 1 · 06:00</span><span class="pill" id="hudN">Daytime</span></div>
+    <div class="radio" id="hudR" hidden></div>
+    <div class="end" id="end"><div><h2 id="endT"></h2><p id="endP"></p><button class="btn pri" id="again">New town</button></div></div>
+  </div>
+  <p class="tip">Tap a survivor (the ringed dots) to open their file. Lines show who they trust (teal) and who they don't (red). Police are dark blue.</p>
+  <div class="row">
+    <button class="btn pri" id="play">Pause</button>
+    <button class="btn" id="spd">Speed 1×</button>
+    <button class="btn" id="horde">Send a horde</button>
+    <button class="btn" id="drop">Tap drops zombie: off</button>
+    <button class="btn" id="restart">Restart</button>
+    <button class="btn" id="newtown">New town</button>
+  </div>
+</div>
+
+<aside>
+  <div class="stats">
+    <div class="stat" style="--k:var(--s)"><b id="sS">0</b><span>Survivors</span></div>
+    <div class="stat" style="--k:#8fb3d9"><b id="sC">0</b><span>Civilians</span></div>
+    <div class="stat" style="--k:var(--i)"><b id="sI">0</b><span>Infected</span></div>
+    <div class="stat" style="--k:var(--z)"><b id="sZ">0</b><span>Zombies</span></div>
+  </div>
+  <div class="panel file" id="file"><p class="empty">Tap a survivor on the map or in the list below.</p></div>
+  <details class="panel"><summary style="cursor:pointer;font-weight:600">Outbreak settings</summary>
+    <div id="sliders" style="margin-top:10px"></div>
+    <p class="note">Survivors, civilians and starting zombies apply on restart. Speed and infection chance change live.</p>
+  </details>
+</aside>
+</div>
+
+<div class="lower">
+  <section class="panel"><h2>Households</h2><div id="roster"></div></section>
+  <section class="panel"><h2>Event log</h2><ul class="log" id="log"></ul></section>
+</div>
+</div>
+
+<script type="module" src="/src/main.js"></script>
+</body></html>
