@@ -133,14 +133,14 @@ function step() {
                   v.held = null;
                 }
               }
-              v.type = "i";
-              v.t = rnd(...RULES.infection.civilianTurn) * TS;
-              witness(v.x, v.y, RULES.awareness.seeBite);
-              // note: v.type is already "i" here, so this always counts as a civilian bite
+              // decide how it's reported before they stop being an officer
               const rp =
                 v.type === "p"
                   ? RULES.radio.officerBitten
                   : RULES.radio.civilianBitten;
+              v.type = "i";
+              v.t = rnd(...RULES.infection.civilianTurn) * TS;
+              witness(v.x, v.y, RULES.awareness.seeBite);
               report(rp.weight, rp.chance);
             }
           } else if (v.name) {
