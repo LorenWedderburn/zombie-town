@@ -47,22 +47,41 @@ function fileUI() {
     .join("")}</div>
   <p class="note">Bars show how much ${esc(s.first)} trusts each person.</p>`;
 }
+// The roster's buttons are built once per run and then updated in place. Rebuilding them
+// several times a second meant a click often landed on a button that had already been
+// replaced, so the browser dropped it and the old survivor stayed selected.
+let rosterFor = null;
 function rosterUI() {
-  const groups = {};
-  for (const s of G.S) (groups[s.hh] = groups[s.hh] || []).push(s);
-  $("roster").innerHTML = Object.values(groups)
-    .map(
-      (g) =>
-        `<div class="hh"><h3>${esc(g[0].sur)} household</h3><div class="roster">${g
-          .map(
-            (
-              s,
-            ) => `<button class="card${s === G.sel ? " sel" : ""}${s.type !== "s" ? " gone" : ""}" data-id="${s.id}"><h4><span class="dot" style="--k:${s.col}"></span>${esc(s.first)}, ${s.age}</h4><p>${esc(status(s))}</p>
-  <div class="mini"><i><b style="width:${Math.max(0, s.hp)}%;background:#e8584a"></b></i><i><b style="width:${100 - s.hunger}%;background:#e0a94a"></b></i><i><b style="width:${100 - s.thirst}%;background:#5aa9e6"></b></i></div></button>`,
-          )
-          .join("")}</div></div>`,
-    )
-    .join("");
+  const el = $("roster");
+  if (rosterFor !== G.S || el.querySelectorAll(".card").length !== G.S.length) {
+    const groups = {};
+    for (const s of G.S) (groups[s.hh] = groups[s.hh] || []).push(s);
+    el.innerHTML = Object.values(groups)
+      .map(
+        (g) =>
+          `<div class="hh"><h3>${esc(g[0].sur)} household</h3><div class="roster">${g
+            .map(
+              (s) =>
+                `<button class="card" data-id="${s.id}"><h4><span class="dot" style="--k:${s.col}"></span>${esc(s.first)}, ${s.age}</h4><p></p>
+  <div class="mini"><i><b style="background:#e8584a"></b></i><i><b style="background:#e0a94a"></b></i><i><b style="background:#5aa9e6"></b></i></div></button>`,
+            )
+            .join("")}</div></div>`,
+      )
+      .join("");
+    rosterFor = G.S;
+  }
+  for (const c of el.querySelectorAll(".card")) {
+    const s = G.S[+c.dataset.id];
+    c.classList.toggle("sel", s === G.sel);
+    c.classList.toggle("gone", s.type !== "s");
+    const p = c.querySelector("p"),
+      st = status(s);
+    if (p.textContent !== st) p.textContent = st;
+    const [hp, hu, th] = c.querySelectorAll(".mini b");
+    hp.style.width = Math.max(0, s.hp) + "%";
+    hu.style.width = 100 - s.hunger + "%";
+    th.style.width = 100 - s.thirst + "%";
+  }
 }
 function ui() {
   let c = 0,
