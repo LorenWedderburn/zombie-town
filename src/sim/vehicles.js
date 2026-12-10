@@ -20,14 +20,16 @@ import { D4, Q, bfs, each, nearest, pathTo, prev } from "./movement.js";
 import { alive } from "./people.js";
 import { hour, log, say } from "./time.js";
 import { random } from "../rng.js";
+import { RULES } from "../rules.js";
 
 // Cars, vans, trucks, police cars and pickups. Drive on road tiles only, keep to the left, draw zombies with their noise.
+// w and h are the size drawn on the map; v is the top speed, from rules.js
 const VK = {
-  car: { w: 1.5, h: 0.8, v: 6 },
-  van: { w: 1.8, h: 0.9, v: 5.5 },
-  truck: { w: 2.6, h: 1, v: 4.5 },
-  police: { w: 1.6, h: 0.8, v: 7 },
-  pickup: { w: 1.7, h: 0.85, v: 6 },
+  car: { w: 1.5, h: 0.8, v: RULES.vehicles.speed.car },
+  van: { w: 1.8, h: 0.9, v: RULES.vehicles.speed.van },
+  truck: { w: 2.6, h: 1, v: RULES.vehicles.speed.truck },
+  police: { w: 1.6, h: 0.8, v: RULES.vehicles.speed.police },
+  pickup: { w: 1.7, h: 0.85, v: RULES.vehicles.speed.pickup },
 };
 const CARCOL = [
   "#b03a2e",
@@ -65,7 +67,8 @@ const roadPath = (from, to) =>
         (c) => c === to,
         isRoad,
       );
-const carFree = (v) => !v.wreck && !v.driver && v.fuel > 3;
+const carFree = (v) =>
+  !v.wreck && !v.driver && v.fuel > RULES.vehicles.fuelNeeded;
 const occ = new Set();
 function spotNear(t) {
   if (t < 0) return -1;
@@ -109,7 +112,7 @@ function addV(kind, tile, owner) {
     y: Math.floor(t / W) + 0.5,
     a: (hz ? 0 : Math.PI / 2) + (random() < 0.5 ? Math.PI : 0),
     col,
-    fuel: rnd(35, 95),
+    fuel: rnd(...RULES.vehicles.fuelStart),
     hp: 100,
     driver: null,
     pass: [],
@@ -142,7 +145,7 @@ function spawnVehicles(house) {
       m[0].hh,
     );
   for (const a of G.ag)
-    if (a.type === "c" && random() < 0.4)
+    if (a.type === "c" && random() < RULES.civilians.carChance)
       a.car = addV(pick(["car", "car", "car", "van"]), a.home.park, a);
   if (G.mallBox) {
     const mp = [];
@@ -205,7 +208,7 @@ function exitV(o, v) {
   o.y = v.y;
   if (o === NPC) return;
   if (o.type === "p") {
-    o.patrolT = rnd(6, 14);
+    o.patrolT = rnd(...RULES.police.patrolAfter);
     o.path = null;
     return;
   }
@@ -217,7 +220,7 @@ function exitV(o, v) {
   }
   o.path = [];
   o.goL = v.dest || null;
-  o.wait = rnd(4, 12);
+  o.wait = rnd(...RULES.vehicles.civilianPauseAfter);
 }
 function park(v) {
   const d = v.driver,
@@ -240,11 +243,14 @@ function pickCar(s) {
   let best = null,
     bd = 1e9;
   for (const v of G.V) {
-    if (!carFree(v) || v.fuel < 15) continue;
+    if (!carFree(v) || v.fuel < RULES.vehicles.fuelToTake) continue;
     const own = v.owner === s.hh;
     if (!own && !(kn === 2 || (kn === 1 && v.owner == null))) continue;
     const d = dist(s, v);
-    if (d < (own ? 28 : 14) && d < bd) {
+    if (
+      d < (own ? RULES.vehicles.ownCarRange : RULES.vehicles.otherCarRange) &&
+      d < bd
+    ) {
       bd = d;
       best = v;
     }
@@ -303,8 +309,14 @@ function vehicleStep(v) {
     if (v.auto) {
       v.waitT -= DT;
       const h = hour();
-      if (v.waitT <= 0 && h >= 9 && h < 16 && G.bcI < 3 && v.fuel > 5) {
-        v.waitT = rnd(4, 10);
+      if (
+        v.waitT <= 0 &&
+        h >= RULES.vehicles.deliveriesFrom &&
+        h < RULES.vehicles.deliveriesUntil &&
+        G.bcI < RULES.vehicles.deliveriesStopAfter &&
+        v.fuel > RULES.vehicles.deliveryFuel
+      ) {
+        v.waitT = rnd(...RULES.vehicles.deliveryGap);
         const home =
           Math.hypot(
             v.x - ((v.yard % W) + 0.5),
@@ -321,8 +333,14 @@ function vehicleStep(v) {
   if (dr.type === "p") {
     v.chk -= DT;
     if (v.chk <= 0) {
-      v.chk = 0.5;
-      if (nearest(v, 7, (b) => b.type === "z" && !b.jail && !b.held)) {
+      v.chk = RULES.police.carCheckEvery;
+      if (
+        nearest(
+          v,
+          RULES.police.carStopFor,
+          (b) => b.type === "z" && !b.jail && !b.held,
+        )
+      ) {
         park(v);
         return;
       }
@@ -357,13 +375,19 @@ function vehicleStep(v) {
   }
   const want = Math.atan2(dy, dx),
     da = Math.atan2(Math.sin(want - v.a), Math.cos(want - v.a));
-  v.a += clamp(da, -DT * 7, DT * 7);
+  v.a += clamp(da, -DT * RULES.vehicles.turnRate, DT * RULES.vehicles.turnRate);
   const max =
-    VK[v.kind].v * (v.x >= TX ? 1.4 : 1) * (Math.abs(da) > 0.5 ? 0.35 : 1);
-  v.spd += clamp(max - v.spd, -DT * 10, DT * 4);
+    VK[v.kind].v *
+    (v.x >= TX ? RULES.vehicles.countrySpeed : 1) *
+    (Math.abs(da) > 0.5 ? RULES.vehicles.cornerSlowdown : 1);
+  v.spd += clamp(
+    max - v.spd,
+    -DT * RULES.vehicles.brake,
+    DT * RULES.vehicles.accelerate,
+  );
   v.x += Math.cos(v.a) * v.spd * DT;
   v.y += Math.sin(v.a) * v.spd * DT;
-  v.fuel -= v.spd * DT * 0.25;
+  v.fuel -= v.spd * DT * RULES.vehicles.fuelUse;
   for (const o of [dr, ...v.pass]) {
     o.x = v.x;
     o.y = v.y;
@@ -375,7 +399,7 @@ function vehicleStep(v) {
       v.path.shift();
     }
   } else v.stuckT = 0;
-  if (v.spd > 1.5)
+  if (v.spd > RULES.vehicles.roadkillSpeed)
     each(v.x, v.y, 1.5, (z) => {
       if (
         z.type !== "z" ||
@@ -385,9 +409,12 @@ function vehicleStep(v) {
         (z.x - v.x) ** 2 + (z.y - v.y) ** 2 > 0.6
       )
         return;
-      v.hp -= v.kind === "truck" ? 2 : 5;
-      v.spd *= 0.7;
-      if (random() < 0.35) {
+      v.hp -=
+        v.kind === "truck"
+          ? RULES.vehicles.roadkillDamageTruck
+          : RULES.vehicles.roadkillDamage;
+      v.spd *= RULES.vehicles.roadkillSlowdown;
+      if (random() < RULES.vehicles.roadkillChance) {
         z.dead = true;
         G.kills++;
         if (dr.name) {
@@ -414,7 +441,8 @@ function vehicleStep(v) {
         0,
         "crash",
       );
-      for (const o of [dr, ...v.pass]) if (o.name) o.hp -= 15;
+      for (const o of [dr, ...v.pass])
+        if (o.name) o.hp -= RULES.vehicles.crashInjury;
     }
     park(v);
     return;

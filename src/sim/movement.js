@@ -28,6 +28,7 @@ import { alive, rel } from "./people.js";
 import { log, say } from "./time.js";
 import { smash, winOpaque, winOpen } from "./windows.js";
 import { random } from "../rng.js";
+import { RULES } from "../rules.js";
 
 const solid = (x, y) => {
   if (x < 0 || y < 0 || x >= W || y >= H) return true;
@@ -57,15 +58,20 @@ function blocked(a, x, y) {
       const w = G.WIN.get(i);
       if (!w) return true;
       if (winOpen(w)) {
-        if (a.name && a.type === "s" && w.shards && random() < 0.02) {
-          a.hp -= 6;
+        if (
+          a.name &&
+          a.type === "s" &&
+          w.shards &&
+          random() < RULES.zombies.glassCutChance
+        ) {
+          a.hp -= RULES.zombies.glassCut;
           if (a.thT <= 0) say(a, "Ow! Glass!");
         }
         return false;
       }
       if (a.type === "z") {
         if (w.planks > 0) {
-          w.hp -= DT * 3;
+          w.hp -= DT * RULES.zombies.plankDamage;
           if (w.hp <= 0) {
             w.planks = 0;
             w.hp = 0;
@@ -77,8 +83,8 @@ function blocked(a, x, y) {
             );
           }
         } else {
-          w.hit += DT * (a.chase ? 1 : 0.04);
-          if (w.hit > 1.5) smash(w, null);
+          w.hit += DT * (a.chase ? 1 : RULES.zombies.windowIdleBattering);
+          if (w.hit > RULES.zombies.windowBreakIn) smash(w, null);
         }
       }
       return true;
@@ -90,7 +96,7 @@ function blocked(a, x, y) {
   if (map[i] === DOOR && a.type === "z") {
     const l = G.L[bid[i]];
     if (l.bar > 0) {
-      l.bar -= DT * 2.5;
+      l.bar -= DT * RULES.zombies.doorDamage;
       if (l.bar <= 0) {
         l.bar = 0;
         log(
@@ -287,7 +293,8 @@ function access(a, l) {
   if (!RESK.has(l.kind) || a.home === l || a.type === "p") return "key";
   if (a.type !== "s") return null;
   const res = G.S.filter((o) => o !== a && alive(o) && o.home === l);
-  if (res.length) return res.some((o) => rel(o, a).t >= 65) ? "letin" : null;
+  if (res.length)
+    return res.some((o) => rel(o, a).t >= RULES.trust.letIn) ? "letin" : null;
   // for now only empty homes (no living townsfolk left); occupied homes wait for the character model
   return KNOW(a) >= 1 && !(l.occ > 0) ? "break" : null;
 }

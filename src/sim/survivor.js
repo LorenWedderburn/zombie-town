@@ -10,27 +10,42 @@ import { darkness, log, say } from "./time.js";
 import { boardS, carFree } from "./vehicles.js";
 import { noise, setCurtains } from "./windows.js";
 import { random } from "../rng.js";
+import { RULES } from "../rules.js";
 
 function survivor(s, night) {
   const dd = DT / TS;
-  s.hunger = Math.min(100, s.hunger + dd * (s.sleeping ? 0.5 : 0.9));
-  s.thirst = Math.min(100, s.thirst + dd * (s.sleeping ? 0.6 : 1.2));
+  s.hunger = Math.min(
+    100,
+    s.hunger +
+      dd * (s.sleeping ? RULES.needs.hungerAsleep : RULES.needs.hungerAwake),
+  );
+  s.thirst = Math.min(
+    100,
+    s.thirst +
+      dd * (s.sleeping ? RULES.needs.thirstAsleep : RULES.needs.thirstAwake),
+  );
   s.fatigue = s.sleeping
-    ? Math.max(0, s.fatigue - dd * 5)
+    ? Math.max(0, s.fatigue - dd * RULES.needs.rest)
     : Math.min(
         100,
-        s.fatigue + dd * (has(s, "Night owl") || s.guarding ? 0.5 : 0.75),
+        s.fatigue +
+          dd *
+            (has(s, "Night owl")
+              ? RULES.traits["Night owl"].tire
+              : s.guarding
+                ? RULES.needs.tireOnWatch
+                : RULES.needs.tire),
       );
   if (s.hunger >= 100 || s.thirst >= 100) {
-    s.hp -= dd * 1.5;
+    s.hp -= dd * RULES.needs.starveDamage;
     if (s.hp <= 0) {
       turn(s, "starved and rose again");
       return;
     }
   }
-  if (s.hunger > 55 && s.inv.food > 0) {
+  if (s.hunger > RULES.needs.eatAt && s.inv.food > 0) {
     s.inv.food--;
-    s.hunger = Math.max(0, s.hunger - 55);
+    s.hunger = Math.max(0, s.hunger - RULES.needs.eatAmount);
     if (s.thT <= 0)
       say(
         s,
@@ -41,13 +56,17 @@ function survivor(s, night) {
         ]),
       );
   }
-  if (s.thirst > 55 && s.inv.water > 0) {
+  if (s.thirst > RULES.needs.drinkAt && s.inv.water > 0) {
     s.inv.water--;
-    s.thirst = Math.max(0, s.thirst - 60);
+    s.thirst = Math.max(0, s.thirst - RULES.needs.drinkAmount);
   }
-  if (s.hp < 60 && s.inv.meds > 0) {
+  if (s.hp < RULES.healing.selfHealBelow && s.inv.meds > 0) {
     s.inv.meds--;
-    s.hp = Math.min(100, s.hp + (has(s, "Medic") ? 55 : 35));
+    s.hp = Math.min(
+      100,
+      s.hp +
+        (has(s, "Medic") ? RULES.traits.Medic.bandage : RULES.healing.bandage),
+    );
     say(s, "Patched myself up.");
   }
   if (s.inCar) {
@@ -65,38 +84,59 @@ function survivor(s, night) {
   s.askCD -= DT;
   s.socT -= DT;
   if (s.socT <= 0 && !s.sleeping) {
-    s.socT = 1;
+    s.socT = RULES.social.checkEvery;
     social(s);
   }
-  const sight = night ? (has(s, "Night owl") || s.guarding ? 6 : 4.5) : 7,
+  const sight = night
+      ? has(s, "Night owl")
+        ? RULES.traits["Night owl"].sightNight
+        : s.guarding
+          ? RULES.combat.sightOnWatch
+          : RULES.combat.sightNight
+      : RULES.combat.sightDay,
     n = nearest(s, sight, (b) => b.type === "z");
-  s.fear = clamp(s.fear + (n ? 30 : -6) * DT, 0, 100);
+  s.fear = clamp(
+    s.fear + (n ? RULES.fear.rise : -RULES.fear.fall) * DT,
+    0,
+    100,
+  );
   const kn = KNOW(s);
   if (n && kn < 2) {
     const z = n[0],
       d = n[1];
-    if (s.sleeping && d < 3) {
+    if (s.sleeping && d < RULES.combat.wakeUnawareWithin) {
       s.sleeping = false;
       s.goal = null;
       say(s, "Who are you? Get out of my house!");
     }
-    if (kn === 1 && s.gun && s.inv.ammo > 0 && d < 2.5 && s.cd <= 0) {
-      s.cd = 0.9;
+    if (
+      kn === 1 &&
+      s.gun &&
+      s.inv.ammo > 0 &&
+      d < RULES.combat.panicShotRange &&
+      s.cd <= 0
+    ) {
+      s.cd = RULES.combat.panicShotGap;
       s.inv.ammo--;
-      noise(s.x, s.y, 14);
+      noise(s.x, s.y, RULES.combat.gunNoise);
       G.shots.push({ x1: s.x, y1: s.y, x2: z.x, y2: z.y, l: 0.2 });
-      if (random() < 0.5) {
+      if (random() < RULES.combat.panicShotHit) {
         z.dead = true;
         G.kills++;
         s.kills++;
         credit(s, z);
-        learn(s, 20);
+        learn(s, RULES.combat.panicKillLearn);
       }
     }
-    const fl = kn === 1 ? 4 : 1.1;
+    const fl = kn === 1 ? RULES.combat.fleeUneasy : RULES.combat.fleeUnaware;
     if (d < fl && !s.busy && !(s.goal && s.goal.kind === "check")) {
       s.a = Math.atan2(s.y - z.y, s.x - z.x) + rnd(-0.4, 0.4);
-      slide(s, has(s, "Athlete") ? 3 : 2.4);
+      slide(
+        s,
+        has(s, "Athlete")
+          ? RULES.traits.Athlete.fleeSpeed
+          : RULES.combat.fleeSpeed,
+      );
       dropGoal(s);
       fled(s, z);
       s.status = "Running!";
@@ -112,7 +152,7 @@ function survivor(s, night) {
         );
       return;
     }
-    if (kn === 0 && s.thT <= 0 && random() < 0.01)
+    if (kn === 0 && s.thT <= 0 && random() < RULES.combat.unawareRemarkChance)
       say(
         s,
         pick([
@@ -131,7 +171,7 @@ function survivor(s, night) {
         if (alive(o) && o.sleeping && inL(o, s.goal.b)) {
           o.sleeping = false;
           o.goal = null;
-          trust(o, s, 5);
+          trust(o, s, RULES.trust.alarm);
           woke++;
         }
       if (woke) {
@@ -139,17 +179,23 @@ function survivor(s, night) {
         say(s, "Up! Everyone up! They’re here!");
       }
     }
-    if (s.sleeping && d < 4) {
+    if (s.sleeping && d < RULES.combat.wakeAwareWithin) {
       s.sleeping = false;
       s.goal = null;
       say(s, "Something woke me. They're here!");
     }
     if (s.gun && s.inv.ammo > 0 && s.cd <= 0) {
-      s.cd = has(s, "Brave") ? 0.6 : 0.85;
+      s.cd = has(s, "Brave")
+        ? RULES.traits.Brave.shotGap
+        : RULES.combat.shotGap;
       s.inv.ammo--;
-      noise(s.x, s.y, 14);
+      noise(s.x, s.y, RULES.combat.gunNoise);
       G.shots.push({ x1: s.x, y1: s.y, x2: z.x, y2: z.y, l: 0.2 });
-      if (random() < (night ? 0.4 : 0.65) + (has(s, "Ex-cop") ? 0.15 : 0)) {
+      if (
+        random() <
+        (night ? RULES.combat.shotHitNight : RULES.combat.shotHitDay) +
+          (has(s, "Ex-cop") ? RULES.traits["Ex-cop"].shotHit : 0)
+      ) {
         z.dead = true;
         G.kills++;
         s.kills++;
@@ -159,9 +205,14 @@ function survivor(s, night) {
         say(s, "I'm out of ammo!");
         log(s, `${s.first} ran out of ammo.`);
       }
-    } else if (d < 0.9 && s.cd <= 0) {
-      s.cd = 0.8;
-      if (random() < (has(s, "Brave") ? 0.45 : 0.22)) {
+    } else if (d < RULES.combat.punchRange && s.cd <= 0) {
+      s.cd = RULES.combat.punchGap;
+      if (
+        random() <
+        (has(s, "Brave")
+          ? RULES.traits.Brave.punchKill
+          : RULES.combat.punchKill)
+      ) {
         z.dead = true;
         G.kills++;
         s.kills++;
@@ -169,10 +220,24 @@ function survivor(s, night) {
         say(s, "Got one with my bare hands!");
       }
     }
-    const flee = !s.gun || !s.inv.ammo ? (has(s, "Cowardly") ? 6 : 3.5) : 2;
-    if (d < flee && !s.busy && !(s.goal && s.goal.kind === "help" && d > 1.5)) {
+    const flee =
+      !s.gun || !s.inv.ammo
+        ? has(s, "Cowardly")
+          ? RULES.traits.Cowardly.fleeUnarmed
+          : RULES.combat.fleeUnarmed
+        : RULES.combat.fleeArmed;
+    if (
+      d < flee &&
+      !s.busy &&
+      !(s.goal && s.goal.kind === "help" && d > RULES.combat.helpHoldGround)
+    ) {
       s.a = Math.atan2(s.y - z.y, s.x - z.x) + rnd(-0.4, 0.4);
-      slide(s, has(s, "Athlete") ? 3 : 2.4);
+      slide(
+        s,
+        has(s, "Athlete")
+          ? RULES.traits.Athlete.fleeSpeed
+          : RULES.combat.fleeSpeed,
+      );
       fled(s, z);
       if (s.goal && s.goal.kind !== "escort") dropGoal(s);
       s.path = null;
@@ -186,16 +251,29 @@ function survivor(s, night) {
   }
   if (s.fleeT > 0) {
     s.fleeT -= DT;
-    slide(s, has(s, "Athlete") ? 2.6 : 2);
+    slide(
+      s,
+      has(s, "Athlete")
+        ? RULES.traits.Athlete.keepRunningSpeed
+        : RULES.combat.keepRunningSpeed,
+    );
     s.status = "Running!";
     return;
   }
   if (s.sleeping) {
-    if ((s.fatigue < 5 && darkness() < 0.5) || s.hunger > 85 || s.thirst > 85) {
+    if (
+      (s.fatigue < RULES.needs.wakeRested && darkness() < 0.5) ||
+      s.hunger > RULES.needs.wakeDesperate ||
+      s.thirst > RULES.needs.wakeDesperate
+    ) {
       s.sleeping = false;
       s.goal = null;
       say(s, "Morning. Or close enough.");
-      if (KNOW(s) < 2 && darkness() < 0.3 && random() < 0.7) {
+      if (
+        KNOW(s) < 2 &&
+        darkness() < 0.3 &&
+        random() < RULES.needs.openCurtainsChance
+      ) {
         const l = G.L[bid[ti(s)]];
         if (l) setCurtains(l, false);
       }
@@ -203,13 +281,13 @@ function survivor(s, night) {
     return;
   }
   if (s.guarding) {
-    if (s.fatigue > 85 || darkness() < 0.3) {
+    if (s.fatigue > RULES.decisions.guardUntilTired || darkness() < 0.3) {
       s.guarding = false;
       const b = s.goal.b;
       let n2 = 0;
       for (const o of G.S)
         if (alive(o) && o.sleeping && inL(o, b)) {
-          trust(o, s, 8);
+          trust(o, s, RULES.trust.watch);
           n2++;
         }
       if (n2) s.st.watch++;
@@ -235,9 +313,9 @@ function survivor(s, night) {
       !l ||
       !alive(l) ||
       (!l.goal && !l.busy) ||
-      s.hunger > 85 ||
-      s.thirst > 85 ||
-      s.hp < 40
+      s.hunger > RULES.decisions.escortGiveUpHunger ||
+      s.thirst > RULES.decisions.escortGiveUpHunger ||
+      s.hp < RULES.decisions.escortGiveUpHealth
     ) {
       if (l && l.esc === s) l.esc = null;
       s.lead = null;
@@ -248,7 +326,11 @@ function survivor(s, night) {
         s.repT = 1.2;
         s.path = pathToP(s, l);
       }
-      if (dist(s, l) > 1.8) follow(s, l.busy ? 1.3 : 1.5);
+      if (dist(s, l) > 1.8)
+        follow(
+          s,
+          l.busy ? RULES.walking.escortWaitingBusy : RULES.walking.escortKeepUp,
+        );
       return;
     }
   }
@@ -266,7 +348,7 @@ function survivor(s, night) {
       if (s.path) {
         s.status =
           "Heading to a " + (v.kind === "police" ? "police car" : v.kind);
-        follow(s, 1.4);
+        follow(s, RULES.walking.toCar);
         return;
       }
       s.drive = null;
@@ -275,7 +357,7 @@ function survivor(s, night) {
   if (s.actT > 0) {
     s.actT -= DT;
     if (s.goal && s.goal.act === "lounge")
-      s.fear = Math.max(0, s.fear - DT * 4);
+      s.fear = Math.max(0, s.fear - DT * RULES.fear.loungeCalm);
     if (s.actT <= 0) {
       s.goal = null;
       s.thinkT = 0;
@@ -284,7 +366,7 @@ function survivor(s, night) {
   }
   s.thinkT -= DT;
   if ((s.thinkT <= 0 || !s.goal) && !(s.goal && s.goal.kind === "carry")) {
-    s.thinkT = 3;
+    s.thinkT = RULES.decisions.thinkEvery;
     think(s);
   }
   if (s.goal) {
@@ -306,8 +388,11 @@ function survivor(s, night) {
     }
     const done = follow(
       s,
-      (s.goal.kind === "carry" ? 1.25 : has(s, "Athlete") ? 1.6 : 1.3) *
-        (night ? 0.85 : 1),
+      (s.goal.kind === "carry"
+        ? RULES.walking.carrying
+        : has(s, "Athlete")
+          ? RULES.traits.Athlete.walk
+          : RULES.walking.survivor) * (night ? RULES.walking.nightSlowdown : 1),
     );
     if (done && s.goal.b && inL(s, s.goal.b)) arrive(s);
     else if (done && s.goal.p) s.thinkT = 0.4;

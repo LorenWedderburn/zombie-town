@@ -19,6 +19,7 @@ import { log } from "./time.js";
 import { TR, board, carFree } from "./vehicles.js";
 import { noise } from "./windows.js";
 import { random } from "../rng.js";
+import { RULES } from "../rules.js";
 
 function officer(o, night) {
   o.cd -= DT;
@@ -33,24 +34,24 @@ function officer(o, night) {
         z.x = o.x;
         z.y = o.y;
       }
-      if (random() < DT * 0.08) {
+      if (random() < DT * RULES.police.escapeRate) {
         z.held = null;
         o.held = null;
         if (random() < P.bite / 100) {
           o.type = "i";
-          o.t = rnd(15, 25) * TS;
+          o.t = rnd(...RULES.infection.civilianTurn) * TS;
           log(
             null,
             `${o.pname}'s prisoner broke free and bit them.`,
             0,
             "bite",
           );
-          witness(o.x, o.y, 20);
+          witness(o.x, o.y, RULES.awareness.seeBite);
         } else log(null, `${o.pname}'s prisoner broke free.`);
         return;
       }
       if (inL(o, o.st)) {
-        report(2, 1);
+        report(RULES.radio.arrest.weight, RULES.radio.arrest.chance);
         z.held = null;
         z.jail = o.st;
         const [x, y] = inside(o.st);
@@ -66,20 +67,20 @@ function officer(o, night) {
         );
         return;
       }
-      if (!flowStep(o, o.st, 1.1)) {
+      if (!flowStep(o, o.st, RULES.police.walk)) {
         o.repT -= DT;
         if (o.repT <= 0 || !o.path) {
           o.repT = 2;
           o.path = pathTo(o, o.st);
         }
-        follow(o, 1.1);
+        follow(o, RULES.police.walk);
       }
       return;
     }
   }
   const n = nearest(
     o,
-    night ? 6 : 8,
+    night ? RULES.police.sightNight : RULES.police.sightDay,
     (b) => b.type === "z" && !b.jail && !b.held,
   );
   if (n) {
@@ -87,30 +88,33 @@ function officer(o, night) {
       d = n[1];
     if (o.aware) {
       if (o.cd <= 0) {
-        o.cd = 0.7;
-        noise(o.x, o.y, 14);
+        o.cd = RULES.police.shotGap;
+        noise(o.x, o.y, RULES.combat.gunNoise);
         G.shots.push({ x1: o.x, y1: o.y, x2: z.x, y2: z.y, l: 0.2 });
-        if (random() < 0.6) {
+        if (random() < RULES.police.shotHit) {
           z.dead = true;
           G.kills++;
-          witness(z.x, z.y, 8);
-          report(0.8, 1);
+          witness(z.x, z.y, RULES.awareness.seePoliceShoot);
+          report(
+            RULES.radio.policeShooting.weight,
+            RULES.radio.policeShooting.chance,
+          );
         }
       }
-      if (d < 1.6) {
+      if (d < RULES.police.backOff) {
         o.a = Math.atan2(o.y - z.y, o.x - z.x);
-        slide(o, 2);
+        slide(o, RULES.police.backOffSpeed);
       }
       return;
     }
-    if (d > 0.8) {
+    if (d > RULES.police.arrestRange) {
       o.a = Math.atan2(z.y - o.y, z.x - o.x);
-      slide(o, 1.7);
+      slide(o, RULES.police.approachSpeed);
       return;
     }
     if (o.cd <= 0) {
-      o.cd = 1.2;
-      if (random() < 0.5) {
+      o.cd = RULES.police.arrestGap;
+      if (random() < RULES.police.arrestChance) {
         z.held = o;
         o.held = z;
         o.path = null;
@@ -121,8 +125,15 @@ function officer(o, night) {
   o.patrolT -= DT;
   if (o.car && carFree(o.car) && o.patrolT <= 0 && TR.length) {
     if (dist(o, o.car) < 1.4) {
-      if (!board(o, o.car, null, random() < 0.3 ? o.st.park : pick(TR)))
-        o.patrolT = 3;
+      if (
+        !board(
+          o,
+          o.car,
+          null,
+          random() < RULES.police.returnToStation ? o.st.park : pick(TR),
+        )
+      )
+        o.patrolT = RULES.police.retryCar;
     } else {
       o.repT -= DT;
       if (o.repT <= 0 || !o.path) {
@@ -130,23 +141,26 @@ function officer(o, night) {
         const vt = ti(o.car);
         o.path = bfs(o.x, o.y, (c) => c === vt);
       }
-      if (o.path) follow(o, 1.2);
-      else o.patrolT = 5;
+      if (o.path) follow(o, RULES.police.toCar);
+      else o.patrolT = RULES.police.retryWalk;
     }
     return;
   }
-  if (!o.car && Math.hypot(o.x - o.st.cx, o.y - o.st.cy) > 16) {
-    if (!flowStep(o, o.st, 1.1)) {
+  if (
+    !o.car &&
+    Math.hypot(o.x - o.st.cx, o.y - o.st.cy) > RULES.police.stayNear
+  ) {
+    if (!flowStep(o, o.st, RULES.police.walk)) {
       o.repT -= DT;
       if (o.repT <= 0 || !o.path) {
         o.repT = 3;
         o.path = pathTo(o, o.st);
       }
-      follow(o, 1.1);
+      follow(o, RULES.police.walk);
     }
   } else {
     o.a += rnd(-1, 1) * DT * 2.5;
-    bounce(o, 0.9);
+    bounce(o, RULES.police.wander);
   }
 }
 

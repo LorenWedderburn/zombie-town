@@ -17,6 +17,7 @@ import { alive } from "./people.js";
 import { log } from "./time.js";
 import { FURN_COL } from "../world/furnish.js";
 import { random } from "../rng.js";
+import { RULES } from "../rules.js";
 
 // Windows sit in outside walls. Glass can be seen through both ways; a closed curtain or three planks
 // blocks the view. Zombies smash glass to get at people they've seen (the noise draws others), broken
@@ -97,7 +98,7 @@ function smash(w, who) {
   w.broken = true;
   w.shards = true;
   w.closed = false;
-  noise((w.i % W) + 0.5, Math.floor(w.i / W) + 0.5, 12);
+  noise((w.i % W) + 0.5, Math.floor(w.i / W) + 0.5, RULES.zombies.windowNoise);
   const l = w.l;
   if (G.clock - (l.smashLog || -99) > 30) {
     l.smashLog = G.clock;
@@ -110,7 +111,9 @@ function smash(w, who) {
       "window",
     );
   }
-  for (const s of G.S) if (alive(s) && inL(s, l) && !s.inCar) learn(s, 10);
+  for (const s of G.S)
+    if (alive(s) && inL(s, l) && !s.inCar)
+      learn(s, RULES.awareness.windowSmash);
 }
 function setCurtains(l, closed) {
   if (l.win)

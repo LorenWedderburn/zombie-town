@@ -2,6 +2,7 @@
 import { G } from "../state.js";
 import { DAY, DT, TS, dist, pick, rnd } from "../core.js";
 import { P } from "../settings.js";
+import { RULES } from "../rules.js";
 import { applyActions } from "./actions.js";
 import { radioTick, report, witness } from "./awareness.js";
 import { civRoutine } from "./civilians.js";
@@ -52,11 +53,14 @@ function step() {
   }
   radioTick();
   const night = darkness() > 0.5,
-    zsp = P.zs * (night ? 1.3 : 1);
+    zsp = P.zs * (night ? RULES.zombies.nightSpeed : 1);
   const pst = G.L.find((l) => l.kind === "police");
   if (pst) {
     const j = G.ag.filter((a) => a.jail === pst && a.type === "z");
-    if (j.length >= 5 && random() < (DT * 0.004) / TS) {
+    if (
+      j.length >= RULES.police.cellsBreakAt &&
+      random() < (DT * RULES.police.cellsBreakRate) / TS
+    ) {
       for (const z of j) z.jail = null;
       log(
         null,
@@ -69,9 +73,9 @@ function step() {
   for (const l of G.L)
     if (l.kind === "field") {
       l.rg += DT;
-      if (l.rg > 18 * TS) {
+      if (l.rg > RULES.fields.regrowEvery * TS) {
         l.rg = 0;
-        if (l.stock.food < 16) l.stock.food++;
+        if (l.stock.food < RULES.fields.regrowCap) l.stock.food++;
       }
     }
   for (const a of G.ag) {
@@ -91,13 +95,13 @@ function step() {
     if (a.type === "z") {
       const n = sense(
         a,
-        night ? 8 : 6,
+        night ? RULES.zombies.sightNight : RULES.zombies.sightDay,
         (b) => !b.inCar && (b.type === "c" || b.type === "s" || b.type === "p"),
       );
       a.chase = !!n;
       if (!n && G.movers.length) {
         let mv = null,
-          bd = 100;
+          bd = RULES.zombies.hearCars ** 2;
         for (const v of G.movers) {
           const d = (v.x - a.x) ** 2 + (v.y - a.y) ** 2;
           if (d < bd) {
@@ -111,8 +115,8 @@ function step() {
       if (n) {
         const v = n[0];
         a.a = Math.atan2(v.y - a.y, v.x - a.x) + rnd(-0.25, 0.25);
-        if (n[1] < 0.7 && a.cd <= 0) {
-          a.cd = rnd(2, 3.5);
+        if (n[1] < RULES.zombies.reach && a.cd <= 0) {
+          a.cd = rnd(...RULES.zombies.attackGap);
           if (random() < P.bite / 100) {
             a.p0 = false;
             if (v.name) infect(v);
@@ -130,12 +134,17 @@ function step() {
                 }
               }
               v.type = "i";
-              v.t = rnd(15, 25) * TS;
-              witness(v.x, v.y, 20);
-              report(v.type === "p" ? 4 : 0.8, v.type === "p" ? 1 : 0.5);
+              v.t = rnd(...RULES.infection.civilianTurn) * TS;
+              witness(v.x, v.y, RULES.awareness.seeBite);
+              // note: v.type is already "i" here, so this always counts as a civilian bite
+              const rp =
+                v.type === "p"
+                  ? RULES.radio.officerBitten
+                  : RULES.radio.civilianBitten;
+              report(rp.weight, rp.chance);
             }
           } else if (v.name) {
-            v.hp -= 25;
+            v.hp -= RULES.zombies.hitDamage;
             say(v, "Argh! It got me!");
             if (v.hp <= 0) turn(v, "was torn apart and rose again");
           }
@@ -144,14 +153,16 @@ function step() {
       // with nothing to chase, zombies mostly stand and sway, then shuffle on a little way
       if (n || a.chaseMv) {
         a.idle = false;
-        bounce(a, n ? zsp : zsp * 0.4);
+        bounce(a, n ? zsp : zsp * RULES.zombies.shamble);
       } else {
         a.idleT = (a.idleT || 0) - DT;
         if (a.idleT <= 0) {
           a.idle = !a.idle;
-          a.idleT = a.idle ? rnd(15, 45) : rnd(4, 12);
+          a.idleT = a.idle
+            ? rnd(...RULES.zombies.idleFor)
+            : rnd(...RULES.zombies.wanderFor);
         }
-        if (!a.idle) bounce(a, zsp * 0.4);
+        if (!a.idle) bounce(a, zsp * RULES.zombies.shamble);
       }
     } else if (a.type === "i") {
       a.t -= DT;
@@ -164,7 +175,7 @@ function step() {
             a.bedT = t < 0 ? -2 : t;
             a.path = spotIn(a, t, a.bedL) || [];
           }
-          if (a.path && a.path.length) follow(a, 0.7);
+          if (a.path && a.path.length) follow(a, RULES.infection.sickWalk);
           a.status =
             (a.bedL.kind === "hospital" ? "Admitted to " : "In bed at ") +
             a.bedL.name;
@@ -182,7 +193,7 @@ function step() {
             a.repT = 1;
             a.path = pathToP(a, c);
           }
-          if (dist(a, c) > 1.3) follow(a, 1.5);
+          if (dist(a, c) > 1.3) follow(a, RULES.infection.keepUp);
         } else {
           a.carer = null;
           a.bedT = -1;
@@ -199,16 +210,16 @@ function step() {
             }
           } else {
             a.status = "Stumbling home, feverish";
-            if (!flowStep(a, tg, 0.9)) {
+            if (!flowStep(a, tg, RULES.infection.stumble)) {
               a.repT -= DT;
               if (a.repT <= 0 || !a.path) {
                 a.repT = 3;
                 a.path = pathTo(a, tg);
               }
-              follow(a, 0.9);
+              follow(a, RULES.infection.stumble);
             }
           }
-          if (a.thT <= 0 && random() < 0.003)
+          if (a.thT <= 0 && random() < RULES.infection.moanChance)
             say(a, pick(["I feel awful…", "So hungry…", "My head…"]));
         }
       } else if (a.home) civRoutine(a);
@@ -240,23 +251,32 @@ function step() {
               "turn",
             );
           }
-          witness(a.x, a.y, 35);
-          report(1);
+          witness(a.x, a.y, RULES.awareness.seeCivilianTurn);
+          report(RULES.radio.civilianTurned.weight);
         }
       }
     } else {
-      const n = sense(a, night ? 4.5 : 7, (b) => b.type === "z" && !b.jail);
-      if (n && (a.aw || n[1] < 1)) {
+      const n = sense(
+        a,
+        night ? RULES.civilians.sightNight : RULES.civilians.sightDay,
+        (b) => b.type === "z" && !b.jail,
+      );
+      if (n && (a.aw || n[1] < RULES.civilians.grabbed)) {
         a.aw = true;
         a.hide = true;
         a.path = null;
         a.goL = null;
         a.wait = 0;
         a.a = Math.atan2(a.y - n[0].y, a.x - n[0].x) + rnd(-0.5, 0.5);
-        bounce(a, 2.2);
-      } else if (n && a.cur && n[1] > 1.8 && n[1] < 5) {
+        bounce(a, RULES.civilians.fleeSpeed);
+      } else if (
+        n &&
+        a.cur &&
+        n[1] > RULES.civilians.curiousFrom &&
+        n[1] < RULES.civilians.curiousTo
+      ) {
         a.a = Math.atan2(n[0].y - a.y, n[0].x - a.x);
-        slide(a, 0.5);
+        slide(a, RULES.civilians.curiousSpeed);
       } else civRoutine(a);
     }
   }
@@ -274,7 +294,7 @@ function step() {
       a.held = null;
       G.kills--;
       a.idle = true;
-      a.idleT = rnd(8, 15);
+      a.idleT = rnd(...RULES.zombies.patientZeroRestFor);
     }
   G.ag = G.ag.filter((a) => !a.dead);
   for (const s of G.shots) s.l -= DT;

@@ -28,6 +28,7 @@ import { darkness, hour, log, say } from "./time.js";
 import { pickCar } from "./vehicles.js";
 import { noise, setCurtains } from "./windows.js";
 import { random } from "../rng.js";
+import { RULES } from "../rules.js";
 
 const TH = {
   food: [
@@ -126,13 +127,20 @@ const LOOT = ["food", "water", "meds", "arm", "planks"];
 const canUse = (s, l) =>
   RESK.has(l.kind)
     ? !!access(s, l)
-    : !l.owner || l === s.home || !alive(l.owner) || rel(l.owner, s).t >= 65;
+    : !l.owner ||
+      l === s.home ||
+      !alive(l.owner) ||
+      rel(l.owner, s).t >= RULES.trust.letIn;
 const overrun = (l) =>
   zInside(l) > 0 || (l.bar === 0 && zNear(l.cx, l.cy, 5) > 3);
 function think(s) {
   const night = darkness() > 0.5,
-    fk = has(s, "Cowardly") ? 1.3 : has(s, "Brave") ? 0.3 : 0.7,
-    sc = has(s, "Scavenger") ? 1.25 : 1,
+    fk = has(s, "Cowardly")
+      ? RULES.traits.Cowardly.zombieFear
+      : has(s, "Brave")
+        ? RULES.traits.Brave.zombieFear
+        : RULES.decisions.zombieFear,
+    sc = has(s, "Scavenger") ? RULES.traits.Scavenger.search : 1,
     opts = [];
   const best = (key, w) => {
     let bb = null,
@@ -145,13 +153,15 @@ function think(s) {
       )
         continue;
       const d = Math.hypot(l.cx - s.x, l.cy - s.y),
-        dz = zNear(l.cx, l.cy, 7),
+        dz = zNear(l.cx, l.cy, RULES.decisions.zombiesNearPlace),
         v =
           (w *
-            (l.kind === "field" && has(s, "Farmer") ? 1.4 : 1) *
-            (l === s.home ? 1.5 : 1) *
-            (avoided(s, l.cx, l.cy) ? 0.15 : 1)) /
-          (1 + d / 30) /
+            (l.kind === "field" && has(s, "Farmer")
+              ? RULES.traits.Farmer.field
+              : 1) *
+            (l === s.home ? RULES.decisions.homeBonus : 1) *
+            (avoided(s, l.cx, l.cy) ? RULES.decisions.avoidedPenalty : 1)) /
+          (1 + d / RULES.decisions.distanceScale) /
           (1 + dz * fk);
       if (v > bs) {
         bs = v;
@@ -163,57 +173,90 @@ function think(s) {
   const add = (kind, r) => {
     if (r) opts.push({ kind, b: r[0], v: r[1] });
   };
-  if (s.inv.food < 2)
-    add("food", best("food", (s.hunger / 100) ** 1.4 * 1.3 * sc));
-  if (s.inv.water < 2)
-    add("water", best("water", (s.thirst / 100) ** 1.4 * 1.4 * sc));
-  if (s.hp < 70 && !s.inv.meds)
-    add("meds", best("meds", (1 - s.hp / 100) * 1.6));
+  if (s.inv.food < RULES.decisions.restockBelow)
+    add(
+      "food",
+      best(
+        "food",
+        (s.hunger / 100) ** RULES.decisions.curve * RULES.decisions.food * sc,
+      ),
+    );
+  if (s.inv.water < RULES.decisions.restockBelow)
+    add(
+      "water",
+      best(
+        "water",
+        (s.thirst / 100) ** RULES.decisions.curve * RULES.decisions.water * sc,
+      ),
+    );
+  if (s.hp < RULES.decisions.medsBelow && !s.inv.meds)
+    add("meds", best("meds", (1 - s.hp / 100) * RULES.decisions.meds));
   const kn = KNOW(s),
     bold = has(s, "Brave") || has(s, "Ex-cop");
   if (kn === 2 || (kn === 1 && bold)) {
     if (!s.gun && !has(s, "Cowardly"))
       add(
         "arm",
-        best("guns", (has(s, "Brave") ? 0.55 : 0.3) * (kn === 2 ? 1 : 0.6)),
+        best(
+          "guns",
+          (has(s, "Brave") ? RULES.traits.Brave.gun : RULES.decisions.gun) *
+            (kn === 2 ? 1 : RULES.decisions.gunWhileUneasy),
+        ),
       );
-    else if (s.gun && s.inv.ammo < 6) add("arm", best("ammo", 0.6));
+    else if (s.gun && s.inv.ammo < RULES.decisions.ammoBelow)
+      add("arm", best("ammo", RULES.decisions.ammo));
   }
   const winsToBoard =
-    s.home.win && s.home.win.some((i) => G.WIN.get(i).planks < 2);
+    s.home.win &&
+    s.home.win.some((i) => G.WIN.get(i).planks < RULES.searching.planksPerJob);
   if (
     kn > 0 &&
     (s.home.bar < 100 || (kn === 2 && winsToBoard)) &&
-    s.inv.planks < 2
+    s.inv.planks < RULES.decisions.planksBelow
   )
     add(
       "planks",
-      best("planks", (night ? 0.15 : 0.35) * sc * (kn === 2 ? 1 : 0.5)),
+      best(
+        "planks",
+        (night ? RULES.decisions.planksNight : RULES.decisions.planksDay) *
+          sc *
+          (kn === 2 ? 1 : RULES.decisions.planksWhileUneasy),
+      ),
     );
   if (
     kn > 0 &&
-    s.inv.planks >= 2 &&
+    s.inv.planks >= RULES.searching.planksPerJob &&
     (s.home.bar < 100 || (kn === 2 && winsToBoard))
   )
-    opts.push({ kind: "fortify", b: s.home, v: 0.6 });
+    opts.push({ kind: "fortify", b: s.home, v: RULES.decisions.fortify });
   // before they understand: check on 'sick' strangers, carry on with normal life, care for bitten loved ones
   if (kn === 0 && (bold || has(s, "Medic"))) {
-    const z = nearest(s, 7, (b) => b.type === "z" && !b.jail && !b.held);
-    if (z) opts.push({ kind: "check", p: z[0], v: 0.7 });
+    const z = nearest(
+      s,
+      RULES.decisions.checkRange,
+      (b) => b.type === "z" && !b.jail && !b.held,
+    );
+    if (z)
+      opts.push({ kind: "check", p: z[0], v: RULES.decisions.checkOnSick });
   }
   if (s.job && s.job !== s.home && kn === 0 && !night) {
     const h = hour();
-    if (h >= 9 && h < 17) opts.push({ kind: "work", b: s.job, v: 0.24 });
+    if (h >= RULES.decisions.workStart && h < RULES.decisions.workEnd)
+      opts.push({ kind: "work", b: s.job, v: RULES.decisions.work });
   }
   if (kn < 2 && !night) {
     const fr = G.S.filter(
-      (o) => alive(o) && o !== s && o.home !== s.home && rel(s, o).t >= 55,
+      (o) =>
+        alive(o) &&
+        o !== s &&
+        o.home !== s.home &&
+        rel(s, o).t >= RULES.decisions.visitFriendTrust,
     );
     const dest =
-      fr.length && random() < 0.7
+      fr.length && random() < RULES.decisions.visitFriendChance
         ? pick(fr).home
         : G.L.find((l) => l.kind === "concourse");
-    if (dest) opts.push({ kind: "visit", b: dest, v: 0.14 });
+    if (dest) opts.push({ kind: "visit", b: dest, v: RULES.decisions.visit });
   }
   if (kn < 2)
     for (const o of G.S) {
@@ -227,11 +270,17 @@ function think(s) {
       )
         continue;
       const r = rel(s, o).t;
-      if (r >= 60 && dist(s, o) < 25 && zNear(o.x, o.y, 5) === 0)
+      if (
+        r >= RULES.decisions.careTrust &&
+        dist(s, o) < RULES.decisions.careRange &&
+        zNear(o.x, o.y, 5) === 0
+      )
         opts.push({
           kind: "care",
           p: o,
-          v: FAMILY.includes(rel(s, o).k) ? 0.95 : 0.65,
+          v: FAMILY.includes(rel(s, o).k)
+            ? RULES.decisions.careFamily
+            : RULES.decisions.careFriend,
         });
     }
   // people: help, heal, ask
@@ -240,37 +289,51 @@ function think(s) {
     const r = rel(s, o).t,
       d = dist(s, o);
     if (
-      d < 16 &&
-      r >= 55 &&
+      d < RULES.decisions.helpRange &&
+      r >= RULES.decisions.helpTrust &&
       ((s.gun && s.inv.ammo > 0) || has(s, "Brave")) &&
       zNear(o.x, o.y, 4) > 0
     )
       opts.push({
         kind: "help",
         p: o,
-        v: (r / 100) * 1.2 * (has(s, "Cowardly") ? 0.3 : 1),
+        v:
+          (r / 100) *
+          RULES.decisions.help *
+          (has(s, "Cowardly") ? RULES.traits.Cowardly.help : 1),
       });
-    if (d < 25 && o.hp < 60 && s.inv.meds > 0 && (r >= 45 || has(s, "Medic")))
+    if (
+      d < RULES.decisions.healRange &&
+      o.hp < RULES.decisions.healBelow &&
+      s.inv.meds > 0 &&
+      (r >= RULES.decisions.healTrust || has(s, "Medic"))
+    )
       opts.push({
         kind: "heal",
         p: o,
-        v: (1 - o.hp / 100) * (r / 100) * 1.4 + (has(s, "Medic") ? 0.3 : 0),
+        v:
+          (1 - o.hp / 100) * (r / 100) * RULES.decisions.heal +
+          (has(s, "Medic") ? RULES.traits.Medic.heal : 0),
       });
     if (
       s.askCD <= 0 &&
-      d < 30 &&
+      d < RULES.decisions.askRange &&
       s.inv.food === 0 &&
-      s.hunger > 70 &&
+      s.hunger > RULES.decisions.askHunger &&
       o.inv.food > 0 &&
-      r >= 35
+      r >= RULES.decisions.askTrust
     )
-      opts.push({ kind: "ask", p: o, v: (s.hunger / 100) * 0.9 * (r / 100) });
+      opts.push({
+        kind: "ask",
+        p: o,
+        v: (s.hunger / 100) * RULES.decisions.ask * (r / 100),
+      });
   }
   // shelter: home, or a trusted survivor's home if ours is overrun
   let shelter = s.home,
     mv = null;
   if (overrun(s.home) || avoided(s, s.home.cx, s.home.cy)) {
-    let bt = 54;
+    let bt = RULES.decisions.moveInTrust;
     for (const o of G.S)
       if (
         alive(o) &&
@@ -288,7 +351,8 @@ function think(s) {
       for (const l of G.L) {
         if (l.kind === "field") continue;
         const d =
-          Math.hypot(l.cx - s.x, l.cy - s.y) + zNear(l.cx, l.cy, 6) * 20;
+          Math.hypot(l.cx - s.x, l.cy - s.y) +
+          zNear(l.cx, l.cy, 6) * RULES.decisions.shelterDanger;
         if (d < bd) {
           bd = d;
           shelter = l;
@@ -296,47 +360,64 @@ function think(s) {
       }
     }
   }
-  const fat = has(s, "Night owl") ? 0.8 : 1,
+  const fat = has(s, "Night owl") ? RULES.traits["Night owl"].rest : 1,
     restV =
-      ((s.fatigue / 100) ** 2 * 1.3 * fat + (night ? 0.45 : 0)) *
-      (s.hunger > 80 || s.thirst > 80 ? 0.15 : 1);
+      ((s.fatigue / 100) ** 2 * RULES.decisions.rest * fat +
+        (night ? RULES.decisions.restAtNight : 0)) *
+      (s.hunger > RULES.decisions.starvingAt ||
+      s.thirst > RULES.decisions.starvingAt
+        ? RULES.decisions.restWhenStarving
+        : 1);
   const sleeper = G.S.find(
       (o) =>
         alive(o) &&
         o !== s &&
         o.sleeping &&
         inL(o, shelter) &&
-        rel(s, o).t >= 50,
+        rel(s, o).t >= RULES.decisions.guardTrust,
     ),
     guarded = G.S.some((o) => alive(o) && o.guarding && inL(o, shelter));
-  if (kn === 2 && night && sleeper && !guarded && s.fatigue < 60)
+  if (
+    kn === 2 &&
+    night &&
+    sleeper &&
+    !guarded &&
+    s.fatigue < RULES.decisions.guardTired
+  )
     opts.push({
       kind: "guard",
       b: shelter,
-      v: 0.75 + (has(s, "Night owl") ? 0.2 : 0),
+      v:
+        RULES.decisions.guard +
+        (has(s, "Night owl") ? RULES.traits["Night owl"].guard : 0),
     });
   opts.push({ kind: mv ? "movein" : "rest", b: shelter, v: restV, mv });
   if (
     kn === 2 &&
     !s.evac &&
     s.home.kind !== "farmhouse" &&
-    (zNear(s.home.cx, s.home.cy, 10) >= 4 || overrun(s.home))
+    (zNear(s.home.cx, s.home.cy, 10) >= RULES.decisions.evacuateZombies ||
+      overrun(s.home))
   ) {
     let f = null,
       bd = 1e9;
     for (const l of G.L)
-      if (l.kind === "farmhouse" && !overrun(l) && zNear(l.cx, l.cy, 10) < 2) {
+      if (
+        l.kind === "farmhouse" &&
+        !overrun(l) &&
+        zNear(l.cx, l.cy, 10) < RULES.decisions.evacuateFarmSafe
+      ) {
         const d = Math.hypot(l.cx - s.x, l.cy - s.y);
         if (d < bd) {
           bd = d;
           f = l;
         }
       }
-    if (f && bd > 25 && pickCar(s))
-      opts.push({ kind: "evacuate", b: f, v: 0.95 });
+    if (f && bd > RULES.decisions.evacuateMinDistance && pickCar(s))
+      opts.push({ kind: "evacuate", b: f, v: RULES.decisions.evacuate });
   }
   if (
-    Math.hypot(s.home.cx - s.x, s.home.cy - s.y) < 10 &&
+    Math.hypot(s.home.cx - s.x, s.home.cy - s.y) < RULES.decisions.homeNear &&
     s.home.furn &&
     s.home.furn.length
   ) {
@@ -348,10 +429,13 @@ function think(s) {
         h >= 19 || h < 7
           ? pick(["lounge", "lounge", "sit", "window", "read"])
           : pick(["sit", "cook", "lounge", "window", "wash", "read"]),
-      v: h >= 17 && h < 22 ? 0.32 : 0.2,
+      v:
+        h >= 17 && h < 22
+          ? RULES.decisions.homeEvening
+          : RULES.decisions.homeDay,
     });
   }
-  opts.push({ kind: "patrol", v: 0.12 });
+  opts.push({ kind: "patrol", v: RULES.decisions.patrol });
   opts.sort((a, b) => b.v - a.v);
   const o = opts[0];
   if (s.goal && s.goal.kind === "carry") return;
@@ -377,13 +461,16 @@ function think(s) {
     s.path = spotPath(s, t) || pathTo(s, o.b);
   } else if (o.p) s.path = pathToP(s, o.p);
   else {
-    const gx = clamp(Math.floor(s.x + rnd(-8, 8)), 1, W - 2),
-      gy = clamp(Math.floor(s.y + rnd(-8, 8)), 1, H - 2),
+    const pr = RULES.decisions.patrolRange,
+      gx = clamp(Math.floor(s.x + rnd(-pr, pr)), 1, W - 2),
+      gy = clamp(Math.floor(s.y + rnd(-pr, pr)), 1, H - 2),
       gi = gy * W + gx;
     s.path = bfs(s.x, s.y, (c) => c === gi) || [];
   }
   if (!s.path) {
-    if (o.b) (s.noPath = s.noPath || {})[o.b.id] = G.clock + 30;
+    if (o.b)
+      (s.noPath = s.noPath || {})[o.b.id] =
+        G.clock + RULES.decisions.noPathRetry;
     s.goal = null;
     s.thinkT = 0.5;
     return;
@@ -391,7 +478,7 @@ function think(s) {
   if (
     o.b &&
     o.kind !== "carry" &&
-    Math.hypot(o.b.cx - s.x, o.b.cy - s.y) > 22 &&
+    Math.hypot(o.b.cx - s.x, o.b.cy - s.y) > RULES.decisions.driveOver &&
     o.b.park >= 0
   ) {
     const car = pickCar(s);
@@ -416,7 +503,7 @@ function think(s) {
           : o.b && o.kind !== "fortify"
             ? " at " + o.b.name
             : "");
-  if (!same && o.kind !== "home" && random() < 0.8)
+  if (!same && o.kind !== "home" && random() < RULES.decisions.speakChance)
     say(
       s,
       pick(TH[o.kind]).replace(
@@ -433,9 +520,9 @@ function think(s) {
     !same &&
     LOOT.includes(o.kind) &&
     !s.esc &&
-    zNear(o.b.cx, o.b.cy, 9) >= 1
+    zNear(o.b.cx, o.b.cy, 9) >= RULES.decisions.escortWhenZombies
   ) {
-    let bt = 54,
+    let bt = RULES.decisions.escortTrust,
       c = null;
     for (const q of G.S)
       if (
@@ -445,8 +532,8 @@ function think(s) {
         !q.guarding &&
         !q.busy &&
         (!q.goal || ["patrol", "rest"].includes(q.goal.kind)) &&
-        q.fatigue < 70 &&
-        dist(q, s) < 20 &&
+        q.fatigue < RULES.decisions.escortTired &&
+        dist(q, s) < RULES.decisions.escortRange &&
         rel(q, s).t > bt
       ) {
         bt = rel(q, s).t;
@@ -469,12 +556,15 @@ function think(s) {
 }
 function fled(s, z) {
   const near =
-    s.dz && G.clock - s.dz.t < 25 && Math.hypot(s.dz.x - z.x, s.dz.y - z.y) < 8;
+    s.dz &&
+    G.clock - s.dz.t < RULES.decisions.fleeMemory &&
+    Math.hypot(s.dz.x - z.x, s.dz.y - z.y) < RULES.decisions.fleeSameSpot;
   s.dz = { x: z.x, y: z.y, t: G.clock, n: near ? s.dz.n + 1 : 1 };
-  s.fleeT = 1.2;
+  s.fleeT = RULES.combat.keepRunningFor;
   if (
-    s.dz.n === 3 &&
-    Math.hypot(s.home.cx - z.x, s.home.cy - z.y) < 10 &&
+    s.dz.n === RULES.decisions.giveUpAfter &&
+    Math.hypot(s.home.cx - z.x, s.home.cy - z.y) <
+      RULES.decisions.avoidRadius &&
     G.clock - (s.gaveLog || -999) > 120
   ) {
     s.gaveLog = G.clock;
@@ -489,9 +579,9 @@ function fled(s, z) {
 }
 const avoided = (s, x, y) =>
   s.dz &&
-  s.dz.n >= 2 &&
-  G.clock - s.dz.t < 25 &&
-  Math.hypot(s.dz.x - x, s.dz.y - y) < 10;
+  s.dz.n >= RULES.decisions.avoidAfter &&
+  G.clock - s.dz.t < RULES.decisions.fleeMemory &&
+  Math.hypot(s.dz.x - x, s.dz.y - y) < RULES.decisions.avoidRadius;
 function dropGoal(s) {
   s.actT = 0;
   if (s.goal && s.goal.kind === "carry" && s.goal.p2) s.goal.p2.carer = null;
@@ -515,7 +605,7 @@ function arrive(s) {
   if (g.kind === "rest" || g.kind === "movein") {
     if (g.kind === "movein" && g.mv && alive(g.mv)) {
       s.home = b;
-      trust(g.mv, s, 5);
+      trust(g.mv, s, RULES.trust.moveIn);
       log(
         s,
         `${s.first} moved in with ${g.mv.first} at ${b.name}.`,
@@ -524,8 +614,9 @@ function arrive(s) {
       );
     }
     if (b === s.home) {
-      const df = Math.max(0, s.inv.food - 2),
-        dw = Math.max(0, s.inv.water - 2);
+      const keep = RULES.needs.pocketsKeep,
+        df = Math.max(0, s.inv.food - keep),
+        dw = Math.max(0, s.inv.water - keep);
       if (df + dw >= 2) {
         s.inv.food -= df;
         s.inv.water -= dw;
@@ -559,19 +650,20 @@ function arrive(s) {
     return;
   }
   if (g.kind === "work") {
-    s.actT = rnd(12, 24);
+    s.actT = rnd(...RULES.decisions.workFor);
     s.status = "Working at " + b.name;
     return;
   }
   if (g.kind === "home") {
-    s.actT = rnd(6, 14);
+    s.actT = rnd(...RULES.decisions.homeFor);
     s.status = ACTXT[g.act] || "At home";
-    if (random() < 0.35) say(s, pick(ACTH[g.act] || ["Home."]));
+    if (random() < RULES.decisions.homeRemarkChance)
+      say(s, pick(ACTH[g.act] || ["Home."]));
     return;
   }
   if (g.kind === "visit") {
     s.goal = null;
-    s.thinkT = rnd(4, 8);
+    s.thinkT = rnd(...RULES.decisions.visitFor);
     s.status = "Spending time at " + b.name;
     return;
   }
@@ -582,7 +674,7 @@ function arrive(s) {
       p.carer = null;
       p.cared = true;
       if (b.kind === "hospital") {
-        report(3, 1);
+        report(RULES.radio.admitted.weight, RULES.radio.admitted.chance);
         log(
           s,
           `${s.first} took ${p.first} to the hospital. The staff admitted them for observation.`,
@@ -603,7 +695,10 @@ function arrive(s) {
     s.goal = null;
     return;
   }
-  s.busy = g.kind === "fortify" ? 3 : 1.5;
+  s.busy =
+    g.kind === "fortify"
+      ? RULES.searching.fortifyTime
+      : RULES.searching.searchTime;
   s.status =
     g.kind === "fortify" ? "Boarding up the doors" : "Searching " + b.name;
 }
@@ -611,8 +706,11 @@ function finish(s) {
   const g = s.goal,
     b = g.b,
     st = b.stock,
-    m =
-      has(s, "Scavenger") || (b.kind === "field" && has(s, "Farmer")) ? 1.5 : 1;
+    m = has(s, "Scavenger")
+      ? RULES.traits.Scavenger.haul
+      : b.kind === "field" && has(s, "Farmer")
+        ? RULES.traits.Farmer.harvest
+        : 1;
   let got = "",
     item = null;
   const take = (k, n) => {
@@ -629,7 +727,7 @@ function finish(s) {
     access(s, b) === "break"
   ) {
     b.broken = true;
-    noise(s.x, s.y, 12);
+    noise(s.x, s.y, RULES.searching.breakInNoise);
     log(s, `${s.first} broke into ${b.name}.`, 0, "breakin");
     say(
       s,
@@ -641,20 +739,20 @@ function finish(s) {
     );
   }
   if (g.kind === "food") {
-    const q = take("food", 3),
-      w = take("water", 1);
+    const q = take("food", RULES.searching.food),
+      w = take("water", RULES.searching.foodWater);
     got = q ? `${q} food` + (w ? ` and ${w} water` : "") : "";
   }
   if (g.kind === "water") {
-    const q = take("water", 3);
+    const q = take("water", RULES.searching.water);
     got = q ? `${q} water` : "";
   }
   if (g.kind === "meds") {
-    const q = take("meds", 2);
+    const q = take("meds", RULES.searching.meds);
     got = q ? `${q} bandages` : "";
   }
   if (g.kind === "planks") {
-    const q = take("planks", 4);
+    const q = take("planks", RULES.searching.planks);
     got = q ? `${q} planks` : "";
   }
   if (g.kind === "arm") {
@@ -663,13 +761,13 @@ function finish(s) {
       s.gun = true;
       got = "a gun";
     }
-    const q = take("ammo", 15);
+    const q = take("ammo", RULES.searching.ammo);
     if (q) got += (got ? " and " : "") + `${q} rounds`;
   }
   if (g.kind === "fortify") {
-    s.inv.planks -= 2;
+    s.inv.planks -= RULES.searching.planksPerJob;
     if (b.bar < 100) {
-      b.bar = Math.min(100, b.bar + 50);
+      b.bar = Math.min(100, b.bar + RULES.searching.doorBoard);
       log(s, `${s.first} boarded up the doors at ${b.name}.`, 0, "fortify");
       say(s, "That should hold them.");
     } else {
@@ -677,8 +775,11 @@ function finish(s) {
         .map((i) => G.WIN.get(i))
         .sort((p, q) => q.broken - p.broken || p.planks - q.planks)[0];
       if (w) {
-        w.planks = Math.min(3, w.planks + 2);
-        w.hp = w.planks * 34;
+        w.planks = Math.min(
+          RULES.searching.windowPlanksMax,
+          w.planks + RULES.searching.planksPerJob,
+        );
+        w.hp = w.planks * RULES.searching.windowPlankHp;
         w.shards = false;
         log(
           s,
@@ -700,11 +801,17 @@ function finish(s) {
     log(s, `${s.first} found ${b.name} picked clean.`);
   }
   const e = s.esc;
-  if (e && alive(e) && dist(e, s) < 6 && item && s.inv[item] > 0) {
+  if (
+    e &&
+    alive(e) &&
+    dist(e, s) < RULES.decisions.escortClose &&
+    item &&
+    s.inv[item] > 0
+  ) {
     s.inv[item]--;
     e.inv[item]++;
-    trust(e, s, 10);
-    trust(s, e, 8);
+    trust(e, s, RULES.trust.escortHaulReceiver);
+    trust(s, e, RULES.trust.escortHaulGiver);
     log(
       s,
       `${s.first} split the haul with ${e.first} for covering them.`,
@@ -726,12 +833,12 @@ function arrivePerson(s) {
     bandage(s, o);
   }
   if (g.kind === "ask") {
-    s.askCD = 30;
+    s.askCD = RULES.decisions.askAgainAfter;
     offer(o, s, "food", true);
   }
   if (g.kind === "check" && o.type === "z" && !o.dead) {
     say(s, "Sir? Can you hear me?");
-    learn(s, 45);
+    learn(s, RULES.awareness.checkOnSick);
     if (random() < P.bite / 100) {
       infect(s);
       log(
@@ -741,7 +848,7 @@ function arrivePerson(s) {
         "check",
       );
     } else {
-      s.hp -= 20;
+      s.hp -= RULES.zombies.checkOnSickHurt;
       log(
         s,
         `${s.first} tried to help a sick-looking stranger. It went for their throat. ${s.first} got away.`,
@@ -755,7 +862,12 @@ function arrivePerson(s) {
     const hosp = G.L.find((l) => l.kind === "hospital"),
       fam = FAMILY.includes(rel(s, o).k);
     const home = o.bedL || s.home,
-      dest = (fam && random() < 0.6) || !hosp || overrun(hosp) ? home : hosp;
+      dest =
+        (fam && random() < RULES.decisions.careTakeHomeChance) ||
+        !hosp ||
+        overrun(hosp)
+          ? home
+          : hosp;
     if (dest === o.bedL && inL(o, dest)) {
       o.cared = true;
       log(

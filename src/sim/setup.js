@@ -4,6 +4,7 @@ import { DAY, pick, ri, rnd, shuffle } from "../core.js";
 import { drawTown } from "../render/town.js";
 import { P } from "../settings.js";
 import { random, useRunSeed, useTownSeed } from "../rng.js";
+import { RULES } from "../rules.js";
 import { countHomes, inside, mk, quietSpot } from "./movement.js";
 import {
   COPS,
@@ -63,7 +64,10 @@ function reset(townSeed, runSeed, replay = []) {
     house = [];
   let h = 0;
   while (G.S.length < P.surv) {
-    const size = Math.min(pick([1, 2, 2, 3, 3, 4]), P.surv - G.S.length),
+    const size = Math.min(
+        pick(RULES.start.householdSizes),
+        P.surv - G.S.length,
+      ),
       home = (h === 1 || h === 4) && farms.length ? farms.shift() : homes.pop();
     if (!home) break;
     const sur = surs[h % surs.length],
@@ -80,12 +84,18 @@ function reset(townSeed, runSeed, replay = []) {
         traits: traits(),
         home,
         hh: h,
-        hunger: rnd(10, 40),
-        thirst: rnd(10, 40),
-        fatigue: rnd(0, 30),
+        hunger: rnd(...RULES.start.hunger),
+        thirst: rnd(...RULES.start.thirst),
+        fatigue: rnd(...RULES.start.tiredness),
         fear: 0,
         hp: 100,
-        inv: { food: ri(0, 2), water: ri(0, 2), meds: 0, ammo: 0, planks: 0 },
+        inv: {
+          food: ri(...RULES.start.food),
+          water: ri(...RULES.start.water),
+          meds: 0,
+          ammo: 0,
+          planks: 0,
+        },
         gun: false,
         goal: null,
         path: null,
@@ -114,7 +124,7 @@ function reset(townSeed, runSeed, replay = []) {
         fate: null,
         fateAt: null,
         fateDay: null,
-        aw: rnd(0, 8),
+        aw: rnd(0, RULES.awareness.startMax),
         carer: null,
         bedL: null,
         bedT: -1,
@@ -131,10 +141,10 @@ function reset(townSeed, runSeed, replay = []) {
         s.traits.push("Farmer");
       if (has(s, "Ex-cop")) {
         s.gun = true;
-        s.inv.ammo = 12;
-        s.aw += 5;
+        s.inv.ammo = RULES.traits["Ex-cop"].startAmmo;
+        s.aw += RULES.traits["Ex-cop"].startAwareness;
       }
-      if (has(s, "Medic")) s.inv.meds = 2;
+      if (has(s, "Medic")) s.inv.meds = RULES.traits.Medic.startMeds;
       G.S.push(s);
       G.ag.push(s);
       mem.push(s);
@@ -146,22 +156,25 @@ function reset(townSeed, runSeed, replay = []) {
   }
   const N = G.S.length;
   G.R = Array.from({ length: N }, () =>
-    Array.from({ length: N }, () => ({ k: "stranger", t: rnd(15, 30) })),
+    Array.from({ length: N }, () => ({
+      k: "stranger",
+      t: rnd(...RULES.start.strangerTrust),
+    })),
   );
   for (const m of house) {
     if (m.length === 2)
-      random() < 0.6
-        ? link(m[0], m[1], "partner", "partner", 90)
-        : link(m[0], m[1], "sibling", "sibling", 82);
+      random() < RULES.start.partnerChance
+        ? link(m[0], m[1], "partner", "partner", RULES.start.partner)
+        : link(m[0], m[1], "sibling", "sibling", RULES.start.siblingPair);
     if (m.length >= 3) {
-      link(m[0], m[1], "partner", "partner", 90);
+      link(m[0], m[1], "partner", "partner", RULES.start.partner);
       for (const c of m.slice(2)) {
-        link(c, m[0], "parent", "child", 85);
-        link(c, m[1], "parent", "child", 85);
+        link(c, m[0], "parent", "child", RULES.start.parent);
+        link(c, m[1], "parent", "child", RULES.start.parent);
       }
       for (let i = 2; i < m.length; i++)
         for (let j = i + 1; j < m.length; j++)
-          link(m[i], m[j], "sibling", "sibling", 80);
+          link(m[i], m[j], "sibling", "sibling", RULES.start.sibling);
     }
   }
   for (const a of G.S)
@@ -169,18 +182,23 @@ function reset(townSeed, runSeed, replay = []) {
       if (
         a.id < b.id &&
         a.hh !== b.hh &&
-        Math.hypot(a.home.cx - b.home.cx, a.home.cy - b.home.cy) < 16
+        Math.hypot(a.home.cx - b.home.cx, a.home.cy - b.home.cy) <
+          RULES.start.neighbourRange
       )
-        link(a, b, "neighbour", "neighbour", 40);
+        link(a, b, "neighbour", "neighbour", RULES.start.neighbour);
   for (const a of G.S) {
-    const n = ri(1, 2);
+    const n = ri(...RULES.start.friends);
     for (let k = 0; k < n; k++) {
       const b = pick(G.S);
       if (b !== a && b.hh !== a.hh && !FAMILY.includes(rel(a, b).k))
-        link(a, b, "friend", "friend", 65);
+        link(a, b, "friend", "friend", RULES.start.friend);
     }
   }
-  for (let k = 0; k < Math.max(1, Math.floor(N / 7)); k++) {
+  for (
+    let k = 0;
+    k < Math.max(1, Math.floor(N / RULES.start.rivalEvery));
+    k++
+  ) {
     const a = pick(G.S),
       b = pick(G.S);
     if (
@@ -189,7 +207,7 @@ function reset(townSeed, runSeed, replay = []) {
       !FAMILY.includes(rel(a, b).k) &&
       rel(a, b).k !== "friend"
     )
-      link(a, b, "rival", "rival", 10);
+      link(a, b, "rival", "rival", RULES.start.rival);
   }
   profiles(house);
   G.FC =
@@ -242,15 +260,15 @@ function reset(townSeed, runSeed, replay = []) {
     c.inCar = null;
     Object.assign(c, {
       aw: false,
-      cur: random() < 0.5,
+      cur: random() < RULES.civilians.curiousChance,
       home,
       job: (() => {
-        const near = byNear(G.JOBS, home, 5);
-        return random() < 0.85 ? pick(near) : pick(G.JOBS);
+        const near = byNear(G.JOBS, home, RULES.civilians.jobChoices);
+        return random() < RULES.civilians.jobNearby ? pick(near) : pick(G.JOBS);
       })(),
-      lunch: random() < 0.5,
-      off: rnd(-1, 1),
-      sp: rnd(0.9, 1.3),
+      lunch: random() < RULES.civilians.lunchChance,
+      off: rnd(-RULES.civilians.hoursOffset, RULES.civilians.hoursOffset),
+      sp: rnd(...RULES.civilians.speed),
       path: null,
       wait: rnd(0, 4),
       hide: false,
@@ -302,7 +320,7 @@ function reset(townSeed, runSeed, replay = []) {
   if (pz0 && P.z0 > 0) {
     pz0.type = "i";
     pz0.pz = true;
-    pz0.t = (rnd(19, 22) * DAY) / 24;
+    pz0.t = (rnd(...RULES.infection.patientZeroTurnsAt) * DAY) / 24;
     pz0.status = "Feverish";
     pz0.goal = null;
     G.sel = pz0;
@@ -312,7 +330,7 @@ function reset(townSeed, runSeed, replay = []) {
     if (a) {
       a.type = "i";
       a.pz = true;
-      a.t = (rnd(19, 22) * DAY) / 24;
+      a.t = (rnd(...RULES.infection.patientZeroTurnsAt) * DAY) / 24;
       const [x, y] = inside(a.home);
       a.x = x;
       a.y = y;

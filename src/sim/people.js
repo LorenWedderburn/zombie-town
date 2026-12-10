@@ -2,6 +2,7 @@
 import { G } from "../state.js";
 import { clamp, pick, ri, rnd } from "../core.js";
 import { random } from "../rng.js";
+import { RULES } from "../rules.js";
 
 const FIRST = [
   "Maya",
@@ -252,12 +253,13 @@ const trust = (a, b, d) => {
   r.t = clamp(r.t + d, 0, 100);
 };
 const link = (a, b, k, kb, t) => {
-  G.R[a.id][b.id] = { k, t: clamp(t + rnd(-5, 5), 0, 100) };
-  G.R[b.id][a.id] = { k: kb, t: clamp(t + rnd(-5, 5), 0, 100) };
+  const j = RULES.start.trustJitter;
+  G.R[a.id][b.id] = { k, t: clamp(t + rnd(-j, j), 0, 100) };
+  G.R[b.id][a.id] = { k: kb, t: clamp(t + rnd(-j, j), 0, 100) };
 };
 function traits() {
   const t = [pick(TRAITS)];
-  if (random() < 0.55) {
+  if (random() < RULES.traits.secondTraitChance) {
     const u = pick(TRAITS);
     if (
       u !== t[0] &&

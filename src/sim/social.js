@@ -7,16 +7,17 @@ import { los } from "./movement.js";
 import { FAMILY, alive, has, rel, trust } from "./people.js";
 import { dayNo, log, say, stamp } from "./time.js";
 import { random } from "../rng.js";
+import { RULES } from "../rules.js";
 
 function willing(s, o, key) {
   const need = key === "food" ? s.hunger : s.thirst;
   return (
     rel(s, o).t / 100 +
-      (has(s, "Generous") ? 0.3 : 0) -
-      (has(s, "Selfish") ? 0.35 : 0) +
-      (s.inv[key] >= 3 ? 0.2 : 0) -
-      (need > 60 ? 0.3 : 0) >
-    0.45
+      (has(s, "Generous") ? RULES.traits.Generous.share : 0) -
+      (has(s, "Selfish") ? RULES.traits.Selfish.share : 0) +
+      (s.inv[key] >= RULES.social.shareSpareAt ? RULES.social.shareSpare : 0) -
+      (need > RULES.social.shareNeedyAt ? RULES.social.shareNeedy : 0) >
+    RULES.social.shareThreshold
   );
 }
 function offer(s, o, key, asked) {
@@ -28,15 +29,15 @@ function offer(s, o, key, asked) {
     s.st.shared++;
     s.inv[key]--;
     o.inv[key]++;
-    trust(o, s, 12);
-    trust(s, o, 4);
+    trust(o, s, RULES.trust.shareReceiver);
+    trust(s, o, RULES.trust.shareGiver);
     log(s, `${s.first} shared ${key} with ${o.first}.`, 1, "share");
     say(s, pick(["Here. Take it.", "We look after each other."]));
     say(o, "Thank you. I won't forget this.");
     return true;
   }
   s.st.refused++;
-  trust(o, s, -10);
+  trust(o, s, RULES.trust.refuse);
   log(s, `${s.first} refused to share ${key} with ${o.first}.`, 1, "refuse");
   say(s, "Sorry. I've barely enough for myself.");
   say(o, "Unbelievable.");
@@ -45,36 +46,41 @@ function offer(s, o, key, asked) {
 function bandage(s, o) {
   s.st.healed++;
   s.inv.meds--;
-  o.hp = Math.min(100, o.hp + (has(s, "Medic") ? 55 : 35));
-  trust(o, s, 18);
-  trust(s, o, 3);
+  o.hp = Math.min(
+    100,
+    o.hp +
+      (has(s, "Medic") ? RULES.traits.Medic.bandage : RULES.healing.bandage),
+  );
+  trust(o, s, RULES.trust.bandageReceiver);
+  trust(s, o, RULES.trust.bandageGiver);
   log(s, `${s.first} patched up ${o.first}'s wounds.`, 1, "heal");
   say(o, "You might have just saved me.");
 }
 function social(s) {
   for (const o of G.S) {
     if (o === s || !alive(o) || o.sleeping) continue;
-    if (dist(s, o) > 2.2 || !los(s, o)) continue;
+    if (dist(s, o) > RULES.social.range || !los(s, o)) continue;
     const r = rel(s, o),
       ro = rel(o, s);
     if (r.k === "stranger") {
       r.k = ro.k = "met";
-      trust(s, o, 5);
-      trust(o, s, 5);
+      trust(s, o, RULES.trust.meet);
+      trust(o, s, RULES.trust.meet);
       log(s, `${s.first} met ${o.first} ${o.sur} for the first time.`, 1);
     }
     if (
-      s.aw >= 40 &&
-      o.aw < s.aw - 15 &&
-      G.clock - (s.tell[o.id] || -99) > 30
+      s.aw >= RULES.social.warnAwareness &&
+      o.aw < s.aw - RULES.social.warnGap &&
+      G.clock - (s.tell[o.id] || -99) > RULES.social.warnAgain
     ) {
       s.tell[o.id] = G.clock;
       s.st.warned++;
       const gain =
           (s.aw - o.aw) *
-          (0.2 + (0.6 * rel(o, s).t) / 100) *
-          (has(o, "Cowardly") ? 1.2 : 1),
-        bel = gain >= 12;
+          (RULES.social.warnBase +
+            (RULES.social.warnTrusted * rel(o, s).t) / 100) *
+          (has(o, "Cowardly") ? RULES.traits.Cowardly.warnedBelief : 1),
+        bel = gain >= RULES.social.warnBelieved;
       log(
         s,
         `${s.first} warned ${o.first} about what's happening. ${bel ? `${o.first} believes it.` : `${o.first} thinks it's nonsense.`}`,
@@ -93,34 +99,46 @@ function social(s) {
       learn(o, gain);
     }
     if (s.shareCD > 0) continue;
-    if (o.hunger > 60 && o.inv.food === 0 && s.inv.food > 0) {
+    if (
+      o.hunger > RULES.social.offerWhenHungry &&
+      o.inv.food === 0 &&
+      s.inv.food > 0
+    ) {
       offer(s, o, "food");
-      s.shareCD = 15;
-      continue;
-    }
-    if (o.thirst > 60 && o.inv.water === 0 && s.inv.water > 0) {
-      offer(s, o, "water");
-      s.shareCD = 15;
-      continue;
-    }
-    if (o.hp < 60 && s.inv.meds > 0 && (r.t >= 40 || has(s, "Medic"))) {
-      bandage(s, o);
-      s.shareCD = 10;
+      s.shareCD = RULES.social.shareGap;
       continue;
     }
     if (
-      s.hunger > 85 &&
+      o.thirst > RULES.social.offerWhenHungry &&
+      o.inv.water === 0 &&
+      s.inv.water > 0
+    ) {
+      offer(s, o, "water");
+      s.shareCD = RULES.social.shareGap;
+      continue;
+    }
+    if (
+      o.hp < RULES.social.bandageBelow &&
+      s.inv.meds > 0 &&
+      (r.t >= RULES.social.bandageTrust || has(s, "Medic"))
+    ) {
+      bandage(s, o);
+      s.shareCD = RULES.social.bandageGap;
+      continue;
+    }
+    if (
+      s.hunger > RULES.social.stealHunger &&
       s.inv.food === 0 &&
-      o.inv.food >= 2 &&
-      r.t < 25 &&
-      (has(s, "Selfish") || random() < 0.25)
+      o.inv.food >= RULES.social.stealVictimFood &&
+      r.t < RULES.social.stealFromTrust &&
+      (has(s, "Selfish") || random() < RULES.social.stealChance)
     ) {
       s.st.stole++;
       o.inv.food--;
       s.inv.food++;
-      trust(o, s, -35);
-      trust(s, o, -5);
-      s.shareCD = 30;
+      trust(o, s, RULES.trust.stealVictim);
+      trust(s, o, RULES.trust.stealThief);
+      s.shareCD = RULES.social.stealGap;
       log(s, `${s.first} stole food from ${o.first}!`, 1, "betrayal");
       say(o, "Hey! Thief!");
       say(s, "I'm not dying for your manners.");
@@ -131,11 +149,11 @@ function credit(s, z) {
   for (const o of G.S) {
     if (o === s || !alive(o)) continue;
     const d = Math.hypot(o.x - z.x, o.y - z.y);
-    if (d < 3) {
-      trust(o, s, 6);
-      if (d < 1.6) {
+    if (d < RULES.trust.killNearbyRange) {
+      trust(o, s, RULES.trust.killNearby);
+      if (d < RULES.trust.savedWithin) {
         s.st.saved++;
-        trust(o, s, 10);
+        trust(o, s, RULES.trust.saved);
         say(o, "You saved my life!");
         log(s, `${s.first} saved ${o.first} from a zombie.`, 1, "rescue");
       }
@@ -143,21 +161,24 @@ function credit(s, z) {
   }
 }
 function infect(v) {
-  report(1.5);
+  report(RULES.radio.namedBitten.weight);
   v.type = "i";
-  v.t = rnd(35, 60) * TS;
+  v.t = rnd(...RULES.infection.namedTurn) * TS;
   v.goal = null;
   v.sleeping = false;
   v.guarding = false;
   release(v);
   v.status = "Feverish";
-  v.aw = Math.min(100, v.aw + 30);
+  v.aw = Math.min(100, v.aw + RULES.awareness.bitten);
   say(v, "I've been bitten…");
   log(v, `${v.first} was bitten.`, 0, "bite");
-  witness(v.x, v.y, 20);
+  witness(v.x, v.y, RULES.awareness.seeBite);
 }
 function turn(s, why) {
-  report(why.includes("hospital") ? 5 : 2.5, 0.8);
+  const rp = why.includes("hospital")
+    ? RULES.radio.turnedInHospital
+    : RULES.radio.namedTurned;
+  report(rp.weight, rp.chance);
   s.type = "z";
   s.fate = why;
   s.fateAt = stamp();
@@ -172,7 +193,7 @@ function turn(s, why) {
   }
   log(s, `${s.first} ${why}.`, 0, "death");
   s.carer = null;
-  witness(s.x, s.y, 40);
+  witness(s.x, s.y, RULES.awareness.seeTurn);
   for (const o of G.S)
     if (alive(o) && FAMILY.includes(rel(o, s).k)) {
       o.fear = 100;

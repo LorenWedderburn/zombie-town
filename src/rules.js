@@ -1,0 +1,564 @@
+// The rules of the outbreak: every number worth tuning, in one place, each with a plain-English note.
+//
+// Change a number here, run `npm run sim -- 10 --town 1 --seed 1`, and read the report to see what it did.
+// The sliders in settings.js (P) still control the big outbreak settings: how many survivors and
+// civilians, how many start infected, zombie speed and the infection chance per bite.
+//
+// Units, so the numbers make sense:
+//   - "seconds" are simulation seconds. A day is 600 of them at 1×, so one second is about 2.4
+//     in-game minutes, and an in-game hour is 25 seconds.
+//   - "beats" are a sixtieth of a day (about 24 in-game minutes). Needs, infection and crops are
+//     paced in beats, so 1 point per beat is 60 points a day.
+//   - "hours" are hours on the in-game clock (0 to 24).
+//   - "tiles" are map squares. A house is roughly 6 to 10 tiles across.
+//   - "chance" is between 0 (never) and 1 (always).
+//   - trust runs from 0 to 100.
+
+const RULES = {
+  // ---- Needs: hunger, thirst and tiredness all climb from 0 to 100 ----
+  needs: {
+    hungerAwake: 0.9, // hunger gained per beat while awake (about 54 a day)
+    hungerAsleep: 0.5, // hunger gained per beat while asleep
+    thirstAwake: 1.2, // thirst gained per beat while awake (about 72 a day)
+    thirstAsleep: 0.6, // thirst gained per beat while asleep
+    tire: 0.75, // tiredness gained per beat while awake
+    tireOnWatch: 0.5, // tiredness gained per beat while keeping watch at night
+    rest: 5, // tiredness lost per beat while asleep
+    starveDamage: 1.5, // health lost per beat while hunger or thirst is maxed out
+    eatAt: 55, // eat from your own pockets once hunger passes this
+    eatAmount: 55, // how much hunger one food takes away
+    drinkAt: 55, // drink from your own pockets once thirst passes this
+    drinkAmount: 60, // how much thirst one water takes away
+    wakeRested: 5, // a sleeper gets up in daylight once tiredness is below this
+    wakeDesperate: 85, // ...or at any time once hunger or thirst passes this
+    openCurtainsChance: 0.7, // chance someone who doesn't know the truth opens the curtains on waking
+    pocketsKeep: 2, // food and water a survivor keeps on them; extra goes into the home stores at bedtime
+  },
+
+  // ---- Healing ----
+  healing: {
+    selfHealBelow: 60, // use your own bandage on yourself when health drops below this
+    bandage: 35, // health one bandage gives back (a Medic does better: see traits)
+  },
+
+  // ---- Fear ----
+  fear: {
+    rise: 30, // fear gained per second with a zombie in sight
+    fall: 6, // fear lost per second with none in sight
+    loungeCalm: 4, // extra fear lost per second while lounging at home
+  },
+
+  // ---- Survivors fighting and running ----
+  combat: {
+    sightDay: 7, // tiles a survivor can see zombies by day
+    sightNight: 4.5, // ...and at night (Night owls see further: see traits)
+    sightOnWatch: 6, // tiles someone keeping watch can see at night
+    wakeUnawareWithin: 3, // a sleeper who doesn't know the truth wakes if a zombie gets this close
+    wakeAwareWithin: 4, // a sleeper who knows the truth wakes if a zombie gets this close
+    gunNoise: 14, // tiles away that zombies hear a gunshot
+    // someone uneasy (half-aware) with a gun fires in a panic when a zombie gets close
+    panicShotRange: 2.5, // tiles
+    panicShotGap: 0.9, // seconds between panicked shots
+    panicShotHit: 0.5, // chance a panicked shot drops the zombie
+    panicKillLearn: 20, // awareness gained from putting one down
+    // someone who knows the truth shoots properly
+    shotGap: 0.85, // seconds between shots
+    shotHitDay: 0.65, // chance a shot drops a zombie by day
+    shotHitNight: 0.4, // ...and at night
+    punchRange: 0.9, // tiles: close enough to fight with bare hands
+    punchGap: 0.8, // seconds between swings
+    punchKill: 0.22, // chance a bare-handed fight puts a zombie down
+    // when to run
+    fleeUnaware: 1.1, // tiles: someone who doesn't know the truth only backs off when grabbed
+    fleeUneasy: 4, // tiles: someone uneasy runs from this distance
+    fleeArmed: 2, // tiles: someone who knows, with a loaded gun, holds their ground until this close
+    fleeUnarmed: 3.5, // tiles: someone who knows, without a gun or ammo, runs from this distance
+    helpHoldGround: 1.5, // tiles: someone rushing to help a friend doesn't run until a zombie is this close
+    fleeSpeed: 2.4, // running speed (walking is about 1.3)
+    keepRunningSpeed: 2, // speed while still running after getting clear
+    keepRunningFor: 1.2, // seconds a survivor keeps running after getting clear
+    unawareRemarkChance: 0.01, // chance per tick an unaware survivor remarks on a "sick" person nearby
+  },
+
+  // ---- Walking ----
+  walking: {
+    survivor: 1.3, // normal walking speed
+    carrying: 1.25, // walking while helping a sick person along
+    nightSlowdown: 0.85, // walking speed is multiplied by this at night
+    escortKeepUp: 1.5, // an escort's speed when catching up with the person they're covering
+    escortWaitingBusy: 1.3, // ...when the person they cover is busy searching
+    toCar: 1.4, // walking to a car
+  },
+
+  // ---- How survivors pick what to do (the utility AI in mind.js) ----
+  // Each option gets a score and the highest wins. Bigger numbers make an option more tempting.
+  decisions: {
+    thinkEvery: 3, // seconds between rethinks
+    zombieFear: 0.7, // how much nearby zombies put someone off a place (Brave and Cowardly differ: see traits)
+    zombiesNearPlace: 7, // tiles around a place counted as "near" when weighing danger
+    distanceScale: 30, // tiles: a place this far away scores half as much as one next door
+    homeBonus: 1.5, // supplies at home are this much more tempting
+    avoidedPenalty: 0.15, // a place near where you just had to run from zombies keeps this much of its score
+    restockBelow: 2, // look for food or water once you carry fewer than this
+    curve: 1.4, // how sharply hunger and thirst become urgent (higher = later but more urgent)
+    food: 1.3, // weight of looking for food
+    water: 1.4, // weight of looking for water
+    medsBelow: 70, // look for bandages once health is below this and you have none
+    meds: 1.6, // weight of looking for bandages
+    gun: 0.3, // weight of looking for a gun (Brave people want one more: see traits)
+    gunWhileUneasy: 0.6, // the gun weight is multiplied by this before someone fully knows the truth
+    ammoBelow: 6, // look for ammo when you carry fewer rounds than this
+    ammo: 0.6, // weight of looking for ammo
+    planksBelow: 2, // look for planks when you carry fewer than this
+    planksDay: 0.35, // weight of fetching planks by day
+    planksNight: 0.15, // ...and by night
+    planksWhileUneasy: 0.5, // the planks weight is multiplied by this before someone fully knows
+    fortify: 0.6, // weight of boarding up home once you have the planks
+    checkOnSick: 0.7, // weight of going to help a "sick" stranger (before knowing the truth)
+    checkRange: 7, // tiles: how close a "sick" stranger must be to go and help
+    workStart: 9, // hours: work starts (only before people know the truth)
+    workEnd: 17, // hours: work ends
+    work: 0.24, // weight of going to work
+    visitFriendTrust: 55, // trust needed to drop round to someone's house
+    visitFriendChance: 0.7, // chance a visit is to a friend's home rather than the mall
+    visit: 0.14, // weight of visiting
+    careTrust: 60, // trust needed to look after someone who's been bitten
+    careRange: 25, // tiles: how far you'll go to look after them
+    careFamily: 0.95, // weight of looking after bitten family
+    careFriend: 0.65, // weight of looking after a bitten friend
+    careTakeHomeChance: 0.6, // chance family take a bitten loved one home rather than to hospital
+    helpRange: 16, // tiles: how far you'll run to help someone being attacked
+    helpTrust: 55, // trust needed to run to help
+    help: 1.2, // weight of helping (times trust)
+    healRange: 25, // tiles: how far you'll go to bandage someone
+    healBelow: 60, // bandage people whose health is below this
+    healTrust: 45, // trust needed to bring them a bandage (Medics help anyone)
+    heal: 1.4, // weight of bandaging someone
+    askRange: 30, // tiles: how far you'll go to ask someone for food
+    askHunger: 70, // hunger at which you'll go and ask
+    askTrust: 35, // trust needed to ask
+    ask: 0.9, // weight of asking
+    askAgainAfter: 30, // seconds before asking anyone again
+    moveInTrust: 54, // trust needed (more than this) to move in with someone when home is overrun
+    shelterDanger: 20, // when looking for any shelter, each nearby zombie counts as this many tiles further away
+    rest: 1.3, // weight of going to bed when tired
+    restAtNight: 0.45, // extra weight for bed at night
+    restWhenStarving: 0.15, // bed weight is multiplied by this when hunger or thirst passes 80
+    starvingAt: 80,
+    guardTired: 60, // only take a night watch if tiredness is below this
+    guardTrust: 50, // only keep watch over people you trust at least this much
+    guard: 0.75, // weight of keeping watch
+    guardUntilTired: 85, // a guard goes to bed once tiredness passes this (or at dawn)
+    evacuateZombies: 4, // zombies within 10 tiles of home that make someone think about leaving town
+    evacuateFarmSafe: 2, // a farm is safe to flee to if fewer zombies than this are near it
+    evacuateMinDistance: 25, // tiles: only drive out if the farm is at least this far
+    evacuate: 0.95, // weight of evacuating
+    homeNear: 10, // tiles: close enough to home to potter about there
+    homeEvening: 0.32, // weight of pottering at home 5pm to 10pm
+    homeDay: 0.2, // ...and at other times
+    homeFor: [6, 14], // seconds spent on something at home
+    homeRemarkChance: 0.35, // chance of saying something about it
+    workFor: [12, 24], // seconds spent at work before rethinking
+    visitFor: [4, 8], // seconds before rethinking after arriving on a visit
+    patrol: 0.12, // weight of wandering about (the fallback)
+    patrolRange: 8, // tiles: how far a wander goes
+    driveOver: 22, // tiles: take a car for trips longer than this
+    noPathRetry: 30, // seconds before trying again to reach somewhere you couldn't find a way to
+    speakChance: 0.8, // chance someone says what they're doing when they change plans
+    // asking someone to cover you on a risky supply run
+    escortWhenZombies: 1, // zombies within 9 tiles of the place that make a run "risky"
+    escortTrust: 54, // the escort must trust you more than this
+    escortTired: 70, // ...and have tiredness below this
+    escortRange: 20, // tiles: ...and be this close
+    escortGiveUpHunger: 85, // an escort gives up when their hunger or thirst passes this
+    escortGiveUpHealth: 40, // ...or their health drops below this
+    escortClose: 6, // tiles: close enough at the end of the run to share the haul
+    // giving up on getting home
+    fleeMemory: 25, // seconds a survivor remembers where they had to run from
+    fleeSameSpot: 8, // tiles: runs this close together count as the same trouble spot
+    avoidAfter: 2, // runs from the same spot before avoiding it
+    avoidRadius: 10, // tiles around a trouble spot to avoid
+    giveUpAfter: 3, // runs near home before giving up on getting back for now
+  },
+
+  // ---- Searching places and boarding up ----
+  searching: {
+    searchTime: 1.5, // seconds spent searching a place
+    fortifyTime: 3, // seconds spent boarding up
+    food: 3, // food found per search (a Scavenger finds more: see traits)
+    foodWater: 1, // water found alongside food
+    water: 3, // water found per search
+    meds: 2, // bandages found per search
+    planks: 4, // planks found per search
+    ammo: 15, // rounds found per search
+    planksPerJob: 2, // planks used to board up a door or window
+    doorBoard: 50, // barricade strength added to the doors per job (100 is fully boarded)
+    windowPlanksMax: 3, // planks that fit over a window (3 blocks the view)
+    windowPlankHp: 34, // strength of each plank on a window
+    breakInNoise: 12, // tiles away zombies hear someone breaking into a home
+  },
+
+  // ---- Trust: how much each social act changes it (trust runs from 0 to 100) ----
+  trust: {
+    meet: 5, // both people, on meeting for the first time
+    shareReceiver: 12, // trust the person given food or water gains in the giver
+    shareGiver: 4, // trust the giver gains in the person they helped
+    refuse: -10, // trust lost in someone who refused to share
+    bandageReceiver: 18, // trust gained in someone who patched you up
+    bandageGiver: 3, // trust the medic gains in their patient
+    stealVictim: -35, // trust the victim loses in a thief
+    stealThief: -5, // trust the thief loses in their victim
+    killNearby: 6, // trust gained in someone who put down a zombie within 3 tiles of you
+    saved: 10, // extra trust when it was within 1.6 tiles: they saved your life
+    alarm: 5, // trust a sleeper gains in the guard who woke them
+    watch: 8, // trust a sleeper gains in someone who kept watch all night
+    escortHaulReceiver: 10, // trust an escort gains when given a share of the haul
+    escortHaulGiver: 8, // trust the runner gains in their escort
+    moveIn: 5, // trust a host gains in someone who moved in with them
+    letIn: 65, // trust needed for a household to let you into their home or share its supplies
+    killNearbyRange: 3, // tiles: put a zombie down within this of someone to earn killNearby
+    savedWithin: 1.6, // tiles: ...within this to count as saving their life
+  },
+
+  // ---- Talking, sharing and stealing ----
+  social: {
+    range: 2.2, // tiles: close enough to talk
+    checkEvery: 1, // seconds between looking around for people to talk to
+    shareThreshold: 0.45, // willingness must beat this to share (trust/100 plus the bits below)
+    shareSpare: 0.2, // added to willingness when you have 3 or more to spare
+    shareSpareAt: 3,
+    shareNeedy: 0.3, // taken off willingness when you're hungry or thirsty yourself
+    shareNeedyAt: 60,
+    offerWhenHungry: 60, // offer food or water to someone whose hunger or thirst passes this and has none
+    shareGap: 15, // seconds before offering food or water again
+    bandageBelow: 60, // bandage people nearby whose health is below this
+    bandageTrust: 40, // ...if you trust them at least this much (Medics help anyone)
+    bandageGap: 10, // seconds before bandaging again
+    stealHunger: 85, // a starving survivor with no food may steal
+    stealFromTrust: 25, // ...from someone they trust less than this
+    stealVictimFood: 2, // ...who has at least this much food
+    stealChance: 0.25, // chance they do it (Selfish people always do)
+    stealGap: 30, // seconds before trying anything else after stealing
+    // warning people about what's going on
+    warnAwareness: 40, // awareness you need before warning others
+    warnGap: 15, // the other person must be at least this much less aware than you
+    warnAgain: 30, // seconds before warning the same person again
+    warnBase: 0.2, // share of the awareness gap passed on even to someone who doesn't trust you
+    warnTrusted: 0.6, // extra share passed on, scaled by how much they trust you
+    warnBelieved: 12, // awareness gained at which the listener believes it
+  },
+
+  // ---- Awareness: what people understand (0 to 100) ----
+  awareness: {
+    uneasy: 30, // from here people think something is very wrong
+    knows: 70, // from here they know the dead are walking
+    startMax: 8, // survivors start with awareness between 0 and this
+    witnessRange: 7, // tiles: how far away people can witness something
+    civilianWitness: 0.8, // chance a civilian who sees it starts hiding
+    officerWitness: 0.5, // chance an officer who sees it realises the truth
+    // awareness a survivor gains from seeing...
+    seeBite: 20, // someone get bitten
+    seeTurn: 40, // a named survivor die and get up again
+    seeCivilianTurn: 35, // a stranger get up after dying
+    seePoliceShoot: 8, // police shooting someone who won't go down
+    checkOnSick: 45, // gained by walking up to a "sick" stranger and finding out the hard way
+    bitten: 30, // gained by being bitten yourself
+    windowSmash: 10, // gained by everyone inside when a window gets smashed
+  },
+
+  // ---- The radio: driven by reports reaching the authorities ----
+  // Bites, turnings, hospital admissions, arrests and officers being bitten each add reports, with a
+  // roll for whether anyone calls it in. A broadcast goes out once enough pile up, after a delay.
+  radio: {
+    reportChance: 0.45, // chance a report reaches the authorities, unless stated below
+    reportSpread: [0.6, 1.4], // each report counts for this range times its weight
+    delayHours: [6, 24], // hours officials dither before a broadcast
+    delayGrowth: 0.6, // each later broadcast's delay is longer by this much per broadcast already made
+    newsHours: [7, 12, 18, 22], // broadcasts only go out on the hour at these times
+    // reports: how much each event counts for, and the chance it's reported
+    civilianBitten: { weight: 0.8, chance: 0.5 },
+    officerBitten: { weight: 4, chance: 1 },
+    namedBitten: { weight: 1.5 },
+    civilianTurned: { weight: 1 },
+    namedTurned: { weight: 2.5, chance: 0.8 },
+    turnedInHospital: { weight: 5, chance: 0.8 },
+    admitted: { weight: 3, chance: 1 },
+    arrest: { weight: 2, chance: 1 },
+    policeShooting: { weight: 0.8, chance: 1 },
+    // the broadcasts, in order. need: reports needed; learn: awareness every survivor indoors gains;
+    // civilians: chance each civilian starts hiding; police: whether officers learn the truth.
+    broadcasts: [
+      {
+        need: 16,
+        txt: "Local news: police report a spate of violent assaults across town. Residents are urged to stay indoors.",
+        learn: 10,
+        civilians: 0.15,
+      },
+      {
+        need: 45,
+        txt: "Health officials warn of a fever spreading through bites. Do not approach anyone acting aggressively.",
+        learn: 25,
+        civilians: 0.35,
+      },
+      {
+        need: 100,
+        txt: "Emergency broadcast: the infected do not respond to injury. Police are authorised to use lethal force.",
+        learn: 30,
+        civilians: 0.6,
+        police: true,
+      },
+      {
+        need: 180,
+        txt: "Emergency broadcast: the dead are rising. A bite is fatal. Destroy the brain. Barricade your homes.",
+        learn: 60,
+        civilians: 0.9,
+        police: true,
+      },
+    ],
+  },
+
+  // ---- Infection: from bite to turning ----
+  infection: {
+    namedTurn: [35, 60], // beats from a bite to turning, for a named survivor (14 to 24 hours)
+    civilianTurn: [15, 25], // beats for a civilian or officer (6 to 10 hours)
+    patientZeroTurnsAt: [19, 22], // hours after 6am that patient zero turns (1am to 4am)
+    sickWalk: 0.7, // walking speed when feverish and heading to bed
+    stumble: 0.9, // walking speed when stumbling home alone
+    keepUp: 1.5, // speed keeping up with whoever is helping them along
+    moanChance: 0.003, // chance per tick a sick survivor complains out loud
+  },
+
+  // ---- Zombies ----
+  zombies: {
+    sightDay: 6, // tiles a zombie can sense people by day
+    sightNight: 8, // ...and at night
+    nightSpeed: 1.3, // speed is multiplied by this at night (the slider sets the base speed)
+    shamble: 0.4, // share of full speed when not chasing anyone
+    hearCars: 10, // tiles: with nobody to chase, zombies turn towards moving cars this close
+    reach: 0.7, // tiles: close enough to bite
+    attackGap: [2, 3.5], // seconds between attacks
+    hitDamage: 25, // health lost when an attack doesn't break the skin
+    checkOnSickHurt: 20, // health lost by someone who walks up to a "sick" stranger and gets away
+    idleFor: [15, 45], // seconds a zombie stands and sways
+    wanderFor: [4, 12], // seconds it shuffles on before standing again
+    patientZeroRestFor: [8, 15], // seconds patient zero lies still after being "put down" before it bites anyone
+    // windows and doors
+    windowBreakIn: 1.5, // seconds of battering to smash a window
+    windowIdleBattering: 0.04, // battering rate when not chasing anyone (chasing is 1)
+    windowNoise: 12, // tiles away other zombies hear smashing glass
+    plankDamage: 3, // window plank strength lost per second of battering
+    doorDamage: 2.5, // door barricade lost per second of battering
+    glassCutChance: 0.02, // chance per tick of cutting yourself climbing through broken glass
+    glassCut: 6, // health lost to a cut
+  },
+
+  // ---- Civilians: the unnamed townsfolk ----
+  civilians: {
+    homeFrom: 22, // hours: home for the night from this time...
+    homeUntil: 7.5, // ...until this time
+    workUntil: 17, // hours: work ends
+    lunchFrom: 12, // hours: lunch at the food court...
+    lunchUntil: 13.2, // ...until this time
+    lunchChance: 0.5, // chance a civilian is the lunch-out type
+    lunchMaxDistance: 30, // tiles: only if work is this close to the food court
+    eveningAtHome: 0.5, // chance of a quiet evening in
+    eveningDrive: 0.5, // chance someone with a car drives anywhere for the evening, rather than somewhere near
+    eveningNearby: 3, // pick from this many nearest places for an evening out
+    bedFrom: 22, // hours: in bed at home from...
+    bedUntil: 7, // ...until
+    workSpotChance: 0.7, // chance a civilian at work stands at a desk or counter rather than anywhere
+    stayFor: [6, 16], // seconds a civilian stays put once somewhere
+    pauseFor: [0.5, 2], // seconds a civilian pauses when the quick route fails
+    driveOver: 16, // tiles: drive for trips longer than this...
+    carWithin: 14, // ...if their car is this close
+    sightDay: 7, // tiles a civilian notices zombies by day
+    sightNight: 4.5, // ...and at night
+    grabbed: 1, // tiles: someone who hasn't heard runs only when a zombie is this close
+    fleeSpeed: 2.2,
+    curiousChance: 0.5, // chance a civilian is the curious type who edges closer for a look
+    curiousFrom: 1.8, // tiles: curious civilians edge closer when a zombie is between this...
+    curiousTo: 5, // ...and this far
+    curiousSpeed: 0.5,
+    speed: [0.9, 1.3], // walking speeds
+    jobNearby: 0.85, // chance a civilian works at one of the 5 nearest workplaces
+    jobChoices: 5,
+    hoursOffset: 1, // each civilian's day runs up to this many hours early or late
+    carChance: 0.4, // chance a civilian owns a car
+  },
+
+  // ---- Police ----
+  police: {
+    sightDay: 8, // tiles
+    sightNight: 6,
+    walk: 1.1, // walking speed
+    toCar: 1.2, // walking speed to their car
+    wander: 0.9, // speed pottering about near the station
+    stayNear: 16, // tiles: officers on foot stay this close to the station
+    shotGap: 0.7, // seconds between shots, once they know
+    shotHit: 0.6, // chance a shot drops a zombie
+    backOff: 1.6, // tiles: armed officers back away when a zombie gets this close
+    backOffSpeed: 2,
+    approachSpeed: 1.7, // speed walking up to a "violent suspect"
+    arrestRange: 0.8, // tiles
+    arrestGap: 1.2, // seconds between arrest attempts
+    arrestChance: 0.5, // chance an attempt gets them in handcuffs
+    escapeRate: 0.08, // chance per second a prisoner breaks free on the way to the station
+    cellsBreakAt: 5, // zombies in the cells before they might give way
+    cellsBreakRate: 0.004, // chance per beat the cells give way once that full
+    returnToStation: 0.3, // chance a patrol drives back to the station rather than somewhere random
+    retryCar: 3, // seconds before trying to drive again when no route was found
+    retryWalk: 5, // seconds before trying again when the car can't be reached
+    patrolAfter: [6, 14], // seconds before setting off on another patrol
+    carCheckEvery: 0.5, // seconds between looking out of the car for trouble
+    carStopFor: 7, // tiles: stop the car if a zombie is this close
+  },
+
+  // ---- Vehicles ----
+  vehicles: {
+    // top speed of each kind, in tiles per second
+    speed: { car: 6, van: 5.5, truck: 4.5, police: 7, pickup: 6 },
+    countrySpeed: 1.4, // speed is multiplied by this out in the countryside
+    cornerSlowdown: 0.35, // ...and by this through sharp turns
+    turnRate: 7, // how quickly a car turns
+    accelerate: 4,
+    brake: 10,
+    fuelStart: [35, 95], // fuel in the tank at the start
+    fuelUse: 0.25, // fuel used per tile driven
+    fuelNeeded: 3, // a car with less fuel than this can't be driven
+    fuelToTake: 15, // survivors only take cars with at least this much fuel
+    ownCarRange: 28, // tiles: survivors will walk this far to their own car
+    otherCarRange: 14, // tiles: ...or this far to someone else's
+    roadkillSpeed: 1.5, // only hits zombies when going faster than this
+    roadkillDamage: 5, // damage to a car per zombie hit
+    roadkillDamageTruck: 2, // ...to a truck
+    roadkillSlowdown: 0.7, // speed is multiplied by this per hit
+    roadkillChance: 0.35, // chance a hit kills the zombie
+    crashInjury: 15, // health everyone in a wrecked vehicle loses
+    deliveriesFrom: 9, // hours: delivery lorries run from...
+    deliveriesUntil: 16, // ...until
+    deliveriesStopAfter: 3, // deliveries stop once this many broadcasts have gone out
+    deliveryFuel: 5, // a lorry needs more fuel than this to go out
+    deliveryGap: [4, 10], // seconds between delivery runs
+    civilianPauseAfter: [4, 12], // seconds a civilian pauses after getting out
+  },
+
+  // ---- Fields ----
+  fields: {
+    regrowEvery: 18, // beats between each new food in a field
+    regrowCap: 16, // fields stop regrowing at this much food
+  },
+
+  // ---- Character traits: what each one changes ----
+  traits: {
+    Brave: {
+      zombieFear: 0.3, // nearby zombies barely put them off a place
+      shotGap: 0.6, // seconds between shots
+      punchKill: 0.45, // chance a bare-handed fight puts a zombie down
+      gun: 0.55, // weight of looking for a gun
+    },
+    Cowardly: {
+      zombieFear: 1.3, // nearby zombies put them right off a place
+      fleeUnarmed: 6, // tiles: runs from further away
+      help: 0.3, // the urge to help others is multiplied by this
+      warnedBelief: 1.2, // warnings hit them harder
+    },
+    Medic: {
+      bandage: 55, // health one bandage gives back
+      heal: 0.3, // extra weight for bandaging others
+      startMeds: 2, // bandages they start with
+    },
+    Scavenger: {
+      search: 1.25, // supply runs are this much more tempting
+      haul: 1.5, // finds this much more
+    },
+    "Night owl": {
+      tire: 0.5, // tiredness gained per beat
+      sightNight: 6, // tiles they can see at night
+      rest: 0.8, // the bed weight is multiplied by this
+      guard: 0.2, // extra weight for keeping watch
+    },
+    "Ex-cop": {
+      shotHit: 0.15, // added to the chance a shot hits
+      startAmmo: 12, // they start with a gun and this many rounds
+      startAwareness: 5, // extra awareness at the start
+    },
+    Athlete: {
+      fleeSpeed: 3,
+      keepRunningSpeed: 2.6,
+      walk: 1.6,
+    },
+    Generous: { share: 0.3 }, // added to their willingness to share
+    Selfish: { share: 0.35 }, // taken off their willingness to share (and they steal when starving)
+    Farmer: {
+      field: 1.4, // fields are this much more tempting
+      harvest: 1.5, // harvests this much more
+    },
+    secondTraitChance: 0.55, // chance a survivor has a second trait
+  },
+
+  // ---- A new run: who starts where, with what, knowing whom ----
+  start: {
+    householdSizes: [1, 2, 2, 3, 3, 4], // picked at random for each household
+    hunger: [10, 40],
+    thirst: [10, 40],
+    tiredness: [0, 30],
+    food: [0, 2], // food and water in their pockets
+    water: [0, 2],
+    strangerTrust: [15, 30], // trust between people who don't know each other
+    trustJitter: 5, // each starting bond is up to this much higher or lower
+    partnerChance: 0.6, // chance a two-person household is a couple rather than siblings
+    partner: 90,
+    siblingPair: 82, // siblings living together as adults
+    parent: 85,
+    sibling: 80, // brothers and sisters in a family
+    neighbour: 40,
+    neighbourRange: 16, // tiles between homes to count as neighbours
+    friends: [1, 2], // friends each survivor tries to have
+    friend: 65,
+    rivalEvery: 7, // one rivalry for every this many survivors
+    rival: 10,
+  },
+
+  // ---- What each kind of place starts with ----
+  // A number is a fixed amount; [a, b] is a random amount from a to b; { chance, n } or
+  // { chance, range } means that much only some of the time. Places not listed start empty.
+  stock: {
+    house: {
+      food: [0, 3],
+      water: [0, 3],
+      meds: { chance: 0.3, n: 1 },
+      ammo: { chance: 0.12, range: [3, 8] },
+      planks: [0, 2],
+    },
+    farmhouse: { food: 8, water: 6, meds: 1, ammo: 10, planks: 4, guns: 1 },
+    barn: { food: 20, water: 10, planks: 40 },
+    field: { food: [8, 14] },
+    police: { food: 4, water: 6, meds: 4, ammo: 150, guns: 6 },
+    hardware: { water: 4, planks: 70 },
+    hospital: { food: 4, water: 15, meds: 30 },
+    church: { food: 10, water: 15, meds: 3, planks: 6 },
+    school: { food: 12, water: 12, meds: 4, planks: 4 },
+    foodwh: { food: 90, water: 40 },
+    timber: { planks: 100 },
+    depot: { food: 6, water: 10, meds: 2 },
+    storage: { food: 15, water: 15, meds: 6, planks: 15 },
+    bottling: { water: 90 },
+    petrol: { food: 10, water: 15, meds: 1 },
+    grocery: { food: 60, water: 50 },
+    foodcourt: { food: 25, water: 30 },
+    pharmacy: { water: 10, meds: 25 },
+    sports: { water: 6, ammo: 80, guns: 4 },
+    outdoor: { food: 6, water: 20, meds: 4, planks: 10 },
+    supermarket: { food: 120, water: 80, meds: 4 },
+    pub: { food: 8, water: 20 },
+    chippy: { food: 10, water: 4 },
+    library: { water: 4 },
+    surgery: { water: 4, meds: 12 },
+    leisure: { food: 6, water: 20, meds: 4 },
+    carehome: { food: 10, water: 10, meds: 10 },
+    flats: { food: 8, water: 8, meds: 2, planks: 2 },
+    station: { food: 4, water: 6 },
+  },
+};
+
+export { RULES };

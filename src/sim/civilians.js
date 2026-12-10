@@ -6,6 +6,7 @@ import { bfs, flowStep, follow, inL, pathTo, spotIn } from "./movement.js";
 import { dayNo, hour } from "./time.js";
 import { board, carFree } from "./vehicles.js";
 import { random } from "../rng.js";
+import { RULES } from "../rules.js";
 
 // home overnight, work in the day, lunch at the food court, an evening out, then home; once they know, they hide at home
 
@@ -13,21 +14,23 @@ function civWhere(a) {
   const h = (hour() + a.off + 24) % 24,
     d = dayNo();
   if (a.hide || a.type === "i") return a.home;
-  if (h >= 22 || h < 7.5) return a.home;
-  if (h < 17)
-    return h >= 12 &&
-      h < 13.2 &&
+  if (h >= RULES.civilians.homeFrom || h < RULES.civilians.homeUntil)
+    return a.home;
+  if (h < RULES.civilians.workUntil)
+    return h >= RULES.civilians.lunchFrom &&
+      h < RULES.civilians.lunchUntil &&
       a.lunch &&
       G.FC &&
-      Math.hypot(G.FC.cx - a.job.cx, G.FC.cy - a.job.cy) < 30
+      Math.hypot(G.FC.cx - a.job.cx, G.FC.cy - a.job.cy) <
+        RULES.civilians.lunchMaxDistance
       ? G.FC
       : a.job;
   if (a.eveD !== d) {
     a.eveD = d;
     a.eve =
-      random() < 0.5 || !G.LEIS.length
+      random() < RULES.civilians.eveningAtHome || !G.LEIS.length
         ? a.home
-        : a.car && random() < 0.5
+        : a.car && random() < RULES.civilians.eveningDrive
           ? pick(G.LEIS)
           : pick(
               G.LEIS.slice()
@@ -36,7 +39,7 @@ function civWhere(a) {
                     Math.hypot(p.cx - a.home.cx, p.cy - a.home.cy) -
                     Math.hypot(q.cx - a.home.cx, q.cy - a.home.cy),
                 )
-                .slice(0, 3),
+                .slice(0, RULES.civilians.eveningNearby),
             );
   }
   return a.eve;
@@ -55,7 +58,7 @@ function civRoutine(a) {
     } else a.toCar = null;
   }
   if (a.path && a.path.length) {
-    follow(a, a.type === "i" ? 0.7 : a.sp);
+    follow(a, a.type === "i" ? RULES.infection.sickWalk : a.sp);
     return;
   }
   if (a.goL) {
@@ -63,13 +66,14 @@ function civRoutine(a) {
     if (inL(a, l)) {
       a.goL = null;
       a.path = spotIn(a, civSpot(a, l), l) || [];
-      a.wait = rnd(6, 16);
+      a.wait = rnd(...RULES.civilians.stayFor);
       return;
     }
-    if (flowStep(a, l, a.type === "i" ? 0.7 : a.sp)) return;
+    if (flowStep(a, l, a.type === "i" ? RULES.infection.sickWalk : a.sp))
+      return;
     a.goL = null;
     a.path = pathTo(a, l) || [];
-    a.wait = rnd(0.5, 2);
+    a.wait = rnd(...RULES.civilians.pauseFor);
     return;
   }
   if (a.wait > 0) {
@@ -83,8 +87,8 @@ function civRoutine(a) {
     carFree(a.car) &&
     l.park >= 0 &&
     !inL(a, l) &&
-    Math.hypot(l.cx - a.x, l.cy - a.y) > 16 &&
-    dist(a, a.car) < 14
+    Math.hypot(l.cx - a.x, l.cy - a.y) > RULES.civilians.driveOver &&
+    dist(a, a.car) < RULES.civilians.carWithin
   ) {
     const vt = ti(a.car),
       pp = bfs(a.x, a.y, (c) => c === vt);
@@ -97,7 +101,7 @@ function civRoutine(a) {
   }
   if (inL(a, l)) {
     a.path = spotIn(a, civSpot(a, l), l) || [];
-    a.wait = rnd(6, 16);
+    a.wait = rnd(...RULES.civilians.stayFor);
   } else {
     a.goL = l;
     a.path = [];

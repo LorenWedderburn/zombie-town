@@ -40,6 +40,9 @@ src/
   core.js               constants, tile types, the tile map, helpers
   rng.js                seeded randomness: the town seed and the run seed
   settings.js           tunable outbreak settings (P) and slider definitions
+  rules.js              the rules: every tunable number (needs, trust, awareness, radio,
+                        infection, combat, traits, routines, vehicles, starting stock),
+                        each with a plain-English note
   styles.css
   world/
     locations.js        location kinds, buildings, multi-room splitting, the mall
