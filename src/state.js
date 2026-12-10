@@ -28,10 +28,10 @@ export const G = {
   logDirty: true,
   grid: [],
   bcI: 0,
-  radio: '',
+  radio: "",
   radioT: 0,
   LEIS: [],
   JOBS: [],
   FC: null,
-  onReset: null
+  onReset: null,
 };

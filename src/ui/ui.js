@@ -1,112 +1,342 @@
 // Side panel, survivor file, households roster, event log and controls.
-import { G } from '../state.js';
-import { H, W, clamp, esc, ri, rnd } from '../core.js';
-import { cam, cv, view } from '../render/renderer.js';
-import { KNOW, KNOWL } from '../sim/awareness.js';
-import { mk, solid } from '../sim/movement.js';
-import { KL, SPEEDS, TRAITDESC, alive, rel } from '../sim/people.js';
-import { buildReport, reportText } from '../sim/report.js';
-import { reset } from '../sim/setup.js';
-import { darkness, dayNo, log, stamp } from '../sim/time.js';
+import { G } from "../state.js";
+import { H, W, clamp, esc, ri, rnd } from "../core.js";
+import { cam, cv, view } from "../render/renderer.js";
+import { KNOW, KNOWL } from "../sim/awareness.js";
+import { mk, solid } from "../sim/movement.js";
+import { KL, SPEEDS, TRAITDESC, alive, rel } from "../sim/people.js";
+import { buildReport, reportText } from "../sim/report.js";
+import { reset } from "../sim/setup.js";
+import { darkness, dayNo, log, stamp } from "../sim/time.js";
 
-const $=id=>document.getElementById(id);
-const status=s=>s.gone?'Put down':s.type==='z'?'Turned':s.status;
-const tcol=t=>t>=60?'#50dcc8':t>=35?'#e0a94a':'#e8584a';
-const barHTML=(l,v,c)=>`<div class="bar"><span>${l}</span><i><b style="width:${Math.round(v)}%;background:${c}"></b></i><em>${Math.round(v)}</em></div>`;
-function fileUI(){
-  if(!G.sel){$('file').innerHTML='<p class="empty">Tap a survivor on the map or in the list below.</p>';return}
-  const s=G.sel,inv=s.inv,others=G.S.filter(o=>o!==s).sort((a,b)=>rel(s,b).t-rel(s,a).t).slice(0,8);
-  $('file').innerHTML=`<h2><span class="dot" style="--k:${s.col}"></span>${esc(s.name)}</h2>
-  <div class="who">${s.age} · ${esc(s.jobTitle||'')}</div>
-  <p class="bio">${esc(s.bio||'')}</p>
+const $ = (id) => document.getElementById(id);
+const status = (s) =>
+  s.gone ? "Put down" : s.type === "z" ? "Turned" : s.status;
+const tcol = (t) => (t >= 60 ? "#50dcc8" : t >= 35 ? "#e0a94a" : "#e8584a");
+const barHTML = (l, v, c) =>
+  `<div class="bar"><span>${l}</span><i><b style="width:${Math.round(v)}%;background:${c}"></b></i><em>${Math.round(v)}</em></div>`;
+function fileUI() {
+  if (!G.sel) {
+    $("file").innerHTML =
+      '<p class="empty">Tap a survivor on the map or in the list below.</p>';
+    return;
+  }
+  const s = G.sel,
+    inv = s.inv,
+    others = G.S.filter((o) => o !== s)
+      .sort((a, b) => rel(s, b).t - rel(s, a).t)
+      .slice(0, 8);
+  $("file").innerHTML =
+    `<h2><span class="dot" style="--k:${s.col}"></span>${esc(s.name)}</h2>
+  <div class="who">${s.age} · ${esc(s.jobTitle || "")}</div>
+  <p class="bio">${esc(s.bio || "")}</p>
   <div class="fam">${esc(s.sur)} household · home: ${esc(s.home.name)} (barricade ${Math.round(s.home.bar)}%)</div>
-  <div class="traits">${s.traits.map(t=>`<span class="tag">${esc(t)}</span>`).join('')}${s.gun?'<span class="tag">Armed</span>':''}</div>
-  <div class="tdesc">${s.traits.map(t=>`<div><b>${esc(t)}:</b> ${esc(TRAITDESC[t]||'')}</div>`).join('')}</div>
-  <div class="goal">${esc(status(s))}</div><div class="fam">Understanding: ${KNOWL[KNOW(s)]}${s.type==='i'?' · bitten':''}</div>
-  ${s.th&&s.type==='s'?`<div class="thought">“${esc(s.th)}”</div>`:'<div style="height:10px"></div>'}
-  <div class="bars">${barHTML('Knows',s.aw,'#ffd34d').replace(`<em>${Math.round(s.aw)}</em>`,`<em></em>`)}${barHTML('Health',Math.max(0,s.hp),'#e8584a')}${barHTML('Hunger',s.hunger,'#e0a94a')}${barHTML('Thirst',s.thirst,'#5aa9e6')}${barHTML('Tiredness',s.fatigue,'#9b8be0')}${barHTML('Fear',s.fear,'#d46fb0')}</div>
+  <div class="traits">${s.traits.map((t) => `<span class="tag">${esc(t)}</span>`).join("")}${s.gun ? '<span class="tag">Armed</span>' : ""}</div>
+  <div class="tdesc">${s.traits.map((t) => `<div><b>${esc(t)}:</b> ${esc(TRAITDESC[t] || "")}</div>`).join("")}</div>
+  <div class="goal">${esc(status(s))}</div><div class="fam">Understanding: ${KNOWL[KNOW(s)]}${s.type === "i" ? " · bitten" : ""}</div>
+  ${s.th && s.type === "s" ? `<div class="thought">“${esc(s.th)}”</div>` : '<div style="height:10px"></div>'}
+  <div class="bars">${barHTML("Knows", s.aw, "#ffd34d").replace(`<em>${Math.round(s.aw)}</em>`, `<em></em>`)}${barHTML("Health", Math.max(0, s.hp), "#e8584a")}${barHTML("Hunger", s.hunger, "#e0a94a")}${barHTML("Thirst", s.thirst, "#5aa9e6")}${barHTML("Tiredness", s.fatigue, "#9b8be0")}${barHTML("Fear", s.fear, "#d46fb0")}</div>
   <div class="inv"><span class="tag">Food ${inv.food}</span><span class="tag">Water ${inv.water}</span><span class="tag">Bandages ${inv.meds}</span><span class="tag">Ammo ${inv.ammo}</span><span class="tag">Planks ${inv.planks}</span><span class="tag">Kills ${s.kills}</span></div>
-  <h3>Relationships</h3><div class="rels">${others.map(o=>{const r=rel(s,o);return `<div class="rel${alive(o)?'':' dead'}"><span>${esc(o.name)}</span><em>${KL[r.k]}</em><i><b style="width:${Math.round(r.t)}%;background:${tcol(r.t)}"></b></i></div>`}).join('')}</div>
+  <h3>Relationships</h3><div class="rels">${others
+    .map((o) => {
+      const r = rel(s, o);
+      return `<div class="rel${alive(o) ? "" : " dead"}"><span>${esc(o.name)}</span><em>${KL[r.k]}</em><i><b style="width:${Math.round(r.t)}%;background:${tcol(r.t)}"></b></i></div>`;
+    })
+    .join("")}</div>
   <p class="note">Bars show how much ${esc(s.first)} trusts each person.</p>`;
 }
-function rosterUI(){
-  const groups={};for(const s of G.S)(groups[s.hh]=groups[s.hh]||[]).push(s);
-  $('roster').innerHTML=Object.values(groups).map(g=>`<div class="hh"><h3>${esc(g[0].sur)} household</h3><div class="roster">${g.map(s=>`<button class="card${s===G.sel?' sel':''}${s.type!=='s'?' gone':''}" data-id="${s.id}"><h4><span class="dot" style="--k:${s.col}"></span>${esc(s.first)}, ${s.age}</h4><p>${esc(status(s))}</p>
-  <div class="mini"><i><b style="width:${Math.max(0,s.hp)}%;background:#e8584a"></b></i><i><b style="width:${100-s.hunger}%;background:#e0a94a"></b></i><i><b style="width:${100-s.thirst}%;background:#5aa9e6"></b></i></div></button>`).join('')}</div></div>`).join('');
+function rosterUI() {
+  const groups = {};
+  for (const s of G.S) (groups[s.hh] = groups[s.hh] || []).push(s);
+  $("roster").innerHTML = Object.values(groups)
+    .map(
+      (g) =>
+        `<div class="hh"><h3>${esc(g[0].sur)} household</h3><div class="roster">${g
+          .map(
+            (
+              s,
+            ) => `<button class="card${s === G.sel ? " sel" : ""}${s.type !== "s" ? " gone" : ""}" data-id="${s.id}"><h4><span class="dot" style="--k:${s.col}"></span>${esc(s.first)}, ${s.age}</h4><p>${esc(status(s))}</p>
+  <div class="mini"><i><b style="width:${Math.max(0, s.hp)}%;background:#e8584a"></b></i><i><b style="width:${100 - s.hunger}%;background:#e0a94a"></b></i><i><b style="width:${100 - s.thirst}%;background:#5aa9e6"></b></i></div></button>`,
+          )
+          .join("")}</div></div>`,
+    )
+    .join("");
 }
-function ui(){
-  let c=0,i=0,z=0;for(const a of G.ag){if(a.type==='c'||a.type==='p')c++;else if(a.type==='i')i++;else if(a.type==='z')z++}
-  const al=G.S.filter(alive).length;
-  $('sS').textContent=al;$('sC').textContent=c;$('sI').textContent=i;$('sZ').textContent=z;
-  $('hudDay').textContent=stamp().replace(/^D(\d+) /,'Day $1 · ');
-  const d=darkness();$('hudN').textContent=d>.5?'Night: zombies faster':d>0?'Dusk':'Daytime';
-  const hr=$('hudR');if(G.radioT>0){hr.hidden=false;hr.innerHTML='<b>Radio:</b> '+esc(G.radio)}else hr.hidden=true;
-  fileUI();rosterUI();
-  if(G.logDirty){$('log').innerHTML=G.logs.map(l=>`<li><time>${esc(l.t)}</time><span class="${l.soc==='radio'?'radio-l':l.soc?'soc':''}" style="color:${l.c}">${esc(l.txt)}</span></li>`).join('');G.logDirty=false}
-  if(!G.ended&&(al===0||z+i===0)){
-    G.ended=true;G.running=false;play.textContent='Play';
-    $('endT').textContent=al?'The town is clear':'Every survivor is gone';
-    $('endP').textContent=al?`${al} survivors made it to day ${dayNo()}. ${G.kills} zombies were put down.`:`The last of them fell on day ${dayNo()}.`;
-    $('end').classList.add('on');
+function ui() {
+  let c = 0,
+    i = 0,
+    z = 0;
+  for (const a of G.ag) {
+    if (a.type === "c" || a.type === "p") c++;
+    else if (a.type === "i") i++;
+    else if (a.type === "z") z++;
+  }
+  const al = G.S.filter(alive).length;
+  $("sS").textContent = al;
+  $("sC").textContent = c;
+  $("sI").textContent = i;
+  $("sZ").textContent = z;
+  $("hudDay").textContent = stamp().replace(/^D(\d+) /, "Day $1 · ");
+  const d = darkness();
+  $("hudN").textContent =
+    d > 0.5 ? "Night: zombies faster" : d > 0 ? "Dusk" : "Daytime";
+  const hr = $("hudR");
+  if (G.radioT > 0) {
+    hr.hidden = false;
+    hr.innerHTML = "<b>Radio:</b> " + esc(G.radio);
+  } else hr.hidden = true;
+  fileUI();
+  rosterUI();
+  if (G.logDirty) {
+    $("log").innerHTML = G.logs
+      .map(
+        (l) =>
+          `<li><time>${esc(l.t)}</time><span class="${l.soc === "radio" ? "radio-l" : l.soc ? "soc" : ""}" style="color:${l.c}">${esc(l.txt)}</span></li>`,
+      )
+      .join("");
+    G.logDirty = false;
+  }
+  if (!G.ended && (al === 0 || z + i === 0)) {
+    G.ended = true;
+    G.running = false;
+    play.textContent = "Play";
+    $("endT").textContent = al ? "The town is clear" : "Every survivor is gone";
+    $("endP").textContent = al
+      ? `${al} survivors made it to day ${dayNo()}. ${G.kills} zombies were put down.`
+      : `The last of them fell on day ${dayNo()}.`;
+    $("end").classList.add("on");
   }
 }
-const play=$('play');
-G.onReset=()=>{$('end').classList.remove('on');$('report').hidden=true;play.textContent='Pause'};
-play.addEventListener('click',()=>{if(G.ended)return;G.running=!G.running;play.textContent=G.running?'Pause':'Play'});
+const play = $("play");
+G.onReset = () => {
+  $("end").classList.remove("on");
+  $("report").hidden = true;
+  play.textContent = "Pause";
+};
+play.addEventListener("click", () => {
+  if (G.ended) return;
+  G.running = !G.running;
+  play.textContent = G.running ? "Pause" : "Play";
+});
 // speed: one place to change it, so director mode can drive it later
-function setSpeed(i){G.spIdx=clamp(i,0,SPEEDS.length-1);for(const b of document.querySelectorAll('#speeds .sp'))b.classList.toggle('on',+b.dataset.i===G.spIdx)}
-$('speeds').addEventListener('click',e=>{const b=e.target.closest('.sp');if(b)setSpeed(+b.dataset.i)});
-$('restart').addEventListener('click',()=>{reset(false);ui()});
-function homeCam(){if(!G.MR)return;cam.z=2.2;cam.cx=G.MR.cx;cam.cy=G.MR.cy;cam.follow=false;cv.style.touchAction='none'}
-$('newtown').addEventListener('click',()=>{reset(true);homeCam();ui()});
-$('again').addEventListener('click',()=>{reset(true);homeCam();ui()});
-$('drop').addEventListener('click',()=>{G.dropMode=!G.dropMode;$('drop').textContent='Tap drops zombie: '+(G.dropMode?'on':'off');$('drop').classList.toggle('on',G.dropMode)});
-$('horde').addEventListener('click',()=>{const side=ri(0,3);let n=0;for(let i=0;i<60&&n<15;i++){const x=side===0?.5:side===1?W-.5:rnd(1,W-1),y=side===2?.5:side===3?H-.5:rnd(1,H-1);if(!solid(x,y)){G.ag.push(mk('z',x,y));n++}}log(null,`A horde of ${n} shambles in from the ${['west','east','north','south'][side]}.`,0,'horde')});
-function spark(pts,series,max,days){
-  const n=pts.length;if(n<2)return '<p class="empty">Not enough time has passed yet.</p>';
-  const lines=series.map(([k,col])=>`<polyline fill="none" stroke="${col}" stroke-width="2.5" vector-effect="non-scaling-stroke" points="${pts.map((p,i)=>`${(i/(n-1)*1000).toFixed(1)},${(195-p[k]/max*185).toFixed(1)}`).join(' ')}"/>`).join('');
-  const ax=Array.from({length:Math.min(days,8)},(_,i)=>`<span>Day ${Math.round(1+i*(days-1)/Math.max(1,Math.min(days,8)-1))}</span>`).join('');
+function setSpeed(i) {
+  G.spIdx = clamp(i, 0, SPEEDS.length - 1);
+  for (const b of document.querySelectorAll("#speeds .sp"))
+    b.classList.toggle("on", +b.dataset.i === G.spIdx);
+}
+$("speeds").addEventListener("click", (e) => {
+  const b = e.target.closest(".sp");
+  if (b) setSpeed(+b.dataset.i);
+});
+$("restart").addEventListener("click", () => {
+  reset(false);
+  ui();
+});
+function homeCam() {
+  if (!G.MR) return;
+  cam.z = 2.2;
+  cam.cx = G.MR.cx;
+  cam.cy = G.MR.cy;
+  cam.follow = false;
+  cv.style.touchAction = "none";
+}
+$("newtown").addEventListener("click", () => {
+  reset(true);
+  homeCam();
+  ui();
+});
+$("again").addEventListener("click", () => {
+  reset(true);
+  homeCam();
+  ui();
+});
+$("drop").addEventListener("click", () => {
+  G.dropMode = !G.dropMode;
+  $("drop").textContent = "Tap drops zombie: " + (G.dropMode ? "on" : "off");
+  $("drop").classList.toggle("on", G.dropMode);
+});
+$("horde").addEventListener("click", () => {
+  const side = ri(0, 3);
+  let n = 0;
+  for (let i = 0; i < 60 && n < 15; i++) {
+    const x = side === 0 ? 0.5 : side === 1 ? W - 0.5 : rnd(1, W - 1),
+      y = side === 2 ? 0.5 : side === 3 ? H - 0.5 : rnd(1, H - 1);
+    if (!solid(x, y)) {
+      G.ag.push(mk("z", x, y));
+      n++;
+    }
+  }
+  log(
+    null,
+    `A horde of ${n} shambles in from the ${["west", "east", "north", "south"][side]}.`,
+    0,
+    "horde",
+  );
+});
+function spark(pts, series, max, days) {
+  const n = pts.length;
+  if (n < 2) return '<p class="empty">Not enough time has passed yet.</p>';
+  const lines = series
+    .map(
+      ([k, col]) =>
+        `<polyline fill="none" stroke="${col}" stroke-width="2.5" vector-effect="non-scaling-stroke" points="${pts.map((p, i) => `${((i / (n - 1)) * 1000).toFixed(1)},${(195 - (p[k] / max) * 185).toFixed(1)}`).join(" ")}"/>`,
+    )
+    .join("");
+  const ax = Array.from(
+    { length: Math.min(days, 8) },
+    (_, i) =>
+      `<span>Day ${Math.round(1 + (i * (days - 1)) / Math.max(1, Math.min(days, 8) - 1))}</span>`,
+  ).join("");
   return `<svg viewBox="0 0 1000 200" preserveAspectRatio="none" role="img">${lines}</svg><div class="ax">${ax}</div>`;
 }
-function showReport(){
-  const r=buildReport(),el=$('report'),days=Math.max(1,dayNo());
-  const maxPop=Math.max(1,...r.hist.map(h=>Math.max(h.civ,h.z)));
-  el.innerHTML=`<div class="rhead"><div><h2>Run report</h2><p class="outcome">${esc(r.outcome)}</p></div><div class="row" style="margin:0"><button class="btn" id="repCopy">Copy as text</button><button class="btn" id="repClose">Hide</button></div></div>
-  <div class="rstats">${r.stats.map(([k,v])=>`<div><b>${esc(v)}</b><span>${esc(k)}</span></div>`).join('')}</div>
-  <div class="chart2"><div><h3>Town population</h3><div class="leg"><span style="--k:#8fb3d9"><i></i>Townsfolk and police</span><span style="--k:var(--z)"><i></i>Zombies</span></div>${spark(r.hist,[['civ','#8fb3d9'],['z','#9be04a']],maxPop,days)}</div>
-    <div><h3>Named survivors alive</h3><div class="leg"><span style="--k:var(--s)"><i></i>Survivors (out of ${G.S.length})</span></div>${spark(r.hist,[['s','#ffd34d']],Math.max(1,G.S.length),days)}</div></div>
-  <div class="cols"><div><h3>Timeline</h3><ul class="tl">${r.timeline.map(e=>`<li><time>${esc(e.t)}</time><span>${esc(e.txt)}</span></li>`).join('')||'<li class="empty">Nothing yet.</li>'}</ul></div>
-    <div><h3>Awards</h3><div class="awards">${r.awards.map(a=>`<div><b>${esc(a.title)}</b>: ${esc(a.name)}<p>${esc(a.why)}</p></div>`).join('')||'<p class="empty">No standouts yet.</p>'}</div></div></div>
-  <div class="cols"><div><h3>Strongest bonds</h3><ul class="pairs">${r.bonds.map(b=>`<li><span>${esc(b.txt)} <em>${esc(b.k)}</em></span><b class="up">+${b.d}</b></li>`).join('')||'<li class="empty">None yet.</li>'}</ul></div>
-    <div><h3>Worst fallings-out</h3><ul class="pairs">${r.rifts.map(b=>`<li><span>${esc(b.txt)} <em>${esc(b.k)}</em></span><b class="down">${b.d}</b></li>`).join('')||'<li class="empty">None yet.</li>'}</ul></div></div>
-  <div><h3>Notable moments</h3><ul class="tl">${r.stories.map(e=>`<li><time>${esc(e.t)}</time><span>${esc(e.txt)}</span></li>`).join('')||'<li class="empty">Nothing yet.</li>'}</ul></div>
+function showReport() {
+  const r = buildReport(),
+    el = $("report"),
+    days = Math.max(1, dayNo());
+  const maxPop = Math.max(1, ...r.hist.map((h) => Math.max(h.civ, h.z)));
+  el.innerHTML = `<div class="rhead"><div><h2>Run report</h2><p class="outcome">${esc(r.outcome)}</p></div><div class="row" style="margin:0"><button class="btn" id="repCopy">Copy as text</button><button class="btn" id="repClose">Hide</button></div></div>
+  <div class="rstats">${r.stats.map(([k, v]) => `<div><b>${esc(v)}</b><span>${esc(k)}</span></div>`).join("")}</div>
+  <div class="chart2"><div><h3>Town population</h3><div class="leg"><span style="--k:#8fb3d9"><i></i>Townsfolk and police</span><span style="--k:var(--z)"><i></i>Zombies</span></div>${spark(
+    r.hist,
+    [
+      ["civ", "#8fb3d9"],
+      ["z", "#9be04a"],
+    ],
+    maxPop,
+    days,
+  )}</div>
+    <div><h3>Named survivors alive</h3><div class="leg"><span style="--k:var(--s)"><i></i>Survivors (out of ${G.S.length})</span></div>${spark(r.hist, [["s", "#ffd34d"]], Math.max(1, G.S.length), days)}</div></div>
+  <div class="cols"><div><h3>Timeline</h3><ul class="tl">${r.timeline.map((e) => `<li><time>${esc(e.t)}</time><span>${esc(e.txt)}</span></li>`).join("") || '<li class="empty">Nothing yet.</li>'}</ul></div>
+    <div><h3>Awards</h3><div class="awards">${r.awards.map((a) => `<div><b>${esc(a.title)}</b>: ${esc(a.name)}<p>${esc(a.why)}</p></div>`).join("") || '<p class="empty">No standouts yet.</p>'}</div></div></div>
+  <div class="cols"><div><h3>Strongest bonds</h3><ul class="pairs">${r.bonds.map((b) => `<li><span>${esc(b.txt)} <em>${esc(b.k)}</em></span><b class="up">+${b.d}</b></li>`).join("") || '<li class="empty">None yet.</li>'}</ul></div>
+    <div><h3>Worst fallings-out</h3><ul class="pairs">${r.rifts.map((b) => `<li><span>${esc(b.txt)} <em>${esc(b.k)}</em></span><b class="down">${b.d}</b></li>`).join("") || '<li class="empty">None yet.</li>'}</ul></div></div>
+  <div><h3>Notable moments</h3><ul class="tl">${r.stories.map((e) => `<li><time>${esc(e.t)}</time><span>${esc(e.txt)}</span></li>`).join("") || '<li class="empty">Nothing yet.</li>'}</ul></div>
   <div><h3>What happened to everyone</h3><div class="scroll"><table class="fates stack"><thead><tr><th>Survivor</th><th>Fate</th><th>Understood</th><th>Kills</th><th>Helped</th><th>Saved</th></tr></thead><tbody>
-    ${r.fates.map(f=>`<tr class="${f.alive?'':'lost'}"><td><span class="dot" style="--k:${f.col};display:inline-block;width:10px;height:10px;margin-right:6px"></span>${esc(f.name)}</td><td>${esc(f.fate)}</td><td>${esc(f.knew)}</td><td class="n" data-l="Kills">${f.kills}</td><td class="n" data-l="Helped">${f.helped}</td><td class="n" data-l="Saved">${f.saved}</td></tr>`).join('')}</tbody></table></div></div>`;
-  el.hidden=false;
-  $('repClose').addEventListener('click',()=>{el.hidden=true});
-  $('repCopy').addEventListener('click',async e=>{try{await navigator.clipboard.writeText(reportText(r));e.target.textContent='Copied'}catch{e.target.textContent='Copy blocked'}});
-  el.scrollIntoView({behavior:'smooth',block:'start'});
+    ${r.fates.map((f) => `<tr class="${f.alive ? "" : "lost"}"><td><span class="dot" style="--k:${f.col};display:inline-block;width:10px;height:10px;margin-right:6px"></span>${esc(f.name)}</td><td>${esc(f.fate)}</td><td>${esc(f.knew)}</td><td class="n" data-l="Kills">${f.kills}</td><td class="n" data-l="Helped">${f.helped}</td><td class="n" data-l="Saved">${f.saved}</td></tr>`).join("")}</tbody></table></div></div>`;
+  el.hidden = false;
+  $("repClose").addEventListener("click", () => {
+    el.hidden = true;
+  });
+  $("repCopy").addEventListener("click", async (e) => {
+    try {
+      await navigator.clipboard.writeText(reportText(r));
+      e.target.textContent = "Copied";
+    } catch {
+      e.target.textContent = "Copy blocked";
+    }
+  });
+  el.scrollIntoView({ behavior: "smooth", block: "start" });
 }
-$('repBtn').addEventListener('click',showReport);
-$('endRep').addEventListener('click',()=>{$('end').classList.remove('on');showReport()});
-$('roster').addEventListener('click',e=>{const c=e.target.closest('.card');if(c){G.sel=G.S[+c.dataset.id];if(cam.z>1)cam.follow=true;ui()}});
+$("repBtn").addEventListener("click", showReport);
+$("endRep").addEventListener("click", () => {
+  $("end").classList.remove("on");
+  showReport();
+});
+$("roster").addEventListener("click", (e) => {
+  const c = e.target.closest(".card");
+  if (c) {
+    G.sel = G.S[+c.dataset.id];
+    if (cam.z > 1) cam.follow = true;
+    ui();
+  }
+});
 // map: tap to select, drag to pan when zoomed, wheel or +/- to zoom
-let drag=null;
-const toWorld=e=>{const b=cv.getBoundingClientRect(),{ox,oy,vw,vh}=view();return[ox+(e.clientX-b.left)/b.width*vw,oy+(e.clientY-b.top)/b.height*vh]};
-function setZoom(z,fx,fy){const [ax,ay]=[fx??cam.cx,fy??cam.cy],old=cam.z;cam.z=clamp(z,1,6);cam.cx=ax+(cam.cx-ax)*old/cam.z;cam.cy=ay+(cam.cy-ay)*old/cam.z;cv.style.touchAction=cam.z>1?'none':'pan-y';if(G.sel&&!G.sel.gone&&cam.z>1&&fx==null){cam.follow=true}}
-function tap(e){
-  const [x,y]=toWorld(e);
-  if(G.dropMode){if(!solid(x,y))G.ag.push(mk('z',x,y));return}
-  let best=null,bd=Math.max(1.5,4/cam.z);for(const s of G.S){if(s.gone)continue;const d=Math.hypot(s.x-x,s.y-y);if(d<bd){bd=d;best=s}}
-  G.sel=best;cam.follow=!!best&&cam.z>1;ui();
+let drag = null;
+const toWorld = (e) => {
+  const b = cv.getBoundingClientRect(),
+    { ox, oy, vw, vh } = view();
+  return [
+    ox + ((e.clientX - b.left) / b.width) * vw,
+    oy + ((e.clientY - b.top) / b.height) * vh,
+  ];
+};
+function setZoom(z, fx, fy) {
+  const [ax, ay] = [fx ?? cam.cx, fy ?? cam.cy],
+    old = cam.z;
+  cam.z = clamp(z, 1, 6);
+  cam.cx = ax + ((cam.cx - ax) * old) / cam.z;
+  cam.cy = ay + ((cam.cy - ay) * old) / cam.z;
+  cv.style.touchAction = cam.z > 1 ? "none" : "pan-y";
+  if (G.sel && !G.sel.gone && cam.z > 1 && fx == null) {
+    cam.follow = true;
+  }
 }
-cv.addEventListener('pointerdown',e=>{drag={x:e.clientX,y:e.clientY,moved:false};try{cv.setPointerCapture(e.pointerId)}catch{}});
-cv.addEventListener('pointermove',e=>{if(!drag||cam.z<=1)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(!drag.moved&&Math.hypot(dx,dy)<6)return;
-  drag.moved=true;cam.follow=false;const b=cv.getBoundingClientRect(),sc=(W/cam.z)/b.width;cam.cx-=dx*sc;cam.cy-=dy*sc;drag.x=e.clientX;drag.y=e.clientY;view()});
-cv.addEventListener('pointerup',e=>{if(drag&&!drag.moved)tap(e);drag=null});
-cv.addEventListener('pointercancel',()=>{drag=null});
-cv.addEventListener('wheel',e=>{e.preventDefault();const [x,y]=toWorld(e);cam.follow=false;setZoom(cam.z*(e.deltaY<0?1.25:.8),x,y)},{passive:false});
-$('zin').addEventListener('click',()=>setZoom(cam.z*1.5));
-$('zout').addEventListener('click',()=>setZoom(cam.z/1.5));
+function tap(e) {
+  const [x, y] = toWorld(e);
+  if (G.dropMode) {
+    if (!solid(x, y)) G.ag.push(mk("z", x, y));
+    return;
+  }
+  let best = null,
+    bd = Math.max(1.5, 4 / cam.z);
+  for (const s of G.S) {
+    if (s.gone) continue;
+    const d = Math.hypot(s.x - x, s.y - y);
+    if (d < bd) {
+      bd = d;
+      best = s;
+    }
+  }
+  G.sel = best;
+  cam.follow = !!best && cam.z > 1;
+  ui();
+}
+cv.addEventListener("pointerdown", (e) => {
+  drag = { x: e.clientX, y: e.clientY, moved: false };
+  try {
+    cv.setPointerCapture(e.pointerId);
+  } catch {}
+});
+cv.addEventListener("pointermove", (e) => {
+  if (!drag || cam.z <= 1) return;
+  const dx = e.clientX - drag.x,
+    dy = e.clientY - drag.y;
+  if (!drag.moved && Math.hypot(dx, dy) < 6) return;
+  drag.moved = true;
+  cam.follow = false;
+  const b = cv.getBoundingClientRect(),
+    sc = W / cam.z / b.width;
+  cam.cx -= dx * sc;
+  cam.cy -= dy * sc;
+  drag.x = e.clientX;
+  drag.y = e.clientY;
+  view();
+});
+cv.addEventListener("pointerup", (e) => {
+  if (drag && !drag.moved) tap(e);
+  drag = null;
+});
+cv.addEventListener("pointercancel", () => {
+  drag = null;
+});
+cv.addEventListener(
+  "wheel",
+  (e) => {
+    e.preventDefault();
+    const [x, y] = toWorld(e);
+    cam.follow = false;
+    setZoom(cam.z * (e.deltaY < 0 ? 1.25 : 0.8), x, y);
+  },
+  { passive: false },
+);
+$("zin").addEventListener("click", () => setZoom(cam.z * 1.5));
+$("zout").addEventListener("click", () => setZoom(cam.z / 1.5));
 
-export { $, status, tcol, barHTML, fileUI, rosterUI, ui, play, setSpeed, homeCam, spark, showReport, drag, toWorld, setZoom, tap };
+export {
+  $,
+  status,
+  tcol,
+  barHTML,
+  fileUI,
+  rosterUI,
+  ui,
+  play,
+  setSpeed,
+  homeCam,
+  spark,
+  showReport,
+  drag,
+  toWorld,
+  setZoom,
+  tap,
+};

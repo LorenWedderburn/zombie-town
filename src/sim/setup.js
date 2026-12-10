@@ -1,73 +1,346 @@
 // Creates households, relationships, civilians, police and zombies for a run.
-import { G } from '../state.js';
-import { DAY, pick, ri, rnd, shuffle } from '../core.js';
-import { drawTown } from '../render/town.js';
-import { P } from '../settings.js';
-import { countHomes, inside, mk, quietSpot } from './movement.js';
-import { COPS, FAMILY, FIRST, HUES, SUR, has, link, profiles, rel, traits } from './people.js';
-import { log, say } from './time.js';
-import { spawnVehicles } from './vehicles.js';
-import { genTown } from '../world/generate.js';
-import { KIND } from '../world/locations.js';
+import { G } from "../state.js";
+import { DAY, pick, ri, rnd, shuffle } from "../core.js";
+import { drawTown } from "../render/town.js";
+import { P } from "../settings.js";
+import { countHomes, inside, mk, quietSpot } from "./movement.js";
+import {
+  COPS,
+  FAMILY,
+  FIRST,
+  HUES,
+  SUR,
+  has,
+  link,
+  profiles,
+  rel,
+  traits,
+} from "./people.js";
+import { log, say } from "./time.js";
+import { spawnVehicles } from "./vehicles.js";
+import { genTown } from "../world/generate.js";
+import { KIND } from "../world/locations.js";
 
-function reset(nt){
-  if(nt){genTown();drawTown()}
-  for(const l of G.L){l.bar=0;l.owner=null;l.broken=false;l.occ=0;l.stock=KIND[l.kind].st();l.name=l.base}
-  G.ag=[];G.S=[];G.logs=[];G.events=[];G.hist=[];G.peakZ=0;G.shots=[];G.clock=0;G.kills=0;G.ended=false;G.running=true;G.sel=null;
-  const homes=shuffle(G.L.filter(l=>l.kind==='house')),farms=G.L.filter(l=>l.kind==='farmhouse'),firsts=shuffle([...FIRST]),surs=shuffle([...SUR]),house=[];
-  let h=0;
-  while(G.S.length<P.surv){
-    const size=Math.min(pick([1,2,2,3,3,4]),P.surv-G.S.length),home=(h===1||h===4)&&farms.length?farms.shift():homes.pop();if(!home)break;
-    const sur=surs[h%surs.length],mem=[];
-    for(let k=0;k<size;k++){
-      const [x,y]=inside(home),s=mk('s',x,y),id=G.S.length;
-      Object.assign(s,{id,first:firsts[id%firsts.length],sur,col:HUES[id%HUES.length],traits:traits(),home,hh:h,hunger:rnd(10,40),thirst:rnd(10,40),fatigue:rnd(0,30),fear:0,hp:100,
-        inv:{food:ri(0,2),water:ri(0,2),meds:0,ammo:0,planks:0},gun:false,goal:null,path:null,thinkT:rnd(0,2),busy:0,sleeping:false,guarding:false,th:'',thT:0,lx:x,ly:y,stuckT:0,
-        status:'Waking up',kills:0,st:{shared:0,refused:0,healed:0,saved:0,stole:0,watch:0,warned:0},uneasyAt:null,learnedAt:null,fate:null,fateAt:null,fateDay:null,aw:rnd(0,8),carer:null,bedL:null,tell:{},socT:rnd(0,1),shareCD:0,askCD:0,lead:null,esc:null,repT:0});
-      s.name=s.first+' '+sur;
-      if(home.kind==='farmhouse'&&!has(s,'Farmer'))s.traits.push('Farmer');
-      if(has(s,'Ex-cop')){s.gun=true;s.inv.ammo=12;s.aw+=5}
-      if(has(s,'Medic'))s.inv.meds=2;
-      G.S.push(s);G.ag.push(s);mem.push(s);
+function reset(nt) {
+  if (nt) {
+    genTown();
+    drawTown();
+  }
+  for (const l of G.L) {
+    l.bar = 0;
+    l.owner = null;
+    l.broken = false;
+    l.occ = 0;
+    l.stock = KIND[l.kind].st();
+    l.name = l.base;
+  }
+  G.ag = [];
+  G.S = [];
+  G.logs = [];
+  G.events = [];
+  G.hist = [];
+  G.peakZ = 0;
+  G.shots = [];
+  G.clock = 0;
+  G.kills = 0;
+  G.ended = false;
+  G.running = true;
+  G.sel = null;
+  const homes = shuffle(G.L.filter((l) => l.kind === "house")),
+    farms = G.L.filter((l) => l.kind === "farmhouse"),
+    firsts = shuffle([...FIRST]),
+    surs = shuffle([...SUR]),
+    house = [];
+  let h = 0;
+  while (G.S.length < P.surv) {
+    const size = Math.min(pick([1, 2, 2, 3, 3, 4]), P.surv - G.S.length),
+      home = (h === 1 || h === 4) && farms.length ? farms.shift() : homes.pop();
+    if (!home) break;
+    const sur = surs[h % surs.length],
+      mem = [];
+    for (let k = 0; k < size; k++) {
+      const [x, y] = inside(home),
+        s = mk("s", x, y),
+        id = G.S.length;
+      Object.assign(s, {
+        id,
+        first: firsts[id % firsts.length],
+        sur,
+        col: HUES[id % HUES.length],
+        traits: traits(),
+        home,
+        hh: h,
+        hunger: rnd(10, 40),
+        thirst: rnd(10, 40),
+        fatigue: rnd(0, 30),
+        fear: 0,
+        hp: 100,
+        inv: { food: ri(0, 2), water: ri(0, 2), meds: 0, ammo: 0, planks: 0 },
+        gun: false,
+        goal: null,
+        path: null,
+        thinkT: rnd(0, 2),
+        busy: 0,
+        sleeping: false,
+        guarding: false,
+        th: "",
+        thT: 0,
+        lx: x,
+        ly: y,
+        stuckT: 0,
+        status: "Waking up",
+        kills: 0,
+        st: {
+          shared: 0,
+          refused: 0,
+          healed: 0,
+          saved: 0,
+          stole: 0,
+          watch: 0,
+          warned: 0,
+        },
+        uneasyAt: null,
+        learnedAt: null,
+        fate: null,
+        fateAt: null,
+        fateDay: null,
+        aw: rnd(0, 8),
+        carer: null,
+        bedL: null,
+        tell: {},
+        socT: rnd(0, 1),
+        shareCD: 0,
+        askCD: 0,
+        lead: null,
+        esc: null,
+        repT: 0,
+      });
+      s.name = s.first + " " + sur;
+      if (home.kind === "farmhouse" && !has(s, "Farmer"))
+        s.traits.push("Farmer");
+      if (has(s, "Ex-cop")) {
+        s.gun = true;
+        s.inv.ammo = 12;
+        s.aw += 5;
+      }
+      if (has(s, "Medic")) s.inv.meds = 2;
+      G.S.push(s);
+      G.ag.push(s);
+      mem.push(s);
     }
-    home.owner=mem[0];if(home.kind!=='farmhouse')home.name=sur+' house';
-    house.push(mem);h++;
+    home.owner = mem[0];
+    if (home.kind !== "farmhouse") home.name = sur + " house";
+    house.push(mem);
+    h++;
   }
-  const N=G.S.length;G.R=Array.from({length:N},()=>Array.from({length:N},()=>({k:'stranger',t:rnd(15,30)})));
-  for(const m of house){
-    if(m.length===2)Math.random()<.6?link(m[0],m[1],'partner','partner',90):link(m[0],m[1],'sibling','sibling',82);
-    if(m.length>=3){link(m[0],m[1],'partner','partner',90);
-      for(const c of m.slice(2)){link(c,m[0],'parent','child',85);link(c,m[1],'parent','child',85)}
-      for(let i=2;i<m.length;i++)for(let j=i+1;j<m.length;j++)link(m[i],m[j],'sibling','sibling',80)}
+  const N = G.S.length;
+  G.R = Array.from({ length: N }, () =>
+    Array.from({ length: N }, () => ({ k: "stranger", t: rnd(15, 30) })),
+  );
+  for (const m of house) {
+    if (m.length === 2)
+      Math.random() < 0.6
+        ? link(m[0], m[1], "partner", "partner", 90)
+        : link(m[0], m[1], "sibling", "sibling", 82);
+    if (m.length >= 3) {
+      link(m[0], m[1], "partner", "partner", 90);
+      for (const c of m.slice(2)) {
+        link(c, m[0], "parent", "child", 85);
+        link(c, m[1], "parent", "child", 85);
+      }
+      for (let i = 2; i < m.length; i++)
+        for (let j = i + 1; j < m.length; j++)
+          link(m[i], m[j], "sibling", "sibling", 80);
+    }
   }
-  for(const a of G.S)for(const b of G.S)if(a.id<b.id&&a.hh!==b.hh&&Math.hypot(a.home.cx-b.home.cx,a.home.cy-b.home.cy)<16)link(a,b,'neighbour','neighbour',40);
-  for(const a of G.S){const n=ri(1,2);for(let k=0;k<n;k++){const b=pick(G.S);if(b!==a&&b.hh!==a.hh&&!FAMILY.includes(rel(a,b).k))link(a,b,'friend','friend',65)}}
-  for(let k=0;k<Math.max(1,Math.floor(N/7));k++){const a=pick(G.S),b=pick(G.S);if(a!==b&&a.hh!==b.hh&&!FAMILY.includes(rel(a,b).k)&&rel(a,b).k!=='friend')link(a,b,'rival','rival',10)}
+  for (const a of G.S)
+    for (const b of G.S)
+      if (
+        a.id < b.id &&
+        a.hh !== b.hh &&
+        Math.hypot(a.home.cx - b.home.cx, a.home.cy - b.home.cy) < 16
+      )
+        link(a, b, "neighbour", "neighbour", 40);
+  for (const a of G.S) {
+    const n = ri(1, 2);
+    for (let k = 0; k < n; k++) {
+      const b = pick(G.S);
+      if (b !== a && b.hh !== a.hh && !FAMILY.includes(rel(a, b).k))
+        link(a, b, "friend", "friend", 65);
+    }
+  }
+  for (let k = 0; k < Math.max(1, Math.floor(N / 7)); k++) {
+    const a = pick(G.S),
+      b = pick(G.S);
+    if (
+      a !== b &&
+      a.hh !== b.hh &&
+      !FAMILY.includes(rel(a, b).k) &&
+      rel(a, b).k !== "friend"
+    )
+      link(a, b, "rival", "rival", 10);
+  }
   profiles(house);
-  G.FC=G.L.find(l=>l.kind==='foodcourt')||G.L.find(l=>l.kind==='concourse');
-  G.LEIS=G.L.filter(l=>['concourse','foodcourt','church','pub','chippy','library','leisure','supermarket'].includes(l.kind));
-  G.JOBS=G.L.filter(l=>!['house','concourse','park','place','flats','field','farmhouse'].includes(l.kind)||l.name==='Allotments');
-  const chomes=G.L.filter(l=>(l.kind==='house'||l.kind==='flats')&&!l.owner);
-  G.R0=G.R.map(r=>r.map(x=>x.t));
-  const byNear=(ls,h,n)=>ls.slice().sort((a,b)=>Math.hypot(a.cx-h.cx,a.cy-h.cy)-Math.hypot(b.cx-h.cx,b.cy-h.cy)).slice(0,n);
-  for(let i=0;i<P.civ;i++){const home=pick(chomes.length?chomes:G.L.filter(l=>l.kind==='house')),[x,y]=inside(home),c=mk('c',x,y);c.car=null;c.inCar=null;
-    Object.assign(c,{aw:false,cur:Math.random()<.5,home,job:(()=>{const near=byNear(G.JOBS,home,5);return Math.random()<.85?pick(near):pick(G.JOBS)})(),lunch:Math.random()<.5,off:rnd(-1,1),sp:rnd(.9,1.3),path:null,wait:rnd(0,4),hide:false,eveD:0,eve:null});G.ag.push(c)}
-  const st=G.L.find(l=>l.kind==='police');if(st)for(const n of COPS){const[x,y]=inside(st),o=mk('p',x,y);Object.assign(o,{pname:n,aware:false,held:null,path:null,repT:0,st,car:null,inCar:null,patrolT:0});G.ag.push(o)}
-  G.bcI=0;G.radio='';G.radioT=0;G.official=0;G.bcPend=-1;
+  G.FC =
+    G.L.find((l) => l.kind === "foodcourt") ||
+    G.L.find((l) => l.kind === "concourse");
+  G.LEIS = G.L.filter((l) =>
+    [
+      "concourse",
+      "foodcourt",
+      "church",
+      "pub",
+      "chippy",
+      "library",
+      "leisure",
+      "supermarket",
+    ].includes(l.kind),
+  );
+  G.JOBS = G.L.filter(
+    (l) =>
+      ![
+        "house",
+        "concourse",
+        "park",
+        "place",
+        "flats",
+        "field",
+        "farmhouse",
+      ].includes(l.kind) || l.name === "Allotments",
+  );
+  const chomes = G.L.filter(
+    (l) => (l.kind === "house" || l.kind === "flats") && !l.owner,
+  );
+  G.R0 = G.R.map((r) => r.map((x) => x.t));
+  const byNear = (ls, h, n) =>
+    ls
+      .slice()
+      .sort(
+        (a, b) =>
+          Math.hypot(a.cx - h.cx, a.cy - h.cy) -
+          Math.hypot(b.cx - h.cx, b.cy - h.cy),
+      )
+      .slice(0, n);
+  for (let i = 0; i < P.civ; i++) {
+    const home = pick(
+        chomes.length ? chomes : G.L.filter((l) => l.kind === "house"),
+      ),
+      [x, y] = inside(home),
+      c = mk("c", x, y);
+    c.car = null;
+    c.inCar = null;
+    Object.assign(c, {
+      aw: false,
+      cur: Math.random() < 0.5,
+      home,
+      job: (() => {
+        const near = byNear(G.JOBS, home, 5);
+        return Math.random() < 0.85 ? pick(near) : pick(G.JOBS);
+      })(),
+      lunch: Math.random() < 0.5,
+      off: rnd(-1, 1),
+      sp: rnd(0.9, 1.3),
+      path: null,
+      wait: rnd(0, 4),
+      hide: false,
+      eveD: 0,
+      eve: null,
+    });
+    G.ag.push(c);
+  }
+  const st = G.L.find((l) => l.kind === "police");
+  if (st)
+    for (const n of COPS) {
+      const [x, y] = inside(st),
+        o = mk("p", x, y);
+      Object.assign(o, {
+        pname: n,
+        aware: false,
+        held: null,
+        path: null,
+        repT: 0,
+        st,
+        car: null,
+        inCar: null,
+        patrolT: 0,
+      });
+      G.ag.push(o);
+    }
+  G.bcI = 0;
+  G.radio = "";
+  G.radioT = 0;
+  G.official = 0;
+  G.bcPend = -1;
   spawnVehicles(house);
   // patient zero: someone who woke up feverish at home this morning and will turn in the small hours, among their family
-  const fams=shuffle(G.ag.filter(a=>a.type==='c'&&G.ag.some(b=>b!==a&&b.type==='c'&&b.home===a.home)));
+  const fams = shuffle(
+    G.ag.filter(
+      (a) =>
+        a.type === "c" &&
+        G.ag.some((b) => b !== a && b.type === "c" && b.home === a.home),
+    ),
+  );
   // the first one is a named survivor, so you can follow what happens to them and their family
-  const pz0=pick(G.S.filter(s=>(s.home.kind==='house'||s.home.kind==='farmhouse')&&G.S.some(o=>o!==s&&o.home===s.home)));
-  if(pz0&&P.z0>0){pz0.type='i';pz0.pz=true;pz0.t=rnd(19,22)*DAY/24;pz0.status='Feverish';pz0.goal=null;G.sel=pz0}
-  for(let i=pz0?1:0;i<P.z0;i++){const a=fams.find(c=>c.type==='c');
-    if(a){a.type='i';a.pz=true;a.t=rnd(19,22)*DAY/24;const[x,y]=inside(a.home);a.x=x;a.y=y;a.path=null;a.goL=null;a.wait=0}
-    else{const[x,y]=quietSpot(),z=mk('z',x,y);z.p0=true;G.ag.push(z)}}
-  if(G.onReset)G.onReset();
-  log(null,`The outbreak begins. ${G.S.length} survivors in ${house.length} households are holed up around town.`,0,'start');
+  const pz0 = pick(
+    G.S.filter(
+      (s) =>
+        (s.home.kind === "house" || s.home.kind === "farmhouse") &&
+        G.S.some((o) => o !== s && o.home === s.home),
+    ),
+  );
+  if (pz0 && P.z0 > 0) {
+    pz0.type = "i";
+    pz0.pz = true;
+    pz0.t = (rnd(19, 22) * DAY) / 24;
+    pz0.status = "Feverish";
+    pz0.goal = null;
+    G.sel = pz0;
+  }
+  for (let i = pz0 ? 1 : 0; i < P.z0; i++) {
+    const a = fams.find((c) => c.type === "c");
+    if (a) {
+      a.type = "i";
+      a.pz = true;
+      a.t = (rnd(19, 22) * DAY) / 24;
+      const [x, y] = inside(a.home);
+      a.x = x;
+      a.y = y;
+      a.path = null;
+      a.goL = null;
+      a.wait = 0;
+    } else {
+      const [x, y] = quietSpot(),
+        z = mk("z", x, y);
+      z.p0 = true;
+      G.ag.push(z);
+    }
+  }
+  if (G.onReset) G.onReset();
+  log(
+    null,
+    `The outbreak begins. ${G.S.length} survivors in ${house.length} households are holed up around town.`,
+    0,
+    "start",
+  );
   countHomes();
-  for(const a of G.ag)if(a.pz&&a.name){log(a,`${a.first} woke up this morning burning with fever and has gone back to bed.`,0,'start');say(a,'I feel awful. Just need to sleep it off.')}
-  for(const a of G.ag)if(a.pz&&!a.name)log(null,`At ${a.home.name}, someone woke up this morning burning with fever and has gone back to bed.`,0,'start');
+  for (const a of G.ag)
+    if (a.pz && a.name) {
+      log(
+        a,
+        `${a.first} woke up this morning burning with fever and has gone back to bed.`,
+        0,
+        "start",
+      );
+      say(a, "I feel awful. Just need to sleep it off.");
+    }
+  for (const a of G.ag)
+    if (a.pz && !a.name)
+      log(
+        null,
+        `At ${a.home.name}, someone woke up this morning burning with fever and has gone back to bed.`,
+        0,
+        "start",
+      );
 }
 
 export { reset };

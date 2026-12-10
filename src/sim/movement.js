@@ -1,94 +1,523 @@
 // Collision, spatial hash, line of sight, BFS pathfinding and steering.
-import { G } from '../state.js';
-import { CROP, DOOR, DT, FENCE, FLOOR, GRASS, H, PAVE, ROAD, TREE, TX, W, WALL, WATER, WINDOW, bid, clamp, dist, map, rnd, ti } from '../core.js';
-import { KNOW } from './awareness.js';
-import { alive, rel } from './people.js';
-import { log, say } from './time.js';
-import { smash, winOpaque, winOpen } from './windows.js';
+import { G } from "../state.js";
+import {
+  CROP,
+  DOOR,
+  DT,
+  FENCE,
+  FLOOR,
+  GRASS,
+  H,
+  PAVE,
+  ROAD,
+  TREE,
+  TX,
+  W,
+  WALL,
+  WATER,
+  WINDOW,
+  bid,
+  clamp,
+  dist,
+  map,
+  rnd,
+  ti,
+} from "../core.js";
+import { KNOW } from "./awareness.js";
+import { alive, rel } from "./people.js";
+import { log, say } from "./time.js";
+import { smash, winOpaque, winOpen } from "./windows.js";
 
-const solid=(x,y)=>{if(x<0||y<0||x>=W||y>=H)return true;const i=Math.floor(y)*W+Math.floor(x),t=map[i];if(t===WINDOW){const w=G.WIN.get(i);return !(w&&winOpen(w))}return t===WALL||t===TREE||t===FENCE||t===WATER};
-const opaque=(x,y)=>{const i=Math.floor(y)*W+Math.floor(x),t=map[i];if(t===WINDOW){const w=G.WIN.get(i);return !w||winOpaque(w)}return t===WALL||t===TREE};
-const isIn=(c,id)=>bid[c]===id&&(map[c]===FLOOR||map[c]===CROP);
-function blocked(a,x,y){
-  if(x<0||y<0||x>=W||y>=H)return true;
-  {const i=Math.floor(y)*W+Math.floor(x);
-    if(map[i]===WINDOW){const w=G.WIN.get(i);if(!w)return true;
-      if(winOpen(w)){if(a.name&&a.type==='s'&&w.shards&&Math.random()<.02){a.hp-=6;if(a.thT<=0)say(a,'Ow! Glass!')}return false}
-      if(a.type==='z'){if(w.planks>0){w.hp-=DT*3;if(w.hp<=0){w.planks=0;w.hp=0;log(null,`Zombies tore the boards off a window at ${w.l.name}.`,0,'breach')}}
-        else{w.hit+=DT*(a.chase?1:.04);if(w.hit>1.5)smash(w,null)}}
-      return true}}
-  if(solid(x,y))return true;
-  const i=Math.floor(y)*W+Math.floor(x);
-  if(a.jail&&bid[i]!==a.jail.id)return true;
-  if(map[i]===DOOR&&a.type==='z'){const l=G.L[bid[i]];if(l.bar>0){l.bar-=DT*2.5;if(l.bar<=0){l.bar=0;log(null,`Zombies broke through the barricade at ${l.name}.`,0,'breach')}return true}}
+const solid = (x, y) => {
+  if (x < 0 || y < 0 || x >= W || y >= H) return true;
+  const i = Math.floor(y) * W + Math.floor(x),
+    t = map[i];
+  if (t === WINDOW) {
+    const w = G.WIN.get(i);
+    return !(w && winOpen(w));
+  }
+  return t === WALL || t === TREE || t === FENCE || t === WATER;
+};
+const opaque = (x, y) => {
+  const i = Math.floor(y) * W + Math.floor(x),
+    t = map[i];
+  if (t === WINDOW) {
+    const w = G.WIN.get(i);
+    return !w || winOpaque(w);
+  }
+  return t === WALL || t === TREE;
+};
+const isIn = (c, id) => bid[c] === id && (map[c] === FLOOR || map[c] === CROP);
+function blocked(a, x, y) {
+  if (x < 0 || y < 0 || x >= W || y >= H) return true;
+  {
+    const i = Math.floor(y) * W + Math.floor(x);
+    if (map[i] === WINDOW) {
+      const w = G.WIN.get(i);
+      if (!w) return true;
+      if (winOpen(w)) {
+        if (a.name && a.type === "s" && w.shards && Math.random() < 0.02) {
+          a.hp -= 6;
+          if (a.thT <= 0) say(a, "Ow! Glass!");
+        }
+        return false;
+      }
+      if (a.type === "z") {
+        if (w.planks > 0) {
+          w.hp -= DT * 3;
+          if (w.hp <= 0) {
+            w.planks = 0;
+            w.hp = 0;
+            log(
+              null,
+              `Zombies tore the boards off a window at ${w.l.name}.`,
+              0,
+              "breach",
+            );
+          }
+        } else {
+          w.hit += DT * (a.chase ? 1 : 0.04);
+          if (w.hit > 1.5) smash(w, null);
+        }
+      }
+      return true;
+    }
+  }
+  if (solid(x, y)) return true;
+  const i = Math.floor(y) * W + Math.floor(x);
+  if (a.jail && bid[i] !== a.jail.id) return true;
+  if (map[i] === DOOR && a.type === "z") {
+    const l = G.L[bid[i]];
+    if (l.bar > 0) {
+      l.bar -= DT * 2.5;
+      if (l.bar <= 0) {
+        l.bar = 0;
+        log(
+          null,
+          `Zombies broke through the barricade at ${l.name}.`,
+          0,
+          "breach",
+        );
+      }
+      return true;
+    }
+  }
   return false;
 }
 // where the outbreak starts: open ground well away from roads, so patient zero isn't run over in the first hour
-const quietSpot=()=>{for(let k=0;k<400;k++){const[x,y]=outside(TX);let ok=map[Math.floor(y)*W+Math.floor(x)]===GRASS;
-  for(let dy=-5;ok&&dy<=5;dy++)for(let dx=-5;ok&&dx<=5;dx++){const t=map[clamp(Math.floor(y)+dy,0,H-1)*W+clamp(Math.floor(x)+dx,0,W-1)];if(t===ROAD||t===PAVE)ok=false}
-  if(ok)return[x,y]}return outside(TX)};
-const outside=(mx=W)=>{for(;;){const x=rnd(.5,mx-.5),y=rnd(.5,H-.5),t=map[Math.floor(y)*W+Math.floor(x)];if(t===GRASS||t===ROAD||t===PAVE)return[x,y]}};
-const inside=l=>{for(let k=0;k<200;k++){const x=rnd(l.x0+1,l.x0+l.w-1),y=rnd(l.y0+1,l.y0+l.h-1);if(isIn(Math.floor(y)*W+Math.floor(x),l.id))return[x,y]}return[l.cx,l.cy]};
-const mk=(type,x,y)=>({x,y,a:rnd(0,6.283),type,t:0,cd:0,dead:false});
-const CS=4,GW=Math.ceil(W/CS),GH=Math.ceil(H/CS);
-function hash(){if(G.grid.length!==GW*GH)G.grid=Array.from({length:GW*GH},()=>[]);else for(const c of G.grid)c.length=0;for(const a of G.ag)G.grid[Math.min(GH-1,a.y/CS|0)*GW+Math.min(GW-1,a.x/CS|0)].push(a)}
-function los(a,b){const d=Math.hypot(b.x-a.x,b.y-a.y),n=Math.ceil(d*2);for(let k=1;k<n;k++)if(opaque(a.x+(b.x-a.x)*k/n,a.y+(b.y-a.y)*k/n))return false;return true}
-function each(x,y,r,fn){const cx=x/CS|0,cy=y/CS|0,R2=Math.ceil(r/CS);for(let gy=Math.max(0,cy-R2);gy<=Math.min(GH-1,cy+R2);gy++)for(let gx=Math.max(0,cx-R2);gx<=Math.min(GW-1,cx+R2);gx++)for(const b of G.grid[gy*GW+gx])fn(b)}
+const quietSpot = () => {
+  for (let k = 0; k < 400; k++) {
+    const [x, y] = outside(TX);
+    let ok = map[Math.floor(y) * W + Math.floor(x)] === GRASS;
+    for (let dy = -5; ok && dy <= 5; dy++)
+      for (let dx = -5; ok && dx <= 5; dx++) {
+        const t =
+          map[
+            clamp(Math.floor(y) + dy, 0, H - 1) * W +
+              clamp(Math.floor(x) + dx, 0, W - 1)
+          ];
+        if (t === ROAD || t === PAVE) ok = false;
+      }
+    if (ok) return [x, y];
+  }
+  return outside(TX);
+};
+const outside = (mx = W) => {
+  for (;;) {
+    const x = rnd(0.5, mx - 0.5),
+      y = rnd(0.5, H - 0.5),
+      t = map[Math.floor(y) * W + Math.floor(x)];
+    if (t === GRASS || t === ROAD || t === PAVE) return [x, y];
+  }
+};
+const inside = (l) => {
+  for (let k = 0; k < 200; k++) {
+    const x = rnd(l.x0 + 1, l.x0 + l.w - 1),
+      y = rnd(l.y0 + 1, l.y0 + l.h - 1);
+    if (isIn(Math.floor(y) * W + Math.floor(x), l.id)) return [x, y];
+  }
+  return [l.cx, l.cy];
+};
+const mk = (type, x, y) => ({
+  x,
+  y,
+  a: rnd(0, 6.283),
+  type,
+  t: 0,
+  cd: 0,
+  dead: false,
+});
+const CS = 4,
+  GW = Math.ceil(W / CS),
+  GH = Math.ceil(H / CS);
+function hash() {
+  if (G.grid.length !== GW * GH)
+    G.grid = Array.from({ length: GW * GH }, () => []);
+  else for (const c of G.grid) c.length = 0;
+  for (const a of G.ag)
+    G.grid[
+      Math.min(GH - 1, (a.y / CS) | 0) * GW + Math.min(GW - 1, (a.x / CS) | 0)
+    ].push(a);
+}
+function los(a, b) {
+  const d = Math.hypot(b.x - a.x, b.y - a.y),
+    n = Math.ceil(d * 2);
+  for (let k = 1; k < n; k++)
+    if (opaque(a.x + ((b.x - a.x) * k) / n, a.y + ((b.y - a.y) * k) / n))
+      return false;
+  return true;
+}
+function each(x, y, r, fn) {
+  const cx = (x / CS) | 0,
+    cy = (y / CS) | 0,
+    R2 = Math.ceil(r / CS);
+  for (let gy = Math.max(0, cy - R2); gy <= Math.min(GH - 1, cy + R2); gy++)
+    for (let gx = Math.max(0, cx - R2); gx <= Math.min(GW - 1, cx + R2); gx++)
+      for (const b of G.grid[gy * GW + gx]) fn(b);
+}
 // look around every third tick (each agent on its own beat); in between, keep tracking what they last saw
-function sense(a,r,pred){if(a.ph===undefined)a.ph=(Math.random()*3)|0;
-  if((Math.round(G.clock/DT)+a.ph)%3===0){const n=nearest(a,r,pred);a.sn=n?n[0]:null;return n}
-  const b=a.sn;if(!b)return null;if(b.dead||!pred(b)){a.sn=null;return null}const d=dist(a,b);if(d>r+1){a.sn=null;return null}return [b,d]}
-function nearest(a,r,pred){let best=null,bd=r*r;each(a.x,a.y,r,b=>{if(b===a||b.dead||!pred(b))return;const d=(b.x-a.x)**2+(b.y-a.y)**2;if(d<bd){bd=d;best=b}});return best&&los(a,best)?[best,Math.sqrt(bd)]:null}
-function zNear(x,y,r){let n=0;each(x,y,r,b=>{if(b.type==='z'&&!b.dead&&(b.x-x)**2+(b.y-y)**2<r*r)n++});return n}
-function zInside(l){let n=0;each(l.cx,l.cy,Math.max(l.w,l.h)/2+1,b=>{if(b.type==='z'&&!b.dead&&bid[ti(b)]===l.id)n++});return n}
-const prev=new Int32Array(W*H),Q=new Int32Array(W*H),D4=[[1,0],[-1,0],[0,1],[0,-1]];
-function bfs(sx,sy,goal,pass){
-  const s=Math.floor(sy)*W+Math.floor(sx),b0=bid[s];prev.fill(-2);let h=0,t=0;Q[t++]=s;prev[s]=-1;
-  while(h<t){const c=Q[h++];if(c!==s&&goal(c)){const p=[];let k=c;while(k!==s){p.push(k);k=prev[k]}return p.reverse()}
-    const cx=c%W,cy=c/W|0;for(const [dx,dy] of D4){const nx=cx+dx,ny=cy+dy;if(nx<0||ny<0||nx>=W||ny>=H)continue;const n=ny*W+nx;if(prev[n]!==-2)continue;if(pass){if(!pass(n))continue}else{const tt=map[n];if(tt===WALL||tt===TREE||tt===FENCE||tt===WATER)continue;if(tt===WINDOW&&!winOpen(G.WIN.get(n)))continue;if(!resOK(n,b0))continue}prev[n]=c;Q[t++]=n}}
+function sense(a, r, pred) {
+  if (a.ph === undefined) a.ph = (Math.random() * 3) | 0;
+  if ((Math.round(G.clock / DT) + a.ph) % 3 === 0) {
+    const n = nearest(a, r, pred);
+    a.sn = n ? n[0] : null;
+    return n;
+  }
+  const b = a.sn;
+  if (!b) return null;
+  if (b.dead || !pred(b)) {
+    a.sn = null;
+    return null;
+  }
+  const d = dist(a, b);
+  if (d > r + 1) {
+    a.sn = null;
+    return null;
+  }
+  return [b, d];
+}
+function nearest(a, r, pred) {
+  let best = null,
+    bd = r * r;
+  each(a.x, a.y, r, (b) => {
+    if (b === a || b.dead || !pred(b)) return;
+    const d = (b.x - a.x) ** 2 + (b.y - a.y) ** 2;
+    if (d < bd) {
+      bd = d;
+      best = b;
+    }
+  });
+  return best && los(a, best) ? [best, Math.sqrt(bd)] : null;
+}
+function zNear(x, y, r) {
+  let n = 0;
+  each(x, y, r, (b) => {
+    if (b.type === "z" && !b.dead && (b.x - x) ** 2 + (b.y - y) ** 2 < r * r)
+      n++;
+  });
+  return n;
+}
+function zInside(l) {
+  let n = 0;
+  each(l.cx, l.cy, Math.max(l.w, l.h) / 2 + 1, (b) => {
+    if (b.type === "z" && !b.dead && bid[ti(b)] === l.id) n++;
+  });
+  return n;
+}
+const prev = new Int32Array(W * H),
+  Q = new Int32Array(W * H),
+  D4 = [
+    [1, 0],
+    [-1, 0],
+    [0, 1],
+    [0, -1],
+  ];
+function bfs(sx, sy, goal, pass) {
+  const s = Math.floor(sy) * W + Math.floor(sx),
+    b0 = bid[s];
+  prev.fill(-2);
+  let h = 0,
+    t = 0;
+  Q[t++] = s;
+  prev[s] = -1;
+  while (h < t) {
+    const c = Q[h++];
+    if (c !== s && goal(c)) {
+      const p = [];
+      let k = c;
+      while (k !== s) {
+        p.push(k);
+        k = prev[k];
+      }
+      return p.reverse();
+    }
+    const cx = c % W,
+      cy = (c / W) | 0;
+    for (const [dx, dy] of D4) {
+      const nx = cx + dx,
+        ny = cy + dy;
+      if (nx < 0 || ny < 0 || nx >= W || ny >= H) continue;
+      const n = ny * W + nx;
+      if (prev[n] !== -2) continue;
+      if (pass) {
+        if (!pass(n)) continue;
+      } else {
+        const tt = map[n];
+        if (tt === WALL || tt === TREE || tt === FENCE || tt === WATER)
+          continue;
+        if (tt === WINDOW && !winOpen(G.WIN.get(n))) continue;
+        if (!resOK(n, b0)) continue;
+      }
+      prev[n] = c;
+      Q[t++] = n;
+    }
+  }
   return null;
 }
 // homes are private: you get in with your own key, by being let in by people who trust you, or, once things fall apart, by breaking in
-const RESK=new Set(['house','flats','farmhouse']);
+const RESK = new Set(["house", "flats", "farmhouse"]);
 // how many living townsfolk still call each home theirs (an empty home is easier to justify breaking into)
-function countHomes(){for(const l of G.L)l.occ=0;for(const a of G.ag)if(!a.dead&&(a.type==='c'||a.type==='i')&&a.home)a.home.occ++}
-function access(a,l){
-  if(!RESK.has(l.kind)||a.home===l||a.type==='p')return 'key';
-  if(a.type!=='s')return null;
-  const res=G.S.filter(o=>o!==a&&alive(o)&&o.home===l);if(res.length)return res.some(o=>rel(o,a).t>=65)?'letin':null;
+function countHomes() {
+  for (const l of G.L) l.occ = 0;
+  for (const a of G.ag)
+    if (!a.dead && (a.type === "c" || a.type === "i") && a.home) a.home.occ++;
+}
+function access(a, l) {
+  if (!RESK.has(l.kind) || a.home === l || a.type === "p") return "key";
+  if (a.type !== "s") return null;
+  const res = G.S.filter((o) => o !== a && alive(o) && o.home === l);
+  if (res.length) return res.some((o) => rel(o, a).t >= 65) ? "letin" : null;
   // for now only empty homes (no living townsfolk left); occupied homes wait for the character model
-  return KNOW(a)>=1&&!(l.occ>0)?'break':null}
-const BQ={who:null,dest:-1};
-function resOK(n,b0){const b=bid[n];if(b<0||b===b0||b===BQ.dest)return true;const l=G.L[b];if(!RESK.has(l.kind))return true;return BQ.who?!!access(BQ.who,l):false}
-const asWho=(who,dest,fn)=>{BQ.who=who;BQ.dest=dest;try{return fn()}finally{BQ.who=null;BQ.dest=-1}};
-const pathTo=(s,l)=>asWho(s,l.id,()=>bfs(s.x,s.y,c=>isIn(c,l.id)&&Math.random()<.3)||bfs(s.x,s.y,c=>isIn(c,l.id)));
+  return KNOW(a) >= 1 && !(l.occ > 0) ? "break" : null;
+}
+const BQ = { who: null, dest: -1 };
+function resOK(n, b0) {
+  const b = bid[n];
+  if (b < 0 || b === b0 || b === BQ.dest) return true;
+  const l = G.L[b];
+  if (!RESK.has(l.kind)) return true;
+  return BQ.who ? !!access(BQ.who, l) : false;
+}
+const asWho = (who, dest, fn) => {
+  BQ.who = who;
+  BQ.dest = dest;
+  try {
+    return fn();
+  } finally {
+    BQ.who = null;
+    BQ.dest = -1;
+  }
+};
+const pathTo = (s, l) =>
+  asWho(
+    s,
+    l.id,
+    () =>
+      bfs(s.x, s.y, (c) => isIn(c, l.id) && Math.random() < 0.3) ||
+      bfs(s.x, s.y, (c) => isIn(c, l.id)),
+  );
 // flow fields: one shared route map per destination, built on first use; anyone anywhere just walks downhill
-const FLOW=new Map(),FNONE=65535;
-function flowTo(l){let f=FLOW.get(l.id);if(f)return f;f=new Uint16Array(W*H).fill(FNONE);let h=0,t=0;
-  for(let y=Math.max(0,l.y0|0);y<Math.min(H,(l.y0+l.h+1)|0);y++)for(let x=Math.max(0,l.x0|0);x<Math.min(W,(l.x0+l.w+1)|0);x++){const i=y*W+x;if(isIn(i,l.id)){f[i]=0;Q[t++]=i}}
-  if(!t)for(let i=0;i<W*H;i++)if(isIn(i,l.id)){f[i]=0;Q[t++]=i}
-  while(h<t){const c=Q[h++],v=f[c]+1,cx=c%W,cy=c/W|0;
-    for(const [dx,dy] of D4){const nx=cx+dx,ny=cy+dy;if(nx<0||ny<0||nx>=W||ny>=H)continue;const n=ny*W+nx;if(f[n]!==FNONE)continue;
-      const tt=map[n];if(tt===WALL||tt===TREE||tt===FENCE||tt===WATER)continue;if(tt===WINDOW&&!winOpen(G.WIN.get(n)))continue;const b=bid[n];if(b>=0&&b!==l.id&&RESK.has(G.L[b].kind))continue;f[n]=v;Q[t++]=n}}
-  FLOW.set(l.id,f);return f}
-const passNow=n=>{const tt=map[n];if(tt===WALL||tt===TREE||tt===FENCE||tt===WATER)return false;return tt!==WINDOW||winOpen(G.WIN.get(n))};
+const FLOW = new Map(),
+  FNONE = 65535;
+function flowTo(l) {
+  let f = FLOW.get(l.id);
+  if (f) return f;
+  f = new Uint16Array(W * H).fill(FNONE);
+  let h = 0,
+    t = 0;
+  for (
+    let y = Math.max(0, l.y0 | 0);
+    y < Math.min(H, (l.y0 + l.h + 1) | 0);
+    y++
+  )
+    for (
+      let x = Math.max(0, l.x0 | 0);
+      x < Math.min(W, (l.x0 + l.w + 1) | 0);
+      x++
+    ) {
+      const i = y * W + x;
+      if (isIn(i, l.id)) {
+        f[i] = 0;
+        Q[t++] = i;
+      }
+    }
+  if (!t)
+    for (let i = 0; i < W * H; i++)
+      if (isIn(i, l.id)) {
+        f[i] = 0;
+        Q[t++] = i;
+      }
+  while (h < t) {
+    const c = Q[h++],
+      v = f[c] + 1,
+      cx = c % W,
+      cy = (c / W) | 0;
+    for (const [dx, dy] of D4) {
+      const nx = cx + dx,
+        ny = cy + dy;
+      if (nx < 0 || ny < 0 || nx >= W || ny >= H) continue;
+      const n = ny * W + nx;
+      if (f[n] !== FNONE) continue;
+      const tt = map[n];
+      if (tt === WALL || tt === TREE || tt === FENCE || tt === WATER) continue;
+      if (tt === WINDOW && !winOpen(G.WIN.get(n))) continue;
+      const b = bid[n];
+      if (b >= 0 && b !== l.id && RESK.has(G.L[b].kind)) continue;
+      f[n] = v;
+      Q[t++] = n;
+    }
+  }
+  FLOW.set(l.id, f);
+  return f;
+}
+const passNow = (n) => {
+  const tt = map[n];
+  if (tt === WALL || tt === TREE || tt === FENCE || tt === WATER) return false;
+  return tt !== WINDOW || winOpen(G.WIN.get(n));
+};
 // one step towards l; false when the map can't get them there (they fall back to a full search)
-function flowStep(a,l,sp){
-  if(a.fl!==l){a.fl=l;a.ft=-1;a.fs=0}
-  if(a.ft>=0){const tx=a.ft%W+.5,ty=(a.ft/W|0)+.5;if(Math.hypot(tx-a.x,ty-a.y)<.3)a.ft=-1}
-  if(a.ft<0){const f=flowTo(l),c=ti(a);let best=-1,bv=f[c];
+function flowStep(a, l, sp) {
+  if (a.fl !== l) {
+    a.fl = l;
+    a.ft = -1;
+    a.fs = 0;
+  }
+  if (a.ft >= 0) {
+    const tx = (a.ft % W) + 0.5,
+      ty = ((a.ft / W) | 0) + 0.5;
+    if (Math.hypot(tx - a.x, ty - a.y) < 0.3) a.ft = -1;
+  }
+  if (a.ft < 0) {
+    const f = flowTo(l),
+      c = ti(a);
+    let best = -1,
+      bv = f[c];
     // still inside a home (theirs, or one they were let into): find the way out to where the route map starts
-    if(bv===FNONE){const b=bid[c];if(b<0)return false;const p=bfs(a.x,a.y,n=>f[n]!==FNONE,n=>passNow(n)&&(bid[n]===b||f[n]!==FNONE));if(!p||!p.length)return false;a.path=p;a.fl=null;follow(a,sp);return true}
-    for(const d of [1,-1,W,-W]){const n=c+d;if(n<0||n>=W*H||(d===1&&n%W===0)||(d===-1&&c%W===0))continue;if(f[n]<bv&&passNow(n)){bv=f[n];best=n}}
-    if(best<0)return false;a.ft=best;a.fs=0}
-  if(++a.fs>120){a.ft=-1;a.fl=null;return false}
-  a.a=Math.atan2((a.ft/W|0)+.5-a.y,a.ft%W+.5-a.x);slide(a,sp);return true}
+    if (bv === FNONE) {
+      const b = bid[c];
+      if (b < 0) return false;
+      const p = bfs(
+        a.x,
+        a.y,
+        (n) => f[n] !== FNONE,
+        (n) => passNow(n) && (bid[n] === b || f[n] !== FNONE),
+      );
+      if (!p || !p.length) return false;
+      a.path = p;
+      a.fl = null;
+      follow(a, sp);
+      return true;
+    }
+    for (const d of [1, -1, W, -W]) {
+      const n = c + d;
+      if (
+        n < 0 ||
+        n >= W * H ||
+        (d === 1 && n % W === 0) ||
+        (d === -1 && c % W === 0)
+      )
+        continue;
+      if (f[n] < bv && passNow(n)) {
+        bv = f[n];
+        best = n;
+      }
+    }
+    if (best < 0) return false;
+    a.ft = best;
+    a.fs = 0;
+  }
+  if (++a.fs > 120) {
+    a.ft = -1;
+    a.fl = null;
+    return false;
+  }
+  a.a = Math.atan2(((a.ft / W) | 0) + 0.5 - a.y, (a.ft % W) + 0.5 - a.x);
+  slide(a, sp);
+  return true;
+}
 // a path that stays inside one building (cheap: only searches that building)
-const spotIn=(a,t,l)=>t>=0?bfs(a.x,a.y,c=>c===t,n=>bid[n]===l.id&&passNow(n)):null;
-const pathToP=(s,o)=>{const g=ti(o);return asWho(s,bid[g],()=>bfs(s.x,s.y,c=>c===g))};
-function slide(a,sp){const dx=Math.cos(a.a)*sp*DT,dy=Math.sin(a.a)*sp*DT;if(!blocked(a,a.x+dx,a.y))a.x+=dx;if(!blocked(a,a.x,a.y+dy))a.y+=dy}
-function bounce(a,sp){const dx=Math.cos(a.a)*sp*DT,dy=Math.sin(a.a)*sp*DT;if(!blocked(a,a.x+dx,a.y))a.x+=dx;else a.a=Math.PI-a.a+rnd(-.6,.6);if(!blocked(a,a.x,a.y+dy))a.y+=dy;else a.a=-a.a+rnd(-.6,.6)}
-function follow(s,sp){if(!s.path||!s.path.length)return true;const i=s.path[0],tx=i%W+.5,ty=(i/W|0)+.5,d=Math.hypot(tx-s.x,ty-s.y);if(d<.3){s.path.shift();return!s.path.length}s.a=Math.atan2(ty-s.y,tx-s.x);slide(s,sp);return false}
-const inL=(s,l)=>bid[ti(s)]===l.id;
+const spotIn = (a, t, l) =>
+  t >= 0
+    ? bfs(
+        a.x,
+        a.y,
+        (c) => c === t,
+        (n) => bid[n] === l.id && passNow(n),
+      )
+    : null;
+const pathToP = (s, o) => {
+  const g = ti(o);
+  return asWho(s, bid[g], () => bfs(s.x, s.y, (c) => c === g));
+};
+function slide(a, sp) {
+  const dx = Math.cos(a.a) * sp * DT,
+    dy = Math.sin(a.a) * sp * DT;
+  if (!blocked(a, a.x + dx, a.y)) a.x += dx;
+  if (!blocked(a, a.x, a.y + dy)) a.y += dy;
+}
+function bounce(a, sp) {
+  const dx = Math.cos(a.a) * sp * DT,
+    dy = Math.sin(a.a) * sp * DT;
+  if (!blocked(a, a.x + dx, a.y)) a.x += dx;
+  else a.a = Math.PI - a.a + rnd(-0.6, 0.6);
+  if (!blocked(a, a.x, a.y + dy)) a.y += dy;
+  else a.a = -a.a + rnd(-0.6, 0.6);
+}
+function follow(s, sp) {
+  if (!s.path || !s.path.length) return true;
+  const i = s.path[0],
+    tx = (i % W) + 0.5,
+    ty = ((i / W) | 0) + 0.5,
+    d = Math.hypot(tx - s.x, ty - s.y);
+  if (d < 0.3) {
+    s.path.shift();
+    return !s.path.length;
+  }
+  s.a = Math.atan2(ty - s.y, tx - s.x);
+  slide(s, sp);
+  return false;
+}
+const inL = (s, l) => bid[ti(s)] === l.id;
 
-export { solid, opaque, isIn, blocked, quietSpot, outside, inside, mk, CS, GW, GH, hash, los, each, sense, nearest, zNear, zInside, prev, Q, D4, bfs, RESK, countHomes, access, BQ, resOK, asWho, pathTo, FLOW, FNONE, flowTo, passNow, flowStep, spotIn, pathToP, slide, bounce, follow, inL };
+export {
+  solid,
+  opaque,
+  isIn,
+  blocked,
+  quietSpot,
+  outside,
+  inside,
+  mk,
+  CS,
+  GW,
+  GH,
+  hash,
+  los,
+  each,
+  sense,
+  nearest,
+  zNear,
+  zInside,
+  prev,
+  Q,
+  D4,
+  bfs,
+  RESK,
+  countHomes,
+  access,
+  BQ,
+  resOK,
+  asWho,
+  pathTo,
+  FLOW,
+  FNONE,
+  flowTo,
+  passNow,
+  flowStep,
+  spotIn,
+  pathToP,
+  slide,
+  bounce,
+  follow,
+  inL,
+};

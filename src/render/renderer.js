@@ -1,71 +1,277 @@
 // Draws the live map: agents, barricades, night, labels, thought bubbles.
-import { G } from '../state.js';
-import { H, T, W, clamp } from '../core.js';
-import { town } from './town.js';
-import { alive, rel } from '../sim/people.js';
-import { darkness } from '../sim/time.js';
-import { VK } from '../sim/vehicles.js';
+import { G } from "../state.js";
+import { H, T, W, clamp } from "../core.js";
+import { town } from "./town.js";
+import { alive, rel } from "../sim/people.js";
+import { darkness } from "../sim/time.js";
+import { VK } from "../sim/vehicles.js";
 
-const cv=document.getElementById('cv'),ctx=cv.getContext('2d');
+const cv = document.getElementById("cv"),
+  ctx = cv.getContext("2d");
 // camera: zoom level and centre in tiles; follows the selected survivor when asked
-const cam={z:1,cx:W/2,cy:H/2,follow:false};
-function view(){const vw=W/cam.z,vh=H/cam.z;cam.cx=clamp(cam.cx,vw/2,W-vw/2);cam.cy=clamp(cam.cy,vh/2,H-vh/2);return{ox:cam.cx-vw/2,oy:cam.cy-vh/2,vw,vh}}
-function label(t,x,y,size){ctx.font=`700 ${size}px "Barlow Condensed",sans-serif`;const tw=ctx.measureText(t).width;ctx.fillStyle='#000b';ctx.fillRect(x-tw/2-4,y-size,tw+8,size*1.15);ctx.fillStyle='#f3efe2';ctx.fillText(t,x,y-size*.12)}
-function bubble(x,y,txt,dpr){
-  ctx.font=`600 ${12*dpr}px Barlow,sans-serif`;ctx.textAlign='left';const t=txt.length>42?txt.slice(0,41)+'…':txt,w=ctx.measureText(t).width+14*dpr,h=22*dpr;
-  const bx=clamp(x-w/2,4,cv.width-w-4);let by=y-h-12*dpr;if(by<4)by=y+14*dpr;
-  ctx.fillStyle='#f3efe2';ctx.beginPath();ctx.roundRect(bx,by,w,h,8*dpr);ctx.fill();ctx.fillStyle='#1d1d1a';ctx.fillText(t,bx+7*dpr,by+15*dpr);
+const cam = { z: 1, cx: W / 2, cy: H / 2, follow: false };
+function view() {
+  const vw = W / cam.z,
+    vh = H / cam.z;
+  cam.cx = clamp(cam.cx, vw / 2, W - vw / 2);
+  cam.cy = clamp(cam.cy, vh / 2, H - vh / 2);
+  return { ox: cam.cx - vw / 2, oy: cam.cy - vh / 2, vw, vh };
 }
-function drawVehicle(v,X,Y,k,dark){
-  const s=VK[v.kind],w=s.w*k,h=s.h*k;ctx.save();ctx.translate(X(v.x),Y(v.y));ctx.rotate(v.a);
-  if(dark>0&&v.driver){ctx.fillStyle=`rgba(255,240,170,${.22*dark})`;ctx.beginPath();ctx.moveTo(w*.45,-h*.4);ctx.lineTo(w*.45+k*3,-h*1.6);ctx.lineTo(w*.45+k*3,h*1.6);ctx.lineTo(w*.45,h*.4);ctx.fill()}
-  ctx.fillStyle='#0006';ctx.fillRect(-w/2+k*.08,-h/2+k*.08,w,h);
-  ctx.fillStyle=v.wreck?'#3b3633':v.col;ctx.fillRect(-w/2,-h/2,w,h);
-  if(v.kind==='truck'){ctx.fillStyle=v.wreck?'#2b2725':'#34495e';ctx.fillRect(w*.22,-h/2,w*.28,h)}
-  if(v.kind==='pickup'){ctx.fillStyle='#0004';ctx.fillRect(-w/2+w*.06,-h/2+h*.18,w*.42,h*.64)}
-  ctx.fillStyle=v.wreck?'#0000':'#1b2631cc';ctx.fillRect(w*(v.kind==='truck'?.3:.12),-h/2+h*.14,w*.16,h*.72);
-  if(v.kind==='police'){ctx.fillStyle=v.driver&&(G.clock*4|0)%2?'#3d6bff':'#ff3b3b';ctx.fillRect(-w*.08,-h/2,w*.14,h)}
-  if(v.wreck){ctx.fillStyle='#55555588';ctx.beginPath();ctx.arc(0,0,h*.9,0,7);ctx.fill()}
+function label(t, x, y, size) {
+  ctx.font = `700 ${size}px "Barlow Condensed",sans-serif`;
+  const tw = ctx.measureText(t).width;
+  ctx.fillStyle = "#000b";
+  ctx.fillRect(x - tw / 2 - 4, y - size, tw + 8, size * 1.15);
+  ctx.fillStyle = "#f3efe2";
+  ctx.fillText(t, x, y - size * 0.12);
+}
+function bubble(x, y, txt, dpr) {
+  ctx.font = `600 ${12 * dpr}px Barlow,sans-serif`;
+  ctx.textAlign = "left";
+  const t = txt.length > 42 ? txt.slice(0, 41) + "…" : txt,
+    w = ctx.measureText(t).width + 14 * dpr,
+    h = 22 * dpr;
+  const bx = clamp(x - w / 2, 4, cv.width - w - 4);
+  let by = y - h - 12 * dpr;
+  if (by < 4) by = y + 14 * dpr;
+  ctx.fillStyle = "#f3efe2";
+  ctx.beginPath();
+  ctx.roundRect(bx, by, w, h, 8 * dpr);
+  ctx.fill();
+  ctx.fillStyle = "#1d1d1a";
+  ctx.fillText(t, bx + 7 * dpr, by + 15 * dpr);
+}
+function drawVehicle(v, X, Y, k, dark) {
+  const s = VK[v.kind],
+    w = s.w * k,
+    h = s.h * k;
+  ctx.save();
+  ctx.translate(X(v.x), Y(v.y));
+  ctx.rotate(v.a);
+  if (dark > 0 && v.driver) {
+    ctx.fillStyle = `rgba(255,240,170,${0.22 * dark})`;
+    ctx.beginPath();
+    ctx.moveTo(w * 0.45, -h * 0.4);
+    ctx.lineTo(w * 0.45 + k * 3, -h * 1.6);
+    ctx.lineTo(w * 0.45 + k * 3, h * 1.6);
+    ctx.lineTo(w * 0.45, h * 0.4);
+    ctx.fill();
+  }
+  ctx.fillStyle = "#0006";
+  ctx.fillRect(-w / 2 + k * 0.08, -h / 2 + k * 0.08, w, h);
+  ctx.fillStyle = v.wreck ? "#3b3633" : v.col;
+  ctx.fillRect(-w / 2, -h / 2, w, h);
+  if (v.kind === "truck") {
+    ctx.fillStyle = v.wreck ? "#2b2725" : "#34495e";
+    ctx.fillRect(w * 0.22, -h / 2, w * 0.28, h);
+  }
+  if (v.kind === "pickup") {
+    ctx.fillStyle = "#0004";
+    ctx.fillRect(-w / 2 + w * 0.06, -h / 2 + h * 0.18, w * 0.42, h * 0.64);
+  }
+  ctx.fillStyle = v.wreck ? "#0000" : "#1b2631cc";
+  ctx.fillRect(
+    w * (v.kind === "truck" ? 0.3 : 0.12),
+    -h / 2 + h * 0.14,
+    w * 0.16,
+    h * 0.72,
+  );
+  if (v.kind === "police") {
+    ctx.fillStyle = v.driver && ((G.clock * 4) | 0) % 2 ? "#3d6bff" : "#ff3b3b";
+    ctx.fillRect(-w * 0.08, -h / 2, w * 0.14, h);
+  }
+  if (v.wreck) {
+    ctx.fillStyle = "#55555588";
+    ctx.beginPath();
+    ctx.arc(0, 0, h * 0.9, 0, 7);
+    ctx.fill();
+  }
   ctx.restore();
 }
-function render(){
-  const dpr=Math.min(2,devicePixelRatio||1),w=Math.round(cv.clientWidth*dpr),h=Math.round(cv.clientHeight*dpr);
-  if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h}
-  if(cam.follow&&G.sel&&!G.sel.gone){cam.cx=G.sel.x;cam.cy=G.sel.y}
-  const {ox,oy,vw,vh}=view(),k=w/vw,X=x=>(x-ox)*k,Y=y=>(y-oy)*k;
-  ctx.imageSmoothingEnabled=false;ctx.drawImage(town,ox*T,oy*T,vw*T,vw*T*h/w,0,0,w,h);
-  for(const l of G.L)if(l.bar>0){ctx.globalAlpha=.4+l.bar/170;ctx.fillStyle='#7a5530';for(const [x,y] of l.doors){ctx.fillRect(X(x),Y(y)+k*.15,k,k*.22);ctx.fillRect(X(x),Y(y)+k*.6,k,k*.22)}}
-  ctx.globalAlpha=1;const d=darkness();
-  for(const wi of G.WIN.values()){const x=wi.i%W,y=Math.floor(wi.i/W);if(x<ox-1||y<oy-1||x>ox+vw+1||y>oy+vh+1)continue;const px=X(x),py=Y(y),a=k*.15,b=k*.7;
-    ctx.fillStyle=wi.broken?'#161616':'#9fd3e8';ctx.fillRect(px+a,py+a,b,b);
-    if(wi.curtain&&!wi.broken){ctx.fillStyle=wi.col;if(wi.closed)ctx.fillRect(px+a,py+a,b,b);else{ctx.fillRect(px+a,py+a,b*.22,b);ctx.fillRect(px+a+b*.78,py+a,b*.22,b)}}
-    if(wi.broken&&wi.shards){ctx.fillStyle='#cfe9f3';ctx.fillRect(px+k*.3,py+k*.45,k*.12,k*.12);ctx.fillRect(px+k*.6,py+k*.25,k*.1,k*.1)}
-    if(wi.planks>0){ctx.fillStyle='#7a5530';for(let p=0;p<wi.planks;p++)ctx.fillRect(px,py+k*(.12+p*.28),k,k*.17)}}
-  for(const v of G.V)drawVehicle(v,X,Y,k,0);
-  if(d>0){ctx.fillStyle=`rgba(8,14,40,${d*.5})`;ctx.fillRect(0,0,w,h);ctx.fillStyle=`rgba(255,200,110,${d*.3})`;for(const s of G.S)if(alive(s)&&(s.sleeping||s.guarding)&&!s.inCar){ctx.beginPath();ctx.arc(X(s.x),Y(s.y),k*1.6,0,7);ctx.fill()}
-    for(const v of G.V)if(v.driver)drawVehicle(v,X,Y,k,d)}
-  if(G.sel&&alive(G.sel)){ctx.lineWidth=Math.max(1,k*.12);for(const o of G.S){if(o===G.sel||!alive(o))continue;const t=rel(G.sel,o).t;if(t<55&&t>20)continue;
-    ctx.strokeStyle=t>=55?`rgba(80,220,200,${.25+t/250})`:'rgba(255,80,80,.6)';ctx.beginPath();ctx.moveTo(X(G.sel.x),Y(G.sel.y));ctx.lineTo(X(o.x),Y(o.y));ctx.stroke()}}
-  ctx.lineWidth=Math.max(1,k*.12);ctx.strokeStyle='#fff3b0';
-  for(const s of G.shots){ctx.globalAlpha=s.l*4;ctx.beginPath();ctx.moveTo(X(s.x1),Y(s.y1));ctx.lineTo(X(s.x2),Y(s.y2));ctx.stroke()}
-  ctx.globalAlpha=1;const r=Math.max(1.6,k*.28);
-  for(const [t,c] of [['c','#8fb3d9'],['p','#3d6bff'],['i','#ff8a3d'],['z','#9be04a']]){ctx.fillStyle=c;ctx.beginPath();const rr=t==='z'?r*1.2:r;for(const a of G.ag)if(a.type===t&&!a.name&&!a.inCar){ctx.moveTo(X(a.x)+rr,Y(a.y));ctx.arc(X(a.x),Y(a.y),rr,0,6.283)}ctx.fill()}
-  for(const s of G.S){if(s.gone)continue;const R2=r*1.7;
-    if(!s.inCar){ctx.beginPath();ctx.arc(X(s.x),Y(s.y),R2,0,7);ctx.fillStyle=s.type==='s'?s.col:s.type==='i'?'#ff8a3d':'#9be04a';ctx.fill();ctx.lineWidth=Math.max(1.5,k*.14);ctx.strokeStyle=s.type==='s'?'#111':s.col;ctx.stroke()}
-    if(s===G.sel){ctx.strokeStyle='#fff';ctx.lineWidth=2*dpr;ctx.beginPath();ctx.arc(X(s.x),Y(s.y),(s.inCar?k*1.2:R2)+4*dpr,0,7);ctx.stroke()}}
-  ctx.textAlign='center';const fs=Math.max(10*dpr,k*1.05);
-  if(G.mallBox)label('Kingsmead Mall',X(G.mallBox.x0+G.mallBox.w/2),Y(G.mallBox.y0)-k*.2,fs*1.1);
-  const MAJOR=['church','police','hospital','school','station','supermarket','leisure','farmhouse','petrol','park','place'];
-  for(const l of G.L){const mine=G.sel&&l===G.sel.home;
-    if(['house','concourse'].includes(l.kind)&&!mine)continue;
-    if(l.kind==='field'&&l.name!=='Allotments')continue;
-    if(l.area==='mall'){if(k>=12)label(l.name,X(l.cx),Y(l.cy+.4),fs*.75);continue}
-    if(l.area==='industrial'&&k<9)continue;
-    if(!MAJOR.includes(l.kind)&&!mine&&k<8)continue;
-    label(l.name,X(l.cx),Y(l.kind==='place'?l.cy:l.y0)-k*.2,fs)}
-  if(k<9){const ind=G.L.filter(l=>l.area==='industrial');if(ind.length){const x0=Math.min(...ind.map(l=>l.x0)),x1=Math.max(...ind.map(l=>l.x0+l.w));label('Industrial estate',X((x0+x1)/2),Y(Math.min(...ind.map(l=>l.y0)))-k*.2,fs)}}
-  ctx.textAlign='left';
-  if(G.sel&&!G.sel.gone&&G.sel.th&&G.sel.thT>-20)bubble(X(G.sel.x),Y(G.sel.y),G.sel.th,dpr);
+function render() {
+  const dpr = Math.min(2, devicePixelRatio || 1),
+    w = Math.round(cv.clientWidth * dpr),
+    h = Math.round(cv.clientHeight * dpr);
+  if (cv.width !== w || cv.height !== h) {
+    cv.width = w;
+    cv.height = h;
+  }
+  if (cam.follow && G.sel && !G.sel.gone) {
+    cam.cx = G.sel.x;
+    cam.cy = G.sel.y;
+  }
+  const { ox, oy, vw, vh } = view(),
+    k = w / vw,
+    X = (x) => (x - ox) * k,
+    Y = (y) => (y - oy) * k;
+  ctx.imageSmoothingEnabled = false;
+  ctx.drawImage(town, ox * T, oy * T, vw * T, (vw * T * h) / w, 0, 0, w, h);
+  for (const l of G.L)
+    if (l.bar > 0) {
+      ctx.globalAlpha = 0.4 + l.bar / 170;
+      ctx.fillStyle = "#7a5530";
+      for (const [x, y] of l.doors) {
+        ctx.fillRect(X(x), Y(y) + k * 0.15, k, k * 0.22);
+        ctx.fillRect(X(x), Y(y) + k * 0.6, k, k * 0.22);
+      }
+    }
+  ctx.globalAlpha = 1;
+  const d = darkness();
+  for (const wi of G.WIN.values()) {
+    const x = wi.i % W,
+      y = Math.floor(wi.i / W);
+    if (x < ox - 1 || y < oy - 1 || x > ox + vw + 1 || y > oy + vh + 1)
+      continue;
+    const px = X(x),
+      py = Y(y),
+      a = k * 0.15,
+      b = k * 0.7;
+    ctx.fillStyle = wi.broken ? "#161616" : "#9fd3e8";
+    ctx.fillRect(px + a, py + a, b, b);
+    if (wi.curtain && !wi.broken) {
+      ctx.fillStyle = wi.col;
+      if (wi.closed) ctx.fillRect(px + a, py + a, b, b);
+      else {
+        ctx.fillRect(px + a, py + a, b * 0.22, b);
+        ctx.fillRect(px + a + b * 0.78, py + a, b * 0.22, b);
+      }
+    }
+    if (wi.broken && wi.shards) {
+      ctx.fillStyle = "#cfe9f3";
+      ctx.fillRect(px + k * 0.3, py + k * 0.45, k * 0.12, k * 0.12);
+      ctx.fillRect(px + k * 0.6, py + k * 0.25, k * 0.1, k * 0.1);
+    }
+    if (wi.planks > 0) {
+      ctx.fillStyle = "#7a5530";
+      for (let p = 0; p < wi.planks; p++)
+        ctx.fillRect(px, py + k * (0.12 + p * 0.28), k, k * 0.17);
+    }
+  }
+  for (const v of G.V) drawVehicle(v, X, Y, k, 0);
+  if (d > 0) {
+    ctx.fillStyle = `rgba(8,14,40,${d * 0.5})`;
+    ctx.fillRect(0, 0, w, h);
+    ctx.fillStyle = `rgba(255,200,110,${d * 0.3})`;
+    for (const s of G.S)
+      if (alive(s) && (s.sleeping || s.guarding) && !s.inCar) {
+        ctx.beginPath();
+        ctx.arc(X(s.x), Y(s.y), k * 1.6, 0, 7);
+        ctx.fill();
+      }
+    for (const v of G.V) if (v.driver) drawVehicle(v, X, Y, k, d);
+  }
+  if (G.sel && alive(G.sel)) {
+    ctx.lineWidth = Math.max(1, k * 0.12);
+    for (const o of G.S) {
+      if (o === G.sel || !alive(o)) continue;
+      const t = rel(G.sel, o).t;
+      if (t < 55 && t > 20) continue;
+      ctx.strokeStyle =
+        t >= 55 ? `rgba(80,220,200,${0.25 + t / 250})` : "rgba(255,80,80,.6)";
+      ctx.beginPath();
+      ctx.moveTo(X(G.sel.x), Y(G.sel.y));
+      ctx.lineTo(X(o.x), Y(o.y));
+      ctx.stroke();
+    }
+  }
+  ctx.lineWidth = Math.max(1, k * 0.12);
+  ctx.strokeStyle = "#fff3b0";
+  for (const s of G.shots) {
+    ctx.globalAlpha = s.l * 4;
+    ctx.beginPath();
+    ctx.moveTo(X(s.x1), Y(s.y1));
+    ctx.lineTo(X(s.x2), Y(s.y2));
+    ctx.stroke();
+  }
+  ctx.globalAlpha = 1;
+  const r = Math.max(1.6, k * 0.28);
+  for (const [t, c] of [
+    ["c", "#8fb3d9"],
+    ["p", "#3d6bff"],
+    ["i", "#ff8a3d"],
+    ["z", "#9be04a"],
+  ]) {
+    ctx.fillStyle = c;
+    ctx.beginPath();
+    const rr = t === "z" ? r * 1.2 : r;
+    for (const a of G.ag)
+      if (a.type === t && !a.name && !a.inCar) {
+        ctx.moveTo(X(a.x) + rr, Y(a.y));
+        ctx.arc(X(a.x), Y(a.y), rr, 0, 6.283);
+      }
+    ctx.fill();
+  }
+  for (const s of G.S) {
+    if (s.gone) continue;
+    const R2 = r * 1.7;
+    if (!s.inCar) {
+      ctx.beginPath();
+      ctx.arc(X(s.x), Y(s.y), R2, 0, 7);
+      ctx.fillStyle =
+        s.type === "s" ? s.col : s.type === "i" ? "#ff8a3d" : "#9be04a";
+      ctx.fill();
+      ctx.lineWidth = Math.max(1.5, k * 0.14);
+      ctx.strokeStyle = s.type === "s" ? "#111" : s.col;
+      ctx.stroke();
+    }
+    if (s === G.sel) {
+      ctx.strokeStyle = "#fff";
+      ctx.lineWidth = 2 * dpr;
+      ctx.beginPath();
+      ctx.arc(X(s.x), Y(s.y), (s.inCar ? k * 1.2 : R2) + 4 * dpr, 0, 7);
+      ctx.stroke();
+    }
+  }
+  ctx.textAlign = "center";
+  const fs = Math.max(10 * dpr, k * 1.05);
+  if (G.mallBox)
+    label(
+      "Kingsmead Mall",
+      X(G.mallBox.x0 + G.mallBox.w / 2),
+      Y(G.mallBox.y0) - k * 0.2,
+      fs * 1.1,
+    );
+  const MAJOR = [
+    "church",
+    "police",
+    "hospital",
+    "school",
+    "station",
+    "supermarket",
+    "leisure",
+    "farmhouse",
+    "petrol",
+    "park",
+    "place",
+  ];
+  for (const l of G.L) {
+    const mine = G.sel && l === G.sel.home;
+    if (["house", "concourse"].includes(l.kind) && !mine) continue;
+    if (l.kind === "field" && l.name !== "Allotments") continue;
+    if (l.area === "mall") {
+      if (k >= 12) label(l.name, X(l.cx), Y(l.cy + 0.4), fs * 0.75);
+      continue;
+    }
+    if (l.area === "industrial" && k < 9) continue;
+    if (!MAJOR.includes(l.kind) && !mine && k < 8) continue;
+    label(l.name, X(l.cx), Y(l.kind === "place" ? l.cy : l.y0) - k * 0.2, fs);
+  }
+  if (k < 9) {
+    const ind = G.L.filter((l) => l.area === "industrial");
+    if (ind.length) {
+      const x0 = Math.min(...ind.map((l) => l.x0)),
+        x1 = Math.max(...ind.map((l) => l.x0 + l.w));
+      label(
+        "Industrial estate",
+        X((x0 + x1) / 2),
+        Y(Math.min(...ind.map((l) => l.y0))) - k * 0.2,
+        fs,
+      );
+    }
+  }
+  ctx.textAlign = "left";
+  if (G.sel && !G.sel.gone && G.sel.th && G.sel.thT > -20)
+    bubble(X(G.sel.x), Y(G.sel.y), G.sel.th, dpr);
 }
 
 export { cv, ctx, cam, view, label, bubble, drawVehicle, render };
