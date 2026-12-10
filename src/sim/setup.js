@@ -5,7 +5,7 @@ import { drawTown } from '../render/town.js';
 import { P } from '../settings.js';
 import { countHomes, inside, mk, quietSpot } from './movement.js';
 import { COPS, FAMILY, FIRST, HUES, SUR, has, link, profiles, rel, traits } from './people.js';
-import { log } from './time.js';
+import { log, say } from './time.js';
 import { spawnVehicles } from './vehicles.js';
 import { genTown } from '../world/generate.js';
 import { KIND } from '../world/locations.js';
@@ -57,13 +57,17 @@ function reset(nt){
   spawnVehicles(house);
   // patient zero: someone who woke up feverish at home this morning and will turn in the small hours, among their family
   const fams=shuffle(G.ag.filter(a=>a.type==='c'&&G.ag.some(b=>b!==a&&b.type==='c'&&b.home===a.home)));
-  for(let i=0;i<P.z0;i++){const a=fams.find(c=>c.type==='c');
+  // the first one is a named survivor, so you can follow what happens to them and their family
+  const pz0=pick(G.S.filter(s=>(s.home.kind==='house'||s.home.kind==='farmhouse')&&G.S.some(o=>o!==s&&o.home===s.home)));
+  if(pz0&&P.z0>0){pz0.type='i';pz0.pz=true;pz0.t=rnd(19,22)*DAY/24;pz0.status='Feverish';pz0.goal=null;G.sel=pz0}
+  for(let i=pz0?1:0;i<P.z0;i++){const a=fams.find(c=>c.type==='c');
     if(a){a.type='i';a.pz=true;a.t=rnd(19,22)*DAY/24;const[x,y]=inside(a.home);a.x=x;a.y=y;a.path=null;a.goL=null;a.wait=0}
     else{const[x,y]=quietSpot(),z=mk('z',x,y);z.p0=true;G.ag.push(z)}}
   if(G.onReset)G.onReset();
   log(null,`The outbreak begins. ${G.S.length} survivors in ${house.length} households are holed up around town.`,0,'start');
   countHomes();
-  for(const a of G.ag)if(a.pz)log(null,`At ${a.home.name}, someone woke up this morning burning with fever and has gone back to bed.`,0,'start');
+  for(const a of G.ag)if(a.pz&&a.name){log(a,`${a.first} woke up this morning burning with fever and has gone back to bed.`,0,'start');say(a,'I feel awful. Just need to sleep it off.')}
+  for(const a of G.ag)if(a.pz&&!a.name)log(null,`At ${a.home.name}, someone woke up this morning burning with fever and has gone back to bed.`,0,'start');
 }
 
 export { reset };
