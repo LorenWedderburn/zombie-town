@@ -62,6 +62,8 @@ src/
     home-life.js        everyday use of rooms: beds, sofas, tables, kitchens, windows
     mind.js             survivor utility AI: scoring options and choosing goals
     social.js           sharing, refusing, bandaging, stealing, warnings, grief
+    secrets.js          hidden bites: deciding to hide one, clothes covering it, others
+                        noticing, and caring for, locking in or throwing out the bitten
     survivor.js         per-tick survivor update: needs, combat, sleep, goals
     civilians.js        civilian daily routines
     police.js           arrests while unaware, lethal force once they know

@@ -7,6 +7,7 @@ import { queueAction } from "../sim/actions.js";
 import { solid } from "../sim/movement.js";
 import { KL, SPEEDS, TRAITDESC, alive, rel } from "../sim/people.js";
 import { buildReport, reportText } from "../sim/report.js";
+import { covered } from "../sim/secrets.js";
 import { reset } from "../sim/setup.js";
 import { darkness, dayNo, stamp } from "../sim/time.js";
 import { newSeed } from "../rng.js";
@@ -17,6 +18,21 @@ const status = (s) =>
 const tcol = (t) => (t >= 60 ? "#50dcc8" : t >= 35 ? "#e0a94a" : "#e8584a");
 const barHTML = (l, v, c) =>
   `<div class="bar"><span>${l}</span><i><b style="width:${Math.round(v)}%;background:${c}"></b></i><em>${Math.round(v)}</em></div>`;
+// the three character attributes in plain words (1 to 10 underneath)
+const word = (v, lo, mid, hi) => (v <= 3 ? lo : v <= 7 ? mid : hi);
+const character = (s) =>
+  s.honesty == null
+    ? ""
+    : [
+        word(s.honesty, "Lies easily", "Honest enough", "Painfully honest"),
+        word(
+          s.selfPreservation,
+          "Puts others first",
+          "Looks out for themselves",
+          "Survival comes first",
+        ),
+        word(s.perception, "Misses things", "Fairly observant", "Sharp-eyed"),
+      ].join(" · ");
 function fileUI() {
   if (!G.sel) {
     $("file").innerHTML =
@@ -35,7 +51,9 @@ function fileUI() {
   <div class="fam">${esc(s.sur)} household · home: ${esc(s.home.name)} (barricade ${Math.round(s.home.bar)}%)</div>
   <div class="traits">${s.traits.map((t) => `<span class="tag">${esc(t)}</span>`).join("")}${s.gun ? '<span class="tag">Armed</span>' : ""}</div>
   <div class="tdesc">${s.traits.map((t) => `<div><b>${esc(t)}:</b> ${esc(TRAITDESC[t] || "")}</div>`).join("")}</div>
-  <div class="goal">${esc(status(s))}</div><div class="fam">Understanding: ${KNOWL[KNOW(s)]}${s.type === "i" ? " · bitten" : ""}</div>
+  <div class="goal">${esc(status(s))}</div><div class="fam">Understanding: ${KNOWL[KNOW(s)]}${s.type === "i" ? " · bitten" : ""}${s.hidBite ? " · hiding a bite" : ""}</div>
+  <div class="fam">${character(s)}</div>
+  ${s.clothes ? `<div class="fam">Wearing ${s.clothes.sleeves === "long" ? "long sleeves" : "short sleeves"} and ${s.clothes.legs}${s.hidBite ? ` · bite on the ${s.biteSpot}, ${covered(s, s.biteSpot) ? "covered" : "on show"}` : ""}</div>` : ""}
   ${s.th && s.type === "s" ? `<div class="thought">“${esc(s.th)}”</div>` : '<div style="height:10px"></div>'}
   <div class="bars">${barHTML("Knows", s.aw, "#ffd34d").replace(`<em>${Math.round(s.aw)}</em>`, `<em></em>`)}${barHTML("Health", Math.max(0, s.hp), "#e8584a")}${barHTML("Hunger", s.hunger, "#e0a94a")}${barHTML("Thirst", s.thirst, "#5aa9e6")}${barHTML("Tiredness", s.fatigue, "#9b8be0")}${barHTML("Fear", s.fear, "#d46fb0")}</div>
   <div class="inv"><span class="tag">Food ${inv.food}</span><span class="tag">Water ${inv.water}</span><span class="tag">Bandages ${inv.meds}</span><span class="tag">Ammo ${inv.ammo}</span><span class="tag">Planks ${inv.planks}</span><span class="tag">Kills ${s.kills}</span></div>

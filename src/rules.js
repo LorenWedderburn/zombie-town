@@ -496,6 +496,70 @@ const RULES = {
     secondTraitChance: 0.55, // chance a survivor has a second trait
   },
 
+  // ---- Character attributes: numbers from 1 to 10, random for each survivor for now ----
+  character: {
+    honesty: [1, 10], // how readily they tell the truth when it costs them
+    selfPreservation: [1, 10], // how much they put their own survival first
+    perception: [1, 10], // how much they notice about the people around them
+  },
+
+  // ---- Clothing: what each survivor wears, and which bites it covers ----
+  // Sleeves cover the arms, trousers cover the legs, any top covers the torso, nothing covers the
+  // neck. The run starts in mid-August, so plenty of people are in short sleeves. (Weather, later,
+  // can change what people wear, and covering up on a hot day can look suspicious.)
+  clothing: {
+    longSleeves: 0.45, // chance a survivor starts in long sleeves
+    trousers: 0.7, // chance a survivor starts in trousers rather than shorts or a skirt
+  },
+
+  // ---- Where a bite lands: each spot's share of bites ----
+  biteSpots: { arm: 0.4, leg: 0.3, torso: 0.15, neck: 0.15 },
+
+  // ---- Secrets: hiding a bite ----
+  secrets: {
+    // the chance a bitten survivor keeps it to themselves is the sum of these, kept between 0 and 1
+    hideBase: -0.2, // starting point
+    hideCovered: 0.15, // added when clothes already cover the bite
+    hideNeck: 0.3, // taken off for a neck bite, which no clothes can cover
+    hidePerDishonesty: 0.06, // added for each point of honesty below 10
+    hidePerSelfPreservation: 0.05, // added for each point of self-preservation
+    hideFear: 0.25, // added at full fear (less when calmer)
+    hideTrust: 0.35, // taken off when they fully trust their household (less when they don't)
+    // nobody can hide a bite another survivor saw happen (see awareness.witnessRange)
+    // noticing: checked every in-game hour for each person who could notice and is close by
+    noticeRange: 5, // tiles: close enough to notice anything (or anywhere under the same roof)
+    noticeHours: 6, // hours of each other's company a day: the daily chance is spread over these
+    noticeFamilyTrust: 70, // family who trust them at least this much are close enough to notice
+    perceptiveAt: 7, // anyone with perception this high might notice too
+    noticePerDay: 0.4, // daily chance of noticing, before the extras below...
+    noticePerPerception: 0.08, // ...plus this for each point of perception
+    noticeMedic: 0.6, // extra daily chance for a Medic
+    noticeFamily: 0.6, // extra daily chance for close family
+    noticeCovered: 0.5, // the chance is multiplied by this when clothes cover the bite
+    noticeNeck: 1.5, // ...and by this for a neck bite
+    noticeWorsening: 2, // the chance grows as the fever shows: up to 1 + this times as likely near the end
+    // the last part of the fever: they can't keep going and lie down at home, saying it's nothing
+    lieDownFor: 4, // beats before turning that a hidden bite sends someone to bed
+    // what the finder does: each option gets a weight and one is picked at random by weight
+    care: 0.4, // look after them as best they can (plus how much the finder trusts them)
+    careMedic: 0.5, // extra for a Medic
+    careGenerous: 0.3, // extra for someone Generous
+    careUnaware: 0.4, // extra if the finder doesn't yet know what a bite means
+    quarantine: 0.4, // lock them in a room at home
+    quarantineKnows: 0.6, // extra if the finder knows the truth
+    throwOut: 0.6, // make them leave (times how little the finder trusts them)
+    throwOutSelfish: 0.4, // extra for someone Selfish
+    throwOutCowardly: 0.4, // extra for someone Cowardly
+    throwOutKnows: 0.3, // extra if the finder knows the truth
+    // trust: finding out someone lied hurts; how they're treated matters to them
+    liedTo: -12, // trust everyone in the household loses in someone who hid a bite from them
+    caredFor: 20, // trust the bitten person gains in someone who looks after them anyway
+    quarantined: -10, // trust they lose in someone who locks them in
+    thrownOut: -40, // trust they lose in someone who throws them out
+    familyThrownOut: -20, // trust the rest of the family lose in someone who throws out one of their own
+    exileDistance: 8, // tiles: someone thrown out goes to the nearest empty building at least this far away
+  },
+
   // ---- A new run: who starts where, with what, knowing whom ----
   start: {
     householdSizes: [1, 2, 2, 3, 3, 4], // picked at random for each household

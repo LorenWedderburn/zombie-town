@@ -34,6 +34,8 @@ function buildReport() {
   push(firstOf("warn"), "First warning:");
   push(firstOf("fortify"), "First barricade:");
   push(firstOf("evacuate"), "First evacuation:");
+  push(firstOf("hide"), "First hidden bite:");
+  push(firstOf("discover"), "First secret found out:");
   for (const e of G.events)
     if (e.kind === "radio" || e.kind === "breach" || e.kind === "horde")
       push(e);
@@ -46,13 +48,16 @@ function buildReport() {
   const fates = G.S.map((s) => ({
     name: `${s.name}, ${s.age}`,
     col: s.col,
-    alive: alive(s),
-    fate: alive(s)
-      ? s.type === "i"
-        ? "Alive, but bitten"
-        : "Alive"
-      : `${cap(s.fate || "lost")}, day ${s.fateDay || "?"}` +
-        (s.gone ? ", later put down" : ""),
+    alive: alive(s) || (s.type === "i" && !s.gone),
+    fate:
+      alive(s) || (s.type === "i" && !s.gone)
+        ? s.type === "i"
+          ? "Alive, but bitten"
+          : s.hidBite
+            ? "Alive, but hiding a bite"
+            : "Alive"
+        : `${cap(s.fate || "lost")}, day ${s.fateDay || "?"}` +
+          (s.gone ? ", later put down" : ""),
     kills: s.kills,
     helped: s.st.shared + s.st.healed,
     saved: s.st.saved,
@@ -169,6 +174,9 @@ function buildReport() {
         "evacuate",
         "crash",
         "fuel",
+        "hide",
+        "discover",
+        "secret",
       ].includes(e.kind) ||
       (e.kind === "death" && /bed|hospital|starved/.test(e.txt)),
   );
@@ -183,7 +191,7 @@ function buildReport() {
     ["Townsfolk left", `${civNow} of ${civStart}`],
     ["Peak zombies", G.peakZ],
     ["Zombies put down", G.kills],
-    ["Bites", n("bite")],
+    ["Bites", n("bite") + n("hide")],
     ["Acts of kindness", n("share") + n("heal")],
     ["Refusals", n("refuse")],
     ["Thefts", n("betrayal")],
@@ -200,8 +208,29 @@ function buildReport() {
     ["Town seed", G.townSeed],
     ["Run seed", G.runSeed],
   ];
+  // secrets: every bite someone tried to keep to themselves, and how it ended
+  const secrets = G.S.filter((s) => s.secret).map((s) => {
+    const sc = s.secret,
+      how =
+        sc.outcome ||
+        (alive(s) && s.hidBite
+          ? "still hiding it at the end"
+          : "nobody found out"),
+      end =
+        alive(s) || (s.type === "i" && !s.gone)
+          ? s.type === "i"
+            ? "Still alive, feverish."
+            : "Still on their feet."
+          : `${cap(s.fate || "lost")}, day ${s.fateDay || "?"}.`;
+    return `${s.name} hid a bite on the ${sc.spot} (${sc.at}): ${how}. ${end}`;
+  });
+  const told = G.events.filter(
+    (e) => e.kind === "bite" && e.who != null,
+  ).length;
   return {
     outcome,
+    secrets,
+    told,
     stats,
     timeline: tl.slice(0, 18),
     fates,
@@ -244,6 +273,10 @@ function reportText(r) {
     ...(r.rifts.length
       ? r.rifts.map((b) => `${b.txt} (${b.k}), trust ${b.d}`)
       : ["None yet"]),
+    "",
+    "SECRETS",
+    `Bites owned up to straight away: ${r.told}. Bites kept secret: ${r.secrets.length}.`,
+    ...r.secrets,
     "",
     "NOTABLE MOMENTS",
     ...r.stories.map((e) => `${e.t}  ${e.txt}`),

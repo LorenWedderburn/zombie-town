@@ -3,6 +3,7 @@ import { G } from "../state.js";
 import { DAY, DT, TS, dist, pick, rnd } from "../core.js";
 import { P } from "../settings.js";
 import { RULES } from "../rules.js";
+import { hiddenTick, secretTurn, secretsHour } from "./secrets.js";
 import { applyActions } from "./actions.js";
 import { radioTick, report, witness } from "./awareness.js";
 import { civRoutine } from "./civilians.js";
@@ -38,6 +39,7 @@ function step() {
     Math.floor(G.clock / (DAY / 24)) !== Math.floor((G.clock - DT) / (DAY / 24))
   ) {
     countHomes();
+    secretsHour();
     let c = 0,
       p = 0,
       z = 0,
@@ -82,8 +84,11 @@ function step() {
     if (a.dead) continue;
     if (a.inCar && !a.name) continue;
     if (a.type === "s") {
-      survivor(a, night);
-      continue;
+      if (a.hidBite) hiddenTick(a);
+      if (a.type === "s") {
+        survivor(a, night);
+        continue;
+      }
     }
     a.cd -= DT;
     a.a += rnd(-1, 1) * DT * 2.5;
@@ -231,14 +236,11 @@ function step() {
             a.p0 = true;
           }
         }
-        if (a.name)
-          turn(
-            a,
-            a.bedL && inL(a, a.bedL)
-              ? `died in ${a.bedL.kind === "hospital" ? "a hospital bed" : "bed"} and got back up`
-              : "has turned",
-          );
-        else {
+        if (a.name) {
+          turn(a, secretTurn(a));
+          // someone locked in at home stays shut in there after turning
+          if (a.quarantined && a.bedL && inL(a, a.bedL)) a.jail = a.bedL;
+        } else {
           a.type = "z";
           if (a.pz) {
             a.pz = false;

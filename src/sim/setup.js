@@ -135,6 +135,18 @@ function reset(townSeed, runSeed, replay = []) {
         lead: null,
         esc: null,
         repT: 0,
+        // character attributes, 1 to 10 (random for now)
+        honesty: ri(...RULES.character.honesty),
+        selfPreservation: ri(...RULES.character.selfPreservation),
+        perception: ri(...RULES.character.perception),
+        // a bite they're keeping to themselves, and how that story went
+        hidBite: false,
+        secret: null,
+        clothes: {
+          sleeves: random() < RULES.clothing.longSleeves ? "long" : "short",
+          legs: random() < RULES.clothing.trousers ? "trousers" : "shorts",
+        },
+        biteSpot: null,
       });
       s.name = s.first + " " + sur;
       if (home.kind === "farmhouse" && !has(s, "Farmer"))

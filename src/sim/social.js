@@ -8,6 +8,7 @@ import { FAMILY, alive, has, rel, trust } from "./people.js";
 import { dayNo, log, say, stamp } from "./time.js";
 import { random } from "../rng.js";
 import { RULES } from "../rules.js";
+import { biteSpot, hideBite, willHide } from "./secrets.js";
 
 function willing(s, o, key) {
   const need = key === "food" ? s.hunger : s.thirst;
@@ -161,9 +162,16 @@ function credit(s, z) {
   }
 }
 function infect(v) {
+  if (v.hidBite) return; // already carrying a bite they're hiding
+  const t = rnd(...RULES.infection.namedTurn) * TS;
+  v.biteSpot = biteSpot();
+  if (willHide(v)) {
+    hideBite(v, t);
+    return;
+  }
   report(RULES.radio.namedBitten.weight);
   v.type = "i";
-  v.t = rnd(...RULES.infection.namedTurn) * TS;
+  v.t = t;
   v.goal = null;
   v.sleeping = false;
   v.guarding = false;
@@ -171,7 +179,7 @@ function infect(v) {
   v.status = "Feverish";
   v.aw = Math.min(100, v.aw + RULES.awareness.bitten);
   say(v, "I've been bitten…");
-  log(v, `${v.first} was bitten.`, 0, "bite");
+  log(v, `${v.first} was bitten on the ${v.biteSpot}.`, 0, "bite");
   witness(v.x, v.y, RULES.awareness.seeBite);
 }
 function turn(s, why) {
