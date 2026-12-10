@@ -55,8 +55,9 @@ function countHomes(){for(const l of G.L)l.occ=0;for(const a of G.ag)if(!a.dead&
 function access(a,l){
   if(!RESK.has(l.kind)||a.home===l||a.type==='p')return 'key';
   if(a.type!=='s')return null;
-  const o=l.owner;if(o&&alive(o))return rel(o,a).t>=65?'letin':null;
-  const k=KNOW(a);return k===2||(k===1&&!(l.occ>0))||(k>=1&&l.broken)?'break':null}
+  const res=G.S.filter(o=>o!==a&&alive(o)&&o.home===l);if(res.length)return res.some(o=>rel(o,a).t>=65)?'letin':null;
+  // for now only empty homes (no living townsfolk left); occupied homes wait for the character model
+  return KNOW(a)>=1&&!(l.occ>0)?'break':null}
 const BQ={who:null,dest:-1};
 function resOK(n,b0){const b=bid[n];if(b<0||b===b0||b===BQ.dest)return true;const l=G.L[b];if(!RESK.has(l.kind))return true;return BQ.who?!!access(BQ.who,l):false}
 const asWho=(who,dest,fn)=>{BQ.who=who;BQ.dest=dest;try{return fn()}finally{BQ.who=null;BQ.dest=-1}};

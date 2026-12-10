@@ -26,11 +26,12 @@ These came out of planning and should guide every session.
 - **Floors:** houses, flats and big buildings get upper floors with stairs; upstairs is the safest place to sleep and the easiest place to get trapped.
 - **Radio:** driven by reports reaching the authorities, not a fixed schedule. Officials dither, so broadcasts come late, vary run to run, and may never reach the truth; people often have to work it out themselves or from rumours.
 - **Phones and walkie-talkies:** calls carry warnings and rumours between trusted people, 999 calls feed the radio, networks fail early, and walkie-talkies outlast them but can be overheard.
-- **Scale:** aim for a town of about 7,500 people. The structure that makes this possible (a bigger map, full and light detail, a Web Worker) is built early, in Sessions 3 and 4, so every later system is written with it in mind. Pure speed tuning waits until the end, when it's clear what is actually slow.
+- **Scale:** aim for a town of about 7,500 people. The structure that makes this possible (a bigger map, full and light detail, a Web Worker) is built early, in Sessions 6 and 7, after a three-session story preview, so every later system is written with it in mind. Pure speed tuning waits until the end, when it's clear what is actually slow.
 - **Characters:** three layers. **Attributes** (1–10, mostly fixed, starting ranges set by age): strength, stamina, speed, toughness, perception (physical); nerve, bravery, wits, resolve (mental); leadership, persuasion, honesty, temper (social); self-preservation (how much they put their own survival first) and circle of care (how far their concern reaches: self, family, friends, people they know, everyone). Circles can shrink under pressure (grief, hunger, betrayal) and widen when a stranger saves them. **Skills** that improve with use: sneaking, melee, firearms, medicine, mechanics, carpentry, farming, cooking, scavenging, driving. **Traits** stay as quirks on top (Night owl, Ex-cop, Farmer…). Every stat must change a decision or a story, or it goes.
 - **Homes:** private. You get in with your own key, by being let in by people who trust you, or by breaking in once things have fallen apart.
-- **Outbreak start:** a single patient zero, a named survivor infected at home among family, who turns overnight and starts selected so you can follow them. No scattered zombies at the start.
-- **Pace:** a 10-minute day at 1×, so people can get to work and back in a day; long runs lean on 32×, 64× and director mode.
+- **Outbreak start:** a single patient zero who varies each run (who, where, how they turn) and always gets a roster card so you can follow them.
+- **Seeing the numbers:** stats are hidden behind plain descriptions, with an easy toggle to show them while building. Decide near the end whether the toggle stays. No scattered zombies at the start.
+- **Pace:** a 10-minute day at 1×, so people can get to work and back in a day. A full run should take an evening (about 45–90 minutes) with director mode stopping for 10–20 moments, so 64× must stay smooth at full population. Runs can be saved mid-way and resumed.
 - **Parked:** a rival challenging the leader (revisit if the middle of runs drags).
 
 # Foundation
@@ -60,7 +61,43 @@ These came out of planning and should guide every session.
 
 ---
 
-## Session 3: Bigger town
+# Story preview: a first taste of emergent drama
+
+Three mostly social sessions before the engine work, so runs already throw up dilemmas: a hidden bite, a hard choice about an arm, and a group that remembers who did what.
+
+---
+
+## Session 3: Hiding a bite
+
+> Add the first three character attributes early, as numbers from 1 to 10 in `rules.js` with plain-English comments: **honesty**, **self-preservation** and **perception** (random per survivor for now; Session 9 folds them into the full character model). Bitten survivors may hide it, depending on honesty, self-preservation, fear and trust in their household. Hidden bites look normal to others. Medics, very close family and anyone with high perception have a daily chance to notice. If it's found before they turn, that's a big trust event, positive or negative depending on how people react (care for them, quarantine them, or throw them out). If it isn't found, they turn inside the household. Log discoveries and add a "Secrets" section to the report.
+
+**Done when:** a seeded run produces a hidden bite that is either discovered or turns inside a home, and the report tells the story.
+
+---
+
+## Session 4: Amputation
+
+> Give each bite a location (arm, leg, torso, neck); only arm and leg bites are treatable. Add amputation as a way to save a bitten survivor: it only works within a short window after the bite (in `rules.js`, about two in-game hours), so a hidden bite usually means it's too late. Nobody knows it works at first. The knowledge spreads like awareness, from someone trying it or from a radio broadcast, if one ever comes, and a false remedy ("burn the wound") can spread first. Success depends on who does it (Medics best), bandages or medicine to hand, and being at the hospital or clinic. Failure can still mean death from blood loss, or turning anyway. Survivors who make it keep a lasting effect: a lost leg means slower movement and no running; a lost arm means poor shooting and no driving. The patient's consent, who does it and who hesitates are big trust events. Show it in the survivor file, log it as a story, and add outcomes to the report.
+
+**Done when:** a seeded run includes an amputation attempt that succeeds or fails, and the report tells who acted, who hesitated and how it ended.
+
+---
+
+## Session 5: Memories
+
+> Give survivors memories. Add a `memories` list to each survivor recording notable events involving other people (shared with me, refused me, stole from me, saved me, kept watch over me, warned me, abandoned me), with the day. Make memories matter: survivors won't ask someone who refused them, will rush to help someone who saved them, and get wary when someone who stole from them comes close. Show the five most recent memories in the survivor file and add a "Grudges and debts" section to the run report. New numbers go in `rules.js`.
+
+**Done when:** a 10-day seeded run shows at least one decision clearly caused by a memory, in the log or the report.
+
+---
+
+# Scale foundations
+
+The structural work for a town of about 7,500 people, done before the rest of the ingredients so they're written with it in mind.
+
+---
+
+## Session 6: Bigger town
 
 > Make the town big enough for about 7,500 people: a map about 4–6 times larger with around 3,000 homes, still grown organically (more estates, a second retail area, more pubs and corner shops, villages and farms further out). Keep the shared route maps (`flowTo()`) for shared places such as shops, workplaces, the hospital and the police station. For homes, use a two-level route: a district map to get near, then a short local search, so memory stays small. Add a minimap and make the camera start on the town centre. Keep the default population where it is for now; this session is about space, not numbers.
 
@@ -68,15 +105,15 @@ These came out of planning and should guide every session.
 
 ---
 
-## Session 4: Full and light detail
+## Session 7: Full and light detail
 
-> Split the simulation into full detail and light detail. Named survivors, anyone within a set distance of them or of a zombie, and anyone on screen get the full simulation. Everyone else follows a cheap schedule model: they jump between home, work and shops on the clock, with no walking, sensing or furniture, and switch to full detail the moment something comes near. Write down in README.md how a new system should treat light-detail people (for example, rumours and phone calls reach them, but they don't scavenge). Move the simulation into a Web Worker that sends positions to the renderer each frame. The UI and director mode stay on the main thread. Seeded runs must stay exact.
+> Split the simulation into full detail and light detail. Named survivors, anyone within a set distance of them or of a zombie, and anyone on screen get the full simulation. Everyone else follows a cheap schedule model: they jump between home, work and shops on the clock, with no walking, sensing or furniture, and switch to full detail the moment something comes near. Write down in README.md how a new system should treat light-detail people (for example, rumours and phone calls reach them, but they don't scavenge), and decide how a light-detail household answers the door to someone fleeing (it switches to full detail when someone knocks). Move the simulation into a Web Worker that sends positions to the renderer each frame. The UI and director mode stay on the main thread. Seeded runs must stay exact.
 
 **Done when:** 7,500 people run at 4× in Chrome at 60fps, a followed survivor's story looks the same as in a small town, `npm run check-seed` passes, and the README explains the two levels of detail.
 
 ---
 
-## Session 5: Fixed town
+## Session 8: Fixed town
 
 > Make one fixed town the default. Add a "Save this town" option that stores the current town seed as the default town, and a setting to switch between the fixed town and a newly generated one each run. Let the fixed town have a name, and give its roads names (generated from a list of English street names, editable in a small `src/world/town-names.js` file) shown on the map when zoomed in. Landmarks keep their names. The run report names the town.
 
@@ -88,19 +125,19 @@ These came out of planning and should guide every session.
 
 These produce a story on almost every run and build on systems that already exist (trust, awareness, infection, location stock). Ages and stats come first because almost everything after depends on them.
 
-## Session 6: Ages, stats and inventories
+## Session 9: Ages, stats and inventories
 
 > Give every person (survivors and civilians) an age group (child, adult or elderly) and stats derived from it with individual variation: speed, strength, stamina and health, all set in `rules.js`. Adults are most of the cast; each run should have some children and some elderly people, mostly inside families. Children are fast but weak, can't carry much or fight, and never do dangerous chores. Elderly people are slower, with less stamina, more often have medical needs, but bring skills and judgement. Replace unlimited inventories with a carry limit set by strength (items have weights), so supply runs mean choosing what to bring. Stats affect movement, fleeing, fighting, carrying and recovery. Households with children or elderly members weigh them in decisions like evacuating or long runs. Keep anything that happens to children off-screen in tone: logged plainly, never dwelt on. Show age and stats in the survivor file.
 
-> Use the full character model from the design decisions: give everyone the 15 attributes (including self-preservation and circle of care) (age sets the starting ranges, with individual variation) and the 10 skills, all defined in `rules.js` with a plain-English line on what each one affects. Skills rise slowly when used (a successful scavenge, a treated wound, a fixed car) and the log notes milestones ("Theo is getting good at sneaking"). Wire up the physical attributes and the skills that existing systems already use (searching, healing, fighting, driving, barricading, farming). Mental and social attributes are stored and shown, ready for the sessions that use them (Memories, Rumours, Hiding a bite, Values and mood, Leaders, Hoarding and lying). Self-preservation and circle of care replace the Generous and Selfish traits, and drive the decisions those traits drove now: sharing food and bandages, going back for someone, carrying the sick, and letting people in. The circle uses the existing family, friend and acquaintance relationships. Show attributes and skills in the survivor file as small bars.
+> Use the full character model from the design decisions: give everyone the 15 attributes (including self-preservation and circle of care) (age sets the starting ranges, with individual variation) and the 10 skills, all defined in `rules.js` with a plain-English line on what each one affects. Skills rise slowly when used (a successful scavenge, a treated wound, a fixed car) and the log notes milestones ("Theo is getting good at sneaking"). Wire up the physical attributes and the skills that existing systems already use (searching, healing, fighting, driving, barricading, farming). Fold in honesty, self-preservation and perception from Session 3. Mental and social attributes are stored and shown, ready for the sessions that use them (Rumours, Values and mood, Leaders, Hoarding and lying); Hiding a bite and Memories should start using them too. Self-preservation and circle of care replace the Generous and Selfish traits, and drive the decisions those traits drove now: sharing food and bandages, going back for someone, carrying the sick, and letting people in. The circle uses the existing family, friend and acquaintance relationships. Townsfolk at home decide whether to open the door to someone fleeing: a neighbour inside their circle gets in, a stranger only if their circle is Everyone, and high self-preservation keeps the door shut. Survivors only break into an occupied home when desperate (starving, or out of medicine for someone they love), the residents are outside their circle, and their self-preservation is high; the residents fight back, beg or let them take it, and it's logged as a moment. Stats are hidden by default behind short plain descriptions ("Puts family first. Keeps a cool head."), with an easy-to-reach toggle in the survivor file that shows every attribute and skill as small bars; the run report always shows them. If this session runs long, split it: ages, physical attributes, inventories and skills first, then mental and social attributes.
 
 **Done when:** a seeded run shows a family's decision shaped by a child or elderly member (for example refusing a long walk), and a supply run limited by what someone could carry.
 
 ---
 
-## Session 7: Items, furniture and containers
+## Session 10: Items, furniture and containers
 
-> Replace the six stock counts (food, water, meds, ammo, planks, guns) with real items. Define item types in `rules.js` with a category, weight and effect: food (tins, crisps, fresh food that spoils, pet food that people eat when desperate), drink (bottled water, juice, beer), clothing (coats, boots, jumpers; warmth matters once seasons exist), medical (bandages, painkillers, insulin), tools and improvised weapons (hammer, crowbar, kitchen knife, cricket bat), fuel and warmth (firewood, candles, petrol cans) and comfort (books, cigarettes, alcohol; these help mood). Furniture already placed by `src/world/furnish.js` becomes containers: fridges and cupboards hold food, wardrobes hold clothing, bathroom cabinets hold medicine, shop shelves hold their shop's goods. Each building kind gets a loot table in `rules.js` (the pet shop has pet food, pubs have crisps and beer, the chemist has medicine, the clothes shop has clothes). Some furniture (beds, shelves, counters, pallets) blocks movement. Searching means opening containers one at a time, which takes time and makes noise. Carrying uses the weight limit from Session 6. Show items in the survivor file and item finds in the log, and update the AI so "getting food" means finding containers likely to hold food.
+> Replace the six stock counts (food, water, meds, ammo, planks, guns) with real items. Define item types in `rules.js` with a category, weight and effect: food (tins, crisps, fresh food that spoils, pet food that people eat when desperate), drink (bottled water, juice, beer), clothing (coats, boots, jumpers; warmth matters once seasons exist), medical (bandages, painkillers, insulin), tools and improvised weapons (hammer, crowbar, kitchen knife, cricket bat), fuel and warmth (firewood, candles, petrol cans) and comfort (books, cigarettes, alcohol; these help mood). Furniture already placed by `src/world/furnish.js` becomes containers: fridges and cupboards hold food, wardrobes hold clothing, bathroom cabinets hold medicine, shop shelves hold their shop's goods. Each building kind gets a loot table in `rules.js` (the pet shop has pet food, pubs have crisps and beer, the chemist has medicine, the clothes shop has clothes). Some furniture (beds, shelves, counters, pallets) blocks movement. Searching means opening containers one at a time, which takes time and makes noise. Carrying uses the weight limit from Session 9. Show items in the survivor file and item finds in the log, and update the AI so "getting food" means finding containers likely to hold food.
 
 > Add door keys as items. Everyone carries their own; a household can give a spare to someone they trust (which replaces the trust check for being let in), and keys can be found on bodies. Locked doors take time and noise to force, more for a front door than a back door or a window.
 
@@ -108,7 +145,7 @@ These produce a story on almost every run and build on systems that already exis
 
 ---
 
-## Session 8: Setting, weapons and searching the dead
+## Session 11: Setting, weapons and searching the dead
 
 > Set the sim in a fictional English town where guns are rare. Remove guns from the sports store and general loot. Guns exist only in: one or two households with a licensed shotgun, the police station armoury, the two police cars, police officers themselves, and the farms (shotguns). Ammunition is just as scarce. Most fighting is close quarters with improvised weapons (bats, tools, kitchen knives) found in homes, the hardware store and the timber yard; weapons affect melee odds and wear out. Add searching the dead: anyone can search a body (police officers carry a firearm and ammo), but searching someone you knew is a trust and mood moment for those watching, and some won't do it. Put all of it in `rules.js`, log first finds of guns, and show weapons in the survivor file.
 
@@ -116,23 +153,15 @@ These produce a story on almost every run and build on systems that already exis
 
 ---
 
-## Session 9: Zombie lifecycle
+## Session 12: Zombie lifecycle
 
-> Model each zombie as a dead person getting older. Freshly turned zombies are fast and can run for their first day or two, then decay into shamblers over the following weeks: slower, weaker, easier to put down. Cold speeds up decay (once seasons exist, hook into temperature; until then, use time). Zombies keep traits of who they were: a police officer in a stab vest is hard to put down, someone in heavy work clothes is tougher, a child is small and easy to miss. Named survivors who turn keep their name as "what was once Maya", and fresh turnings inside a house are deadly because of the speed. All numbers go in `rules.js`. Show freshness when you tap a zombie.
+> Model each zombie as a dead person getting older. Freshly turned zombies are fast and can run for their first day or two, then decay into shamblers over the following weeks: slower, weaker, easier to put down. Cold speeds up decay (once seasons exist, hook into temperature; until then, use time). Zombies keep traits of who they were: a police officer in a stab vest is hard to put down, someone in heavy work clothes is tougher, a child is small and easy to miss. Named survivors who turn keep their name as "what was once Maya", and fresh turnings inside a house are deadly because of the speed. All numbers go in `rules.js`. Show freshness when you tap a zombie. Make patient zero vary each run: sometimes a named survivor, sometimes a townsperson; at home with family, living alone, or falling ill at work, the pub or the hospital; turning overnight in bed or collapsing in public in front of strangers. Patient zero always gets a roster card (a townsperson gets a temporary one with a name and a short bio) so you can follow them.
 
 **Done when:** a seeded run shows a fast fresh turning causing harm, and late-run zombies visibly slower than early ones.
 
 ---
 
-## Session 10: Memories
-
-> Give survivors memories. Add a `memories` list to each survivor recording notable events involving other people (shared with me, refused me, stole from me, saved me, kept watch over me, warned me, abandoned me), with the day. Make memories matter: survivors won't ask someone who refused them, will rush to help someone who saved them, and get wary when someone who stole from them comes close. Show the five most recent memories in the survivor file and add a "Grudges and debts" section to the run report. New numbers go in `rules.js`.
-
-**Done when:** a 10-day seeded run shows at least one decision clearly caused by a memory, in the log or the report.
-
----
-
-## Session 11: Rumours
+## Session 13: Rumours
 
 > Add rumours that spread by word of mouth like awareness does, but can be false. Examples: "the army is evacuating people from the school", "the hospital is safe", "the Timber yard is full of them", "there's food at Ashby Farm". A rumour starts from an event or at random, is passed on when people meet (believed more readily from someone trusted, less by sceptical traits), and changes decisions: believers head to the promised safety or avoid the warned place. Some rumours are true and some aren't; the sim decides when it starts one. When believers find the truth, trust in whoever told them changes. Log rumours starting, spreading and being proved right or wrong, and add a "Rumours" section to the run report.
 
@@ -140,27 +169,11 @@ These produce a story on almost every run and build on systems that already exis
 
 ---
 
-## Session 12: Phones and walkie-talkies
+## Session 14: Phones and walkie-talkies
 
 > Add phones and walkie-talkies as faster, longer-range word of mouth, built on the rumour system. Phones: people ring those they trust most to check on them, passing on warnings and rumours as if they'd met (believed by trust); witnesses ring 999, which feeds the report system behind the radio. The mobile network jams in the first day or two (calls drop or never connect, "Mum's not picking up"), and landlines work until the exchange loses power (tie into the power cut from the toolbox once it exists). A call can be the last anyone hears from someone: log last calls as story events and list them in the report. Walkie-talkies: found in pairs at the police station, outdoor and sports shops and farms (as items once the items session is in), short range, still working after the networks fail. Groups use them to coordinate supply runs and call for help at a distance. Anyone else on the channel hears everything, so other groups can learn where a base is, and someone can broadcast a lie to lure people (fully used once factions and lying exist). Numbers in `rules.js`.
 
 **Done when:** a seeded run shows a warning or rumour spreading by phone, calls failing as the network jams, a 999 report feeding the radio, and a "last call" in the report.
-
----
-
-## Session 13: Hiding a bite
-
-> Bitten survivors may hide it, depending on fear, trust in their household and traits. Hidden bites look normal to others. Medics and very close family have a daily chance to notice. If it's found before they turn, that's a big trust event, positive or negative depending on how people react (care for them, quarantine them, or throw them out). If it isn't found, they turn inside the household. Log discoveries and add a "Secrets" section to the report.
-
-**Done when:** a seeded run produces a hidden bite that is either discovered or turns inside a home, and the report tells the story.
-
----
-
-## Session 14: Amputation
-
-> Give each bite a location (arm, leg, torso, neck); only arm and leg bites are treatable. Add amputation as a way to save a bitten survivor: it only works within a short window after the bite (in `rules.js`, about two in-game hours), so a hidden bite usually means it's too late. Nobody knows it works at first. The knowledge spreads like awareness, from someone trying it or from a radio broadcast, if one ever comes, and a false remedy ("burn the wound") can spread first. Success depends on who does it (Medics best), bandages or medicine to hand, and being at the hospital or clinic. Failure can still mean death from blood loss, or turning anyway. Survivors who make it keep a lasting effect: a lost leg means slower movement and no running; a lost arm means poor shooting and no driving. The patient's consent, who does it and who hesitates are big trust events. Show it in the survivor file, log it as a story, and add outcomes to the report.
-
-**Done when:** a seeded run includes an amputation attempt that succeeds or fails, and the report tells who acted, who hesitated and how it ended.
 
 ---
 
@@ -244,7 +257,7 @@ Straight after Wave 1, so every later ingredient can be judged by whether it mak
 
 ## Session 24: Saved runs and replays
 
-> Save every run automatically as a small record: both seeds, the settings, the rules that differed from the defaults, my interventions with their ticks, and the final report. Add a "Past runs" list (stored in the browser, with export and import as JSON so runs can be kept or moved between devices) where I can reread a report, replay a run exactly from day 1 (director mode works during replays), or rerun it with the current rules to see whether the story changes. Add an "Export story" option that turns the report into a readable narrative, written up from the events, to copy and keep.
+> Save every run automatically as a small record: both seeds, the settings, the rules that differed from the defaults, my interventions with their ticks, and the final report. Add a "Past runs" list (stored in the browser, with export and import as JSON so runs can be kept or moved between devices) where I can reread a report, replay a run exactly from day 1 (director mode works during replays), or rerun it with the current rules to see whether the story changes. Add **save and resume**: a snapshot of the whole town mid-run that can be reopened later and carries on exactly (replaying from day 1 would be too slow at 7,500 people). Add an "Export story" option that turns the report into a readable narrative, written up from the events, to copy and keep.
 
 **Done when:** a run can be replayed and ends with an identical report, and rerunning it after changing one number in `rules.js` produces a visibly different story.
 
@@ -352,12 +365,11 @@ Multiple floors come right before the isometric view, because they belong togeth
 
 > Profile a 7,500-person run and fix what is actually slow. Likely candidates: storing agents in typed arrays, batching the drawing (one pass per sprite type, or WebGL), and caching the town layer. Don't change behaviour: the report for a fixed seed must be identical before and after.
 
-**Done when:** 7,500 people run at 8× in Chrome at 60fps on a laptop, and `npm run check-seed` passes.
+**Done when:** 7,500 people run at 64× in Chrome at a smooth frame rate on a laptop (so a 60-day run with director mode fits in an evening), and `npm run check-seed` passes.
 
 ---
 
 ## Ideas parked for later
 
-- Save and load a run
 - An always-running town on the home machine (needs a server, see README)
 - More farmsteads and a second town down the road

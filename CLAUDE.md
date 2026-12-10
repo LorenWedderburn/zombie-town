@@ -11,7 +11,7 @@ A hobby simulation that I watch, not a game I play. What matters most is emergen
 - **Shared state lives in `G`** (`src/state.js`).
 - **After Session 1:** all randomness in `sim/`, `world/` and `core.js` goes through `src/rng.js`. Never call `Math.random` there. The UI, renderer and director mode must never draw from the simulation's generators, and anything the user does during a run must be recorded by simulation tick, so replays stay exact. `npm run check-seed` must keep passing.
 - **After Session 2:** tunable numbers go in `src/rules.js` with a plain-English comment, never inline.
-- **After Session 4:** every new system must say how it treats light-detail people (see README.md). The simulation runs in a Web Worker, so it never touches the DOM.
+- **After Session 7:** every new system must say how it treats light-detail people (see README.md). The simulation runs in a Web Worker, so it never touches the DOM.
 - **Stories stay emergent.** No scripted events; add richer ingredients to characters instead.
 - **Tone:** cooperation is the default, conflict is mostly medium, and deaths between people are rare and earned. Endings are bittersweet, with the bitter leading.
 - **Once `npm run tune` exists,** run it after any balance change and say in the commit how drama per week and run lengths moved.
