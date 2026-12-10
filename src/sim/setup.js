@@ -1,9 +1,9 @@
 // Creates households, relationships, civilians, police and zombies for a run.
 import { G } from '../state.js';
-import { TX, pick, ri, rnd, shuffle } from '../core.js';
+import { DAY, pick, ri, rnd, shuffle } from '../core.js';
 import { drawTown } from '../render/town.js';
 import { P } from '../settings.js';
-import { inside, mk, outside } from './movement.js';
+import { inside, mk, quietSpot } from './movement.js';
 import { COPS, FAMILY, FIRST, HUES, SUR, has, link, profiles, rel, traits } from './people.js';
 import { log } from './time.js';
 import { spawnVehicles } from './vehicles.js';
@@ -49,14 +49,20 @@ function reset(nt){
   G.JOBS=G.L.filter(l=>!['house','concourse','park','place','flats','field'].includes(l.kind)||l.name==='Allotments');
   const chomes=G.L.filter(l=>(l.kind==='house'||l.kind==='flats')&&!l.owner);
   G.R0=G.R.map(r=>r.map(x=>x.t));
+  const byNear=(ls,h,n)=>ls.slice().sort((a,b)=>Math.hypot(a.cx-h.cx,a.cy-h.cy)-Math.hypot(b.cx-h.cx,b.cy-h.cy)).slice(0,n);
   for(let i=0;i<P.civ;i++){const home=pick(chomes.length?chomes:G.L.filter(l=>l.kind==='house')),[x,y]=inside(home),c=mk('c',x,y);c.car=null;c.inCar=null;
-    Object.assign(c,{aw:false,cur:Math.random()<.5,home,job:(()=>{const near=G.JOBS.filter(j=>Math.hypot(j.cx-home.cx,j.cy-home.cy)<35);return near.length&&Math.random()<.7?pick(near):pick(G.JOBS)})(),lunch:Math.random()<.5,off:rnd(-1,1),sp:rnd(.9,1.3),path:null,wait:rnd(0,4),hide:false,eveD:0,eve:null});G.ag.push(c)}
+    Object.assign(c,{aw:false,cur:Math.random()<.5,home,job:(()=>{const near=byNear(G.JOBS,home,5);return Math.random()<.85?pick(near):pick(G.JOBS)})(),lunch:Math.random()<.5,off:rnd(-1,1),sp:rnd(.9,1.3),path:null,wait:rnd(0,4),hide:false,eveD:0,eve:null});G.ag.push(c)}
   const st=G.L.find(l=>l.kind==='police');if(st)for(const n of COPS){const[x,y]=inside(st),o=mk('p',x,y);Object.assign(o,{pname:n,aware:false,held:null,path:null,repT:0,st,car:null,inCar:null,patrolT:0});G.ag.push(o)}
   G.bcI=0;G.radio='';G.radioT=0;G.official=0;G.bcPend=-1;
   spawnVehicles(house);
-  for(let i=0;i<P.z0;i++){const[x,y]=outside(TX);G.ag.push(mk('z',x,y))}
+  // patient zero: someone who woke up feverish at home this morning and will turn in the small hours, among their family
+  const fams=shuffle(G.ag.filter(a=>a.type==='c'&&G.ag.some(b=>b!==a&&b.type==='c'&&b.home===a.home)));
+  for(let i=0;i<P.z0;i++){const a=fams.find(c=>c.type==='c');
+    if(a){a.type='i';a.pz=true;a.t=rnd(19,22)*DAY/24;const[x,y]=inside(a.home);a.x=x;a.y=y;a.path=null;a.goL=null;a.wait=0}
+    else{const[x,y]=quietSpot(),z=mk('z',x,y);z.p0=true;G.ag.push(z)}}
   if(G.onReset)G.onReset();
   log(null,`The outbreak begins. ${G.S.length} survivors in ${house.length} households are holed up around town.`,0,'start');
+  for(const a of G.ag)if(a.pz)log(null,`At ${a.home.name}, someone woke up this morning burning with fever and has gone back to bed.`,0,'start');
 }
 
 export { reset };

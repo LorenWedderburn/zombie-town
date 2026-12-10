@@ -12,8 +12,8 @@ function civWhere(a){
   const h=(hour()+a.off+24)%24,d=dayNo();
   if(a.hide||a.type==='i')return a.home;
   if(h>=22||h<7.5)return a.home;
-  if(h<17)return h>=12&&h<13.2&&a.lunch&&G.FC?G.FC:a.job;
-  if(a.eveD!==d){a.eveD=d;a.eve=Math.random()<.5?a.home:pick(G.LEIS)}
+  if(h<17)return h>=12&&h<13.2&&a.lunch&&G.FC&&Math.hypot(G.FC.cx-a.job.cx,G.FC.cy-a.job.cy)<30?G.FC:a.job;
+  if(a.eveD!==d){a.eveD=d;a.eve=Math.random()<.5||!G.LEIS.length?a.home:a.car&&Math.random()<.5?pick(G.LEIS):pick(G.LEIS.slice().sort((p,q)=>Math.hypot(p.cx-a.home.cx,p.cy-a.home.cy)-Math.hypot(q.cx-a.home.cx,q.cy-a.home.cy)).slice(0,3))}
   return a.eve;
 }
 function civRoutine(a){

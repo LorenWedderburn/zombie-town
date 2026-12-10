@@ -48,7 +48,7 @@ function profiles(house){
 const KL={partner:'Partner',sibling:'Sibling',parent:'Parent',child:'Child',friend:'Friend',neighbour:'Neighbour',stranger:'Stranger',met:'Acquaintance',rival:'Rival'};
 const FAMILY=['partner','sibling','parent','child'];
 
-const SPEEDS=[1,2,4,8,16,32];
+const SPEEDS=[1,2,4,8,16,32,64];
 const COPS=['Officer Harris','Officer Byrne','Sergeant Kaur','Officer Mills','Officer Grant'];
 const has=(s,t)=>s.traits.includes(t);
 const alive=s=>s.type==='s'&&!s.gone;

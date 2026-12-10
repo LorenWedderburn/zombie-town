@@ -27,6 +27,8 @@ These came out of planning and should guide every session.
 - **Radio:** driven by reports reaching the authorities, not a fixed schedule. Officials dither, so broadcasts come late, vary run to run, and may never reach the truth; people often have to work it out themselves or from rumours.
 - **Phones and walkie-talkies:** calls carry warnings and rumours between trusted people, 999 calls feed the radio, networks fail early, and walkie-talkies outlast them but can be overheard.
 - **Scale:** aim for a town of about 7,500 people. The structure that makes this possible (a bigger map, full and light detail, a Web Worker) is built early, in Sessions 3 and 4, so every later system is written with it in mind. Pure speed tuning waits until the end, when it's clear what is actually slow.
+- **Outbreak start:** a single patient zero, infected at home among family, who turns overnight. No scattered zombies at the start.
+- **Pace:** a 10-minute day at 1×, so people can get to work and back in a day; long runs lean on 32×, 64× and director mode.
 - **Parked:** a rival challenging the leader (revisit if the middle of runs drags).
 
 # Foundation

@@ -1,6 +1,6 @@
 // Collision, spatial hash, line of sight, BFS pathfinding and steering.
 import { G } from '../state.js';
-import { CROP, DOOR, DT, FENCE, FLOOR, GRASS, H, PAVE, ROAD, TREE, W, WALL, WATER, WINDOW, bid, dist, map, rnd, ti } from '../core.js';
+import { CROP, DOOR, DT, FENCE, FLOOR, GRASS, H, PAVE, ROAD, TREE, TX, W, WALL, WATER, WINDOW, bid, clamp, dist, map, rnd, ti } from '../core.js';
 import { log, say } from './time.js';
 import { smash, winOpaque, winOpen } from './windows.js';
 
@@ -21,6 +21,10 @@ function blocked(a,x,y){
   if(map[i]===DOOR&&a.type==='z'){const l=G.L[bid[i]];if(l.bar>0){l.bar-=DT*2.5;if(l.bar<=0){l.bar=0;log(null,`Zombies broke through the barricade at ${l.name}.`,0,'breach')}return true}}
   return false;
 }
+// where the outbreak starts: open ground well away from roads, so patient zero isn't run over in the first hour
+const quietSpot=()=>{for(let k=0;k<400;k++){const[x,y]=outside(TX);let ok=map[Math.floor(y)*W+Math.floor(x)]===GRASS;
+  for(let dy=-5;ok&&dy<=5;dy++)for(let dx=-5;ok&&dx<=5;dx++){const t=map[clamp(Math.floor(y)+dy,0,H-1)*W+clamp(Math.floor(x)+dx,0,W-1)];if(t===ROAD||t===PAVE)ok=false}
+  if(ok)return[x,y]}return outside(TX)};
 const outside=(mx=W)=>{for(;;){const x=rnd(.5,mx-.5),y=rnd(.5,H-.5),t=map[Math.floor(y)*W+Math.floor(x)];if(t===GRASS||t===ROAD||t===PAVE)return[x,y]}};
 const inside=l=>{for(let k=0;k<200;k++){const x=rnd(l.x0+1,l.x0+l.w-1),y=rnd(l.y0+1,l.y0+l.h-1);if(isIn(Math.floor(y)*W+Math.floor(x),l.id))return[x,y]}return[l.cx,l.cy]};
 const mk=(type,x,y)=>({x,y,a:rnd(0,6.283),type,t:0,cd:0,dead:false});
@@ -70,4 +74,4 @@ function bounce(a,sp){const dx=Math.cos(a.a)*sp*DT,dy=Math.sin(a.a)*sp*DT;if(!bl
 function follow(s,sp){if(!s.path||!s.path.length)return true;const i=s.path[0],tx=i%W+.5,ty=(i/W|0)+.5,d=Math.hypot(tx-s.x,ty-s.y);if(d<.3){s.path.shift();return!s.path.length}s.a=Math.atan2(ty-s.y,tx-s.x);slide(s,sp);return false}
 const inL=(s,l)=>bid[ti(s)]===l.id;
 
-export { solid, opaque, isIn, blocked, outside, inside, mk, CS, GW, GH, hash, los, each, sense, nearest, zNear, zInside, prev, Q, D4, bfs, pathTo, FLOW, FNONE, flowTo, passNow, flowStep, spotIn, pathToP, slide, bounce, follow, inL };
+export { solid, opaque, isIn, blocked, quietSpot, outside, inside, mk, CS, GW, GH, hash, los, each, sense, nearest, zNear, zInside, prev, Q, D4, bfs, pathTo, FLOW, FNONE, flowTo, passNow, flowStep, spotIn, pathToP, slide, bounce, follow, inL };

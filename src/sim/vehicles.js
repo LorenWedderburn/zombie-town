@@ -103,7 +103,7 @@ function vehicleStep(v){
   if(v.spd<.3){v.stuckT+=DT;if(v.stuckT>2){v.stuckT=0;v.path.shift()}}else v.stuckT=0;
   if(v.spd>1.5)each(v.x,v.y,1.5,z=>{if(z.type!=='z'||z.dead||z.held||z.jail||(z.x-v.x)**2+(z.y-v.y)**2>.6)return;
     v.hp-=v.kind==='truck'?2:5;v.spd*=.7;
-    if(Math.random()<.65){z.dead=true;G.kills++;if(dr.name){dr.kills++;if(G.clock-v.rk>15){v.rk=G.clock;log(dr,`${dr.first} ran down a zombie on the road.`,0,'roadkill')}}}});
+    if(Math.random()<.35){z.dead=true;G.kills++;if(dr.name){dr.kills++;if(G.clock-v.rk>15){v.rk=G.clock;log(dr,`${dr.first} ran down a zombie on the road.`,0,'roadkill')}}}});
   if(v.hp<=0){v.wreck=true;v.spd=0;if(dr.name){log(dr,`${dr.first} wrecked the ${v.kind==='police'?'police car':v.kind} ploughing through the dead.`,0,'crash');for(const o of [dr,...v.pass])if(o.name)o.hp-=15}park(v);return}
   if(v.fuel<=0){v.fuel=0;if(dr.name)log(dr,`${dr.first}'s ${v.kind==='police'?'police car':v.kind} ran out of fuel.`,0,'fuel');park(v)}
 }
