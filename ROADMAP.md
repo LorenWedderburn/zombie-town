@@ -163,7 +163,7 @@ Straight after Wave 1, so every later ingredient can be judged by whether it mak
 
 ## Session 15: Director mode
 
-> Add a director mode for long runs. Define one list of "drama" events in `rules.js` (dilemmas such as one bandage for two wounded, fights, splits, betrayals, a hidden bite discovered, a death between people, a stranger arriving, a horde arriving, a leader's hard call). In director mode the sim runs fast (allow 16×, 32× and 64×) and, when a drama event fires, drops to 1×, zooms and follows the people involved, and shows a short caption. It stays at 1× until I press "Back to fast". Add per-type "don't stop for this" toggles. Count drama events per in-game week in `G` so the report and the tune script can use them.
+> Add a director mode for long runs. Define one list of "drama" events in `rules.js` (dilemmas such as one bandage for two wounded, fights, splits, betrayals, a hidden bite discovered, a death between people, a stranger arriving, a horde arriving, a leader's hard call). In director mode the sim runs fast (use the existing speed steps via `setSpeed()`, adding 64× if the machine can keep up) and, when a drama event fires, drops to 1×, zooms and follows the people involved, and shows a short caption. It stays at 1× until I press "Back to fast". Add per-type "don't stop for this" toggles. Count drama events per in-game week in `G` so the report and the tune script can use them.
 
 **Done when:** a seeded run in director mode stops for at least three different kinds of drama, waits for me each time, and the report shows drama per week.
 

@@ -1,6 +1,6 @@
 // Sharing, refusing, bandaging, stealing, warnings, rescues and grief.
 import { G } from '../state.js';
-import { dist, pick, rnd } from '../core.js';
+import { TS, dist, pick, rnd } from '../core.js';
 import { learn, report, witness } from './awareness.js';
 import { release } from './mind.js';
 import { los } from './movement.js';
@@ -32,7 +32,7 @@ function social(s){
   }
 }
 function credit(s,z){for(const o of G.S){if(o===s||!alive(o))continue;const d=Math.hypot(o.x-z.x,o.y-z.y);if(d<3){trust(o,s,6);if(d<1.6){s.st.saved++;trust(o,s,10);say(o,'You saved my life!');log(s,`${s.first} saved ${o.first} from a zombie.`,1,'rescue')}}}}
-function infect(v){report(1.5);v.type='i';v.t=rnd(35,60);v.goal=null;v.sleeping=false;v.guarding=false;release(v);v.status='Feverish';v.aw=Math.min(100,v.aw+30);say(v,"I've been bitten…");log(v,`${v.first} was bitten.`,0,'bite');witness(v.x,v.y,20)}
+function infect(v){report(1.5);v.type='i';v.t=rnd(35,60)*TS;v.goal=null;v.sleeping=false;v.guarding=false;release(v);v.status='Feverish';v.aw=Math.min(100,v.aw+30);say(v,"I've been bitten…");log(v,`${v.first} was bitten.`,0,'bite');witness(v.x,v.y,20)}
 function turn(s,why){
   report(why.includes('hospital')?5:2.5,.8);s.type='z';s.fate=why;s.fateAt=stamp();s.fateDay=dayNo();s.goal=null;s.sleeping=false;s.guarding=false;release(s);if(s.lead){s.lead.esc=null;s.lead=null}
   log(s,`${s.first} ${why}.`,0,'death');s.carer=null;witness(s.x,s.y,40);

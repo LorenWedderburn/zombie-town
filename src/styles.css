@@ -26,6 +26,7 @@ header p{margin:0;color:var(--mute);max-width:66ch}
 .radio{position:absolute;left:10px;right:10px;bottom:10px;background:#000c;border:1px solid #ffd34d66;border-radius:8px;padding:6px 10px;font-size:14px;color:#ffe9a8;pointer-events:none}
 .radio b{color:var(--s)}
 .zoom{position:absolute;right:10px;top:10px;display:grid;gap:6px}.zb{width:44px;height:44px;border-radius:8px;border:1px solid #ffffff33;background:#000b;color:#fff;font:700 22px/1 Barlow,sans-serif;cursor:pointer}.zb:focus-visible{outline:2px solid var(--s)}
+.speeds{display:flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}.sp{min-height:44px;min-width:44px;padding:0 10px;border:0;border-right:1px solid var(--line);background:#262a26;color:var(--ink);font-weight:600;cursor:pointer;font-variant-numeric:tabular-nums}.sp:last-child{border-right:0}.sp.on{background:var(--z);color:#10200a}.sp:focus-visible{outline:2px solid var(--s);outline-offset:-2px}
 .tip{color:var(--mute);font-size:14px;margin:8px 2px 0}
 .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
 .btn{min-height:44px;padding:0 14px;border-radius:8px;border:1px solid var(--line);background:#262a26;color:var(--ink);font-weight:600;cursor:pointer}

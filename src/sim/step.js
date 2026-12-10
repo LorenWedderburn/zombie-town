@@ -1,6 +1,6 @@
 // One simulation tick for the whole world.
 import { G } from '../state.js';
-import { DAY, DT, dist, pick, rnd } from '../core.js';
+import { DAY, DT, TS, dist, pick, rnd } from '../core.js';
 import { P } from '../settings.js';
 import { radioTick, report, witness } from './awareness.js';
 import { civRoutine } from './civilians.js';
@@ -18,8 +18,8 @@ function step(){
     G.hist.push({c:G.clock,s:G.S.filter(alive).length,civ:c+p,z,i});if(z>G.peakZ)G.peakZ=z}
   radioTick();
   const night=darkness()>.5,zsp=P.zs*(night?1.3:1);
-  const pst=G.L.find(l=>l.kind==='police');if(pst){const j=G.ag.filter(a=>a.jail===pst&&a.type==='z');if(j.length>=5&&Math.random()<DT*.004){for(const z of j)z.jail=null;log(null,`The holding cells at the police station gave way. ${j.length} prisoners are loose.`,0,'breach')}}
-  for(const l of G.L)if(l.kind==='field'){l.rg+=DT;if(l.rg>18){l.rg=0;if(l.stock.food<16)l.stock.food++}}
+  const pst=G.L.find(l=>l.kind==='police');if(pst){const j=G.ag.filter(a=>a.jail===pst&&a.type==='z');if(j.length>=5&&Math.random()<DT*.004/TS){for(const z of j)z.jail=null;log(null,`The holding cells at the police station gave way. ${j.length} prisoners are loose.`,0,'breach')}}
+  for(const l of G.L)if(l.kind==='field'){l.rg+=DT;if(l.rg>18*TS){l.rg=0;if(l.stock.food<16)l.stock.food++}}
   for(const a of G.ag){
     if(a.dead)continue;
     if(a.inCar&&!a.name)continue;
@@ -32,7 +32,7 @@ function step(){
       if(!n&&G.movers.length){let mv=null,bd=100;for(const v of G.movers){const d=(v.x-a.x)**2+(v.y-a.y)**2;if(d<bd){bd=d;mv=v}}if(mv)a.a=Math.atan2(mv.y-a.y,mv.x-a.x)+rnd(-.3,.3)}
       if(n){const v=n[0];a.a=Math.atan2(v.y-a.y,v.x-a.x)+rnd(-.25,.25);
         if(n[1]<.7&&a.cd<=0){a.cd=.7;
-          if(Math.random()<P.bite/100){if(v.name)infect(v);else{if(v.type==='p'){log(null,`${v.pname} was bitten${v.aware?'':' trying to make an arrest'}.`,0,'bite');if(v.held){v.held.held=null;v.held=null}}v.type='i';v.t=rnd(8,16);witness(v.x,v.y,20);report(v.type==='p'?4:.8,v.type==='p'?1:.5)}}
+          if(Math.random()<P.bite/100){if(v.name)infect(v);else{if(v.type==='p'){log(null,`${v.pname} was bitten${v.aware?'':' trying to make an arrest'}.`,0,'bite');if(v.held){v.held.held=null;v.held=null}}v.type='i';v.t=rnd(8,16)*TS;witness(v.x,v.y,20);report(v.type==='p'?4:.8,v.type==='p'?1:.5)}}
           else if(v.name){v.hp-=25;say(v,'Argh! It got me!');if(v.hp<=0)turn(v,'was torn apart and rose again')}}}
       bounce(a,n?zsp:zsp*.4);
     }else if(a.type==='i'){a.t-=DT;

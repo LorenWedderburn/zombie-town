@@ -1,6 +1,8 @@
 // Constants, tile types, the tile map and small helpers.
 
-const W=208,H=128,T=10,DAY=60,DT=1/30,TX=128;
+// DAY: real seconds per in-game day at 1x. TS scales anything that is paced per day (needs, sleep,
+// infection, crops) so a longer day gives people more time to act without changing the balance.
+const W=208,H=128,T=10,DAY=150,DT=1/30,TX=128,TS=DAY/60;
 const ROAD=0,GRASS=1,FLOOR=2,WALL=3,TREE=4,DOOR=5,CROP=6,FENCE=7,PAVE=8,WATER=9,RAIL=10,WINDOW=11;
 const map=new Uint8Array(W*H),bid=new Int16Array(W*H);
 const rnd=(a,b)=>a+Math.random()*(b-a),ri=(a,b)=>Math.floor(rnd(a,b+1)),pick=a=>a[Math.floor(Math.random()*a.length)];
@@ -10,4 +12,4 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 const ti=a=>Math.floor(a.y)*W+Math.floor(a.x);
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
 
-export { W, H, T, DAY, DT, TX, ROAD, GRASS, FLOOR, WALL, TREE, DOOR, CROP, FENCE, PAVE, WATER, RAIL, WINDOW, map, bid, rnd, ri, pick, clamp, shuffle, esc, ti, dist };
+export { W, H, T, DAY, DT, TX, TS, ROAD, GRASS, FLOOR, WALL, TREE, DOOR, CROP, FENCE, PAVE, WATER, RAIL, WINDOW, map, bid, rnd, ri, pick, clamp, shuffle, esc, ti, dist };

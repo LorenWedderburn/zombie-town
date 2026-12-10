@@ -53,7 +53,9 @@ function ui(){
 const play=$('play');
 G.onReset=()=>{$('end').classList.remove('on');$('report').hidden=true;play.textContent='Pause'};
 play.addEventListener('click',()=>{if(G.ended)return;G.running=!G.running;play.textContent=G.running?'Pause':'Play'});
-$('spd').addEventListener('click',()=>{G.spIdx=(G.spIdx+1)%SPEEDS.length;$('spd').textContent='Speed '+SPEEDS[G.spIdx]+'×'});
+// speed: one place to change it, so director mode can drive it later
+function setSpeed(i){G.spIdx=clamp(i,0,SPEEDS.length-1);for(const b of document.querySelectorAll('#speeds .sp'))b.classList.toggle('on',+b.dataset.i===G.spIdx)}
+$('speeds').addEventListener('click',e=>{const b=e.target.closest('.sp');if(b)setSpeed(+b.dataset.i)});
 $('restart').addEventListener('click',()=>{reset(false);ui()});
 function homeCam(){if(!G.MR)return;cam.z=2.2;cam.cx=G.MR.cx;cam.cy=G.MR.cy;cam.follow=false;cv.style.touchAction='none'}
 $('newtown').addEventListener('click',()=>{reset(true);homeCam();ui()});
@@ -107,4 +109,4 @@ cv.addEventListener('wheel',e=>{e.preventDefault();const [x,y]=toWorld(e);cam.fo
 $('zin').addEventListener('click',()=>setZoom(cam.z*1.5));
 $('zout').addEventListener('click',()=>setZoom(cam.z/1.5));
 
-export { $, status, tcol, barHTML, fileUI, rosterUI, ui, play, homeCam, spark, showReport, drag, toWorld, setZoom, tap };
+export { $, status, tcol, barHTML, fileUI, rosterUI, ui, play, setSpeed, homeCam, spark, showReport, drag, toWorld, setZoom, tap };

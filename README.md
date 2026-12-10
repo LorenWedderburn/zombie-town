@@ -88,7 +88,7 @@ The `sim/` and `world/` folders don't touch the DOM (apart from the town pre-ren
 - **Windows:** sight passes through glass but not closed curtains or three planks. Zombies that have seen someone smash the glass (the noise turns nearby zombies), broken windows become ways in and out, survivors close curtains when they settle down and board windows up once their doors are done, and gunshots make noise too.
 - **Home life:** at home people sleep in beds, lounge on sofas (which eases fear), sit at tables, potter in the kitchen, watch the street from a window, read and wash, especially in the evening. Civilians do the same at home and use desks, counters and pews at work.
 - **Run report:** every notable action is recorded as a tagged event (`G.events`), the population is sampled hourly (`G.hist`), and `buildReport()` turns these into the report shown in the app, or printed by `npm run sim`.
-- **Time:** one in-game day is 60 real seconds at 1× speed.
+- **Time:** one in-game day is 150 real seconds at 1× (`DAY` in `core.js`). Anything paced per day (hunger, thirst, tiredness, sleep, infection, crops) is scaled by `TS = DAY / 60`, so changing the day length changes how much people get done in a day without changing the balance. Speeds run from 1× to 32×, all set through `setSpeed()` in `ui/ui.js`, which director mode can call later.
 
 ## Ideas for next steps
 

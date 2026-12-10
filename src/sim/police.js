@@ -1,6 +1,6 @@
 // Police officers: arrests while unaware, lethal force once they know.
 import { G } from '../state.js';
-import { DT, dist, pick, rnd, ti } from '../core.js';
+import { DT, TS, dist, pick, rnd, ti } from '../core.js';
 import { P } from '../settings.js';
 import { report, witness } from './awareness.js';
 import { bfs, bounce, follow, inL, inside, nearest, pathTo, slide, solid } from './movement.js';
@@ -13,7 +13,7 @@ function officer(o,night){
   if(o.held){const z=o.held;
     if(z.dead||z.type!=='z'){o.held=null}
     else{z.x=o.x-Math.cos(o.a)*.6;z.y=o.y-Math.sin(o.a)*.6;if(solid(z.x,z.y)){z.x=o.x;z.y=o.y}
-      if(Math.random()<DT*.08){z.held=null;o.held=null;if(Math.random()<P.bite/100){o.type='i';o.t=rnd(8,16);log(null,`${o.pname}'s prisoner broke free and bit them.`,0,'bite');witness(o.x,o.y,20)}else log(null,`${o.pname}'s prisoner broke free.`);return}
+      if(Math.random()<DT*.08){z.held=null;o.held=null;if(Math.random()<P.bite/100){o.type='i';o.t=rnd(8,16)*TS;log(null,`${o.pname}'s prisoner broke free and bit them.`,0,'bite');witness(o.x,o.y,20)}else log(null,`${o.pname}'s prisoner broke free.`);return}
       if(inL(o,o.st)){report(2,1);z.held=null;z.jail=o.st;const[x,y]=inside(o.st);z.x=x;z.y=y;o.held=null;const n=G.ag.filter(a=>a.jail===o.st&&a.type==='z').length;log(null,`${o.pname} locked a violent suspect in the cells at the police station (${n} held).`,0,'arrest');return}
       o.repT-=DT;if(o.repT<=0||!o.path){o.repT=2;o.path=pathTo(o,o.st)}follow(o,1.1);return}
   }

@@ -1,6 +1,6 @@
 // Per-tick survivor update: needs, combat, fleeing, sleeping, following goals.
 import { G } from '../state.js';
-import { DT, bid, clamp, dist, pick, rnd, ti } from '../core.js';
+import { DT, TS, bid, clamp, dist, pick, rnd, ti } from '../core.js';
 import { KNOW, learn } from './awareness.js';
 import { arrive, arrivePerson, dropGoal, finish, fled, think } from './mind.js';
 import { bfs, follow, inL, nearest, pathToP, slide } from './movement.js';
@@ -11,9 +11,10 @@ import { boardS, carFree } from './vehicles.js';
 import { noise, setCurtains } from './windows.js';
 
 function survivor(s,night){
-  s.hunger=Math.min(100,s.hunger+DT*(s.sleeping?.5:.9));s.thirst=Math.min(100,s.thirst+DT*(s.sleeping?.6:1.2));
-  s.fatigue=s.sleeping?Math.max(0,s.fatigue-DT*5):Math.min(100,s.fatigue+DT*(has(s,'Night owl')||s.guarding?.5:.75));
-  if(s.hunger>=100||s.thirst>=100){s.hp-=DT*1.5;if(s.hp<=0){turn(s,'starved and rose again');return}}
+  const dd=DT/TS;
+  s.hunger=Math.min(100,s.hunger+dd*(s.sleeping?.5:.9));s.thirst=Math.min(100,s.thirst+dd*(s.sleeping?.6:1.2));
+  s.fatigue=s.sleeping?Math.max(0,s.fatigue-dd*5):Math.min(100,s.fatigue+dd*(has(s,'Night owl')||s.guarding?.5:.75));
+  if(s.hunger>=100||s.thirst>=100){s.hp-=dd*1.5;if(s.hp<=0){turn(s,'starved and rose again');return}}
   if(s.hunger>55&&s.inv.food>0){s.inv.food--;s.hunger=Math.max(0,s.hunger-55);if(s.thT<=0)say(s,pick(['Cold beans. Delicious.','Eating while I can.','That hit the spot.']))}
   if(s.thirst>55&&s.inv.water>0){s.inv.water--;s.thirst=Math.max(0,s.thirst-60)}
   if(s.hp<60&&s.inv.meds>0){s.inv.meds--;s.hp=Math.min(100,s.hp+(has(s,'Medic')?55:35));say(s,'Patched myself up.')}
