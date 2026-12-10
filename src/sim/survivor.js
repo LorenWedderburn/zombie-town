@@ -1,6 +1,6 @@
 // Per-tick survivor update: needs, combat, fleeing, sleeping, following goals.
 import { G } from '../state.js';
-import { DT, clamp, dist, pick, rnd, ti } from '../core.js';
+import { DT, bid, clamp, dist, pick, rnd, ti } from '../core.js';
 import { KNOW, learn } from './awareness.js';
 import { arrive, arrivePerson, dropGoal, finish, think } from './mind.js';
 import { bfs, follow, inL, nearest, pathToP, slide } from './movement.js';
@@ -8,6 +8,7 @@ import { alive, has, trust } from './people.js';
 import { credit, social, turn } from './social.js';
 import { darkness, log, say } from './time.js';
 import { boardS, carFree } from './vehicles.js';
+import { noise, setCurtains } from './windows.js';
 
 function survivor(s,night){
   s.hunger=Math.min(100,s.hunger+DT*(s.sleeping?.5:.9));s.thirst=Math.min(100,s.thirst+DT*(s.sleeping?.6:1.2));
@@ -24,7 +25,7 @@ function survivor(s,night){
   const kn=KNOW(s);
   if(n&&kn<2){const z=n[0],d=n[1];
     if(s.sleeping&&d<3){s.sleeping=false;s.goal=null;say(s,'Who are you? Get out of my house!')}
-    if(kn===1&&s.gun&&s.inv.ammo>0&&d<2.5&&s.cd<=0){s.cd=.9;s.inv.ammo--;G.shots.push({x1:s.x,y1:s.y,x2:z.x,y2:z.y,l:.2});if(Math.random()<.5){z.dead=true;G.kills++;s.kills++;credit(s,z);learn(s,20)}}
+    if(kn===1&&s.gun&&s.inv.ammo>0&&d<2.5&&s.cd<=0){s.cd=.9;s.inv.ammo--;noise(s.x,s.y,14);G.shots.push({x1:s.x,y1:s.y,x2:z.x,y2:z.y,l:.2});if(Math.random()<.5){z.dead=true;G.kills++;s.kills++;credit(s,z);learn(s,20)}}
     const fl=kn===1?4:1.1;
     if(d<fl&&!s.busy&&!(s.goal&&s.goal.kind==='check')){s.a=Math.atan2(s.y-z.y,s.x-z.x)+rnd(-.4,.4);slide(s,has(s,'Athlete')?3:2.4);dropGoal(s);s.status='Running!';
       if(s.thT<=0)say(s,kn?pick(["Something's very wrong with them.","Stay back!"]):pick(["Get off me! What's wrong with you?!","Are you drunk?! Back off!"]));return}
@@ -33,7 +34,7 @@ function survivor(s,night){
   if(n&&kn===2){const z=n[0],d=n[1];
     if(s.guarding){let woke=0;for(const o of G.S)if(alive(o)&&o.sleeping&&inL(o,s.goal.b)){o.sleeping=false;o.goal=null;trust(o,s,5);woke++}if(woke){log(s,`${s.first} raised the alarm at ${s.goal.b.name}.`,1,'alarm');say(s,'Up! Everyone up! They’re here!')}}
     if(s.sleeping&&d<4){s.sleeping=false;s.goal=null;say(s,"Something woke me. They're here!")}
-    if(s.gun&&s.inv.ammo>0&&s.cd<=0){s.cd=has(s,'Brave')?.6:.85;s.inv.ammo--;G.shots.push({x1:s.x,y1:s.y,x2:z.x,y2:z.y,l:.2});
+    if(s.gun&&s.inv.ammo>0&&s.cd<=0){s.cd=has(s,'Brave')?.6:.85;s.inv.ammo--;noise(s.x,s.y,14);G.shots.push({x1:s.x,y1:s.y,x2:z.x,y2:z.y,l:.2});
       if(Math.random()<(night?.4:.65)+(has(s,'Ex-cop')?.15:0)){z.dead=true;G.kills++;s.kills++;credit(s,z)}
       if(!s.inv.ammo){say(s,"I'm out of ammo!");log(s,`${s.first} ran out of ammo.`)}}
     else if(d<.9&&s.cd<=0){s.cd=.8;if(Math.random()<(has(s,'Brave')?.45:.22)){z.dead=true;G.kills++;s.kills++;credit(s,z);say(s,'Got one with my bare hands!')}}
@@ -41,7 +42,7 @@ function survivor(s,night){
     if(d<flee&&!s.busy&&!(s.goal&&s.goal.kind==='help'&&d>1.5)){s.a=Math.atan2(s.y-z.y,s.x-z.x)+rnd(-.4,.4);slide(s,has(s,'Athlete')?3:2.4);
       if(s.goal&&s.goal.kind!=='escort')dropGoal(s);s.path=null;s.sleeping=false;s.guarding=false;s.status='Running!';if(s.thT<=0)say(s,pick(['Too close!','Run, run, run!','Get away from me!']));return}
   }
-  if(s.sleeping){if(s.fatigue<5||s.hunger>85||s.thirst>85){s.sleeping=false;s.goal=null;say(s,'Morning. Or close enough.')}return}
+  if(s.sleeping){if(s.fatigue<5||s.hunger>85||s.thirst>85){s.sleeping=false;s.goal=null;say(s,'Morning. Or close enough.');if(KNOW(s)<2&&darkness()<.3&&Math.random()<.7){const l=G.L[bid[ti(s)]];if(l)setCurtains(l,false)}}return}
   if(s.guarding){if(s.fatigue>85||darkness()<.3){s.guarding=false;const b=s.goal.b;let n2=0;for(const o of G.S)if(alive(o)&&o.sleeping&&inL(o,b)){trust(o,s,8);n2++}
     if(n2)s.st.watch++;if(n2)log(s,`${s.first} kept watch over ${b.name} through the night.`,1,'watch');s.goal=null}return}
   if(s.busy>0){s.busy-=DT;if(s.busy<=0)finish(s);return}

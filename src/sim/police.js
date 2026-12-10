@@ -6,6 +6,7 @@ import { witness } from './awareness.js';
 import { bfs, bounce, follow, inL, inside, nearest, pathTo, slide, solid } from './movement.js';
 import { log } from './time.js';
 import { TR, board, carFree } from './vehicles.js';
+import { noise } from './windows.js';
 
 function officer(o,night){
   o.cd-=DT;
@@ -18,7 +19,7 @@ function officer(o,night){
   }
   const n=nearest(o,night?6:8,b=>b.type==='z'&&!b.jail&&!b.held);
   if(n){const z=n[0],d=n[1];
-    if(o.aware){if(o.cd<=0){o.cd=.7;G.shots.push({x1:o.x,y1:o.y,x2:z.x,y2:z.y,l:.2});if(Math.random()<.6){z.dead=true;G.kills++;witness(z.x,z.y,8)}}
+    if(o.aware){if(o.cd<=0){o.cd=.7;noise(o.x,o.y,14);G.shots.push({x1:o.x,y1:o.y,x2:z.x,y2:z.y,l:.2});if(Math.random()<.6){z.dead=true;G.kills++;witness(z.x,z.y,8)}}
       if(d<1.6){o.a=Math.atan2(o.y-z.y,o.x-z.x);slide(o,2)}return}
     if(d>.8){o.a=Math.atan2(z.y-o.y,z.x-o.x);slide(o,1.7);return}
     if(o.cd<=0){o.cd=1.2;if(Math.random()<.5){z.held=o;o.held=z;o.path=null}}

@@ -60,6 +60,8 @@ src/
     civilians.js        civilian daily routines
     police.js           arrests while unaware, lethal force once they know
     step.js             one tick of the whole world
+    windows.js          windows: line of sight through glass, curtains, smashing, noise,
+                        broken glass, boarding up
     report.js           end-of-run report: timeline, fates, awards, bonds, notable moments
   render/
     town.js             pre-renders the static map
@@ -82,6 +84,7 @@ The `sim/` and `world/` folders don't touch the DOM (apart from the town pre-ren
 - **Vehicles** path over road tiles only and keep left. Moving vehicles draw zombies with their noise and can run them down, at a cost to the vehicle. Survivors drive for long trips (their own car, or any car once they know the truth), and when town gets too dangerous a household piles into a car and evacuates to a farm. Warehouse trucks make delivery runs until the third radio broadcast.
 - **Map:** 208 × 128 tiles, starting zoomed in on the market square. Zoom with + / − or the mouse wheel, drag to pan; selecting a survivor while zoomed follows them.
 - **Town generation:** the river and railway go down first, then main roads wind out from the market square, with a partial ring road and roundabouts. Big landmarks claim land next, then side streets and estates grow off the roads, and houses are built wherever a footprint fits facing a road (terraces near the centre, semis, then detached).
+- **Windows:** sight passes through glass but not closed curtains or three planks. Zombies that have seen someone smash the glass (the noise turns nearby zombies), broken windows become ways in and out, survivors close curtains when they settle down and board windows up once their doors are done, and gunshots make noise too.
 - **Run report:** every notable action is recorded as a tagged event (`G.events`), the population is sampled hourly (`G.hist`), and `buildReport()` turns these into the report shown in the app, or printed by `npm run sim`.
 - **Time:** one in-game day is 60 real seconds at 1× speed.
 

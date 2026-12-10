@@ -28,7 +28,7 @@ function step(){
     if(a.type==='p'){officer(a,night);continue}
     if(a.type==='z'&&a.held)continue;
     if(a.type==='z'){
-      const n=nearest(a,night?8:6,b=>!b.inCar&&(b.type==='c'||b.type==='s'||b.type==='p'));
+      const n=nearest(a,night?8:6,b=>!b.inCar&&(b.type==='c'||b.type==='s'||b.type==='p'));a.chase=!!n;
       if(!n&&G.movers.length){let mv=null,bd=100;for(const v of G.movers){const d=(v.x-a.x)**2+(v.y-a.y)**2;if(d<bd){bd=d;mv=v}}if(mv)a.a=Math.atan2(mv.y-a.y,mv.x-a.x)+rnd(-.3,.3)}
       if(n){const v=n[0];a.a=Math.atan2(v.y-a.y,v.x-a.x)+rnd(-.25,.25);
         if(n[1]<.7&&a.cd<=0){a.cd=.7;

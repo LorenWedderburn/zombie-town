@@ -38,7 +38,7 @@ function buildReport(){
   const gap=Math.max(1,pool.length/10),stories=[];for(let i=0;i<pool.length&&stories.length<10;i+=gap)stories.push(pool[Math.floor(i)]);
   const n=k=>G.events.filter(e=>e.kind===k).length;
   const stats=[['Day reached',day],['Survivors alive',`${al.length} of ${G.S.length}`],['Townsfolk left',`${civNow} of ${civStart}`],['Peak zombies',G.peakZ],['Zombies put down',G.kills],['Bites',n('bite')],
-    ['Acts of kindness',n('share')+n('heal')],['Refusals',n('refuse')],['Thefts',n('betrayal')],['Rescues',n('rescue')],['Arrests',n('arrest')],['Households evacuated',G.events.filter(e=>e.kind==='evacuate'&&/reached/.test(e.txt)).length],['Vehicles wrecked',n('crash')],['Warnings passed on',n('warn')]];
+    ['Acts of kindness',n('share')+n('heal')],['Refusals',n('refuse')],['Thefts',n('betrayal')],['Rescues',n('rescue')],['Arrests',n('arrest')],['Households evacuated',G.events.filter(e=>e.kind==='evacuate'&&/reached/.test(e.txt)).length],['Vehicles wrecked',n('crash')],['Windows smashed',n('window')],['Warnings passed on',n('warn')]];
   return{outcome,stats,timeline:tl.slice(0,18),fates,awards:aw,bonds,rifts,stories,hist:G.hist};
 }
 function reportText(r){

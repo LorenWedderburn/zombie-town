@@ -1,6 +1,6 @@
 // Pre-renders the static town map to an offscreen canvas.
 import { G } from '../state.js';
-import { CROP, DOOR, FENCE, FLOOR, H, PAVE, RAIL, ROAD, T, TREE, TX, W, WALL, WATER, bid, map } from '../core.js';
+import { CROP, DOOR, FENCE, FLOOR, H, PAVE, RAIL, ROAD, T, TREE, TX, W, WALL, WATER, WINDOW, bid, map } from '../core.js';
 import { drawFurn } from '../world/furnish.js';
 import { KIND } from '../world/locations.js';
 
@@ -9,11 +9,11 @@ function drawTown(){
   const g=town.getContext('2d');
   for(let y=0;y<H;y++)for(let x=0;x<W;x++){
     const i=y*W+x,t=map[i],n=Math.random()*10,ctry=x>=TX;let c;
-    if(t===ROAD)c=ctry?[96,88,72]:[56,59,64];else if(t===PAVE)c=[150,146,138];else if(t===WALL)c=[43,36,32];
+    if(t===ROAD)c=ctry?[96,88,72]:[56,59,64];else if(t===PAVE)c=[150,146,138];else if(t===WALL||t===WINDOW)c=[43,36,32];
     else if(t===WATER)c=[46,86,120];else if(t===RAIL)c=[92,84,76];
     else if(t===FLOOR||t===DOOR)c=KIND[G.L[bid[i]].kind].f;else if(t===CROP)c=y%2?[110,84,56]:[86,124,52];else c=ctry?[70,98,54]:[62,88,50];
     g.fillStyle=`rgb(${c[0]+n},${c[1]+n},${c[2]+n})`;g.fillRect(x*T,y*T,T,T);
-    if(t===WALL){g.fillStyle='#5a4c41';g.fillRect(x*T,y*T,T,2)}
+    if(t===WALL||t===WINDOW){g.fillStyle='#5a4c41';g.fillRect(x*T,y*T,T,2)}
     if(t===WATER&&Math.random()<.3){g.fillStyle='#ffffff22';g.fillRect(x*T+2,y*T+4,5,1)}
     if(t===RAIL){g.fillStyle='#4a3b2c';g.fillRect(x*T,y*T+1,T,2);g.fillRect(x*T,y*T+7,T,2);g.fillStyle='#b8b8b8';g.fillRect(x*T+3,y*T,1,T);g.fillRect(x*T+6,y*T,1,T)}
     if(t===ROAD&&(map[i-W]===WATER||map[i+W]===WATER||map[i-1]===WATER||map[i+1]===WATER)){g.fillStyle='#8d8378';g.fillRect(x*T,y*T,T,T);g.fillStyle='#5a534c';g.fillRect(x*T,y*T,T,1)}

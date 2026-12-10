@@ -8,6 +8,7 @@ import { FAMILY, alive, has, rel, trust } from './people.js';
 import { bandage, infect, offer } from './social.js';
 import { darkness, log, say } from './time.js';
 import { pickCar } from './vehicles.js';
+import { setCurtains } from './windows.js';
 
 const TH={
   food:["I'm starving. {p} might still have something.","Need to eat. Trying {p}.","Stomach's growling. {p}, then."],
@@ -44,8 +45,9 @@ function think(s){
   const kn=KNOW(s),bold=has(s,'Brave')||has(s,'Ex-cop');
   if(kn===2||(kn===1&&bold)){if(!s.gun&&!has(s,'Cowardly'))add('arm',best('guns',(has(s,'Brave')?.55:.3)*(kn===2?1:.6)));
     else if(s.gun&&s.inv.ammo<6)add('arm',best('ammo',.6))}
-  if(kn>0&&s.home.bar<100&&s.inv.planks<2)add('planks',best('planks',(night?.15:.35)*sc*(kn===2?1:.5)));
-  if(kn>0&&s.inv.planks>=2&&s.home.bar<100)opts.push({kind:'fortify',b:s.home,v:.6});
+  const winsToBoard=s.home.win&&s.home.win.some(i=>G.WIN.get(i).planks<2);
+  if(kn>0&&(s.home.bar<100||(kn===2&&winsToBoard))&&s.inv.planks<2)add('planks',best('planks',(night?.15:.35)*sc*(kn===2?1:.5)));
+  if(kn>0&&s.inv.planks>=2&&(s.home.bar<100||(kn===2&&winsToBoard)))opts.push({kind:'fortify',b:s.home,v:.6});
   // before they understand: check on 'sick' strangers, carry on with normal life, care for bitten loved ones
   if(kn===0&&(bold||has(s,'Medic'))){const z=nearest(s,7,b=>b.type==='z'&&!b.jail&&!b.held);if(z)opts.push({kind:'check',p:z[0],v:.7})}
   if(kn<2&&!night){const fr=G.S.filter(o=>alive(o)&&o!==s&&o.home!==s.home&&rel(s,o).t>=55);const dest=fr.length&&Math.random()<.7?pick(fr).home:G.L.find(l=>l.kind==='concourse');if(dest)opts.push({kind:'visit',b:dest,v:.2})}
@@ -94,8 +96,9 @@ function arrive(s){
   if(g.kind==='rest'||g.kind==='movein'){
     if(g.kind==='movein'&&g.mv&&alive(g.mv)){s.home=b;trust(g.mv,s,5);log(s,`${s.first} moved in with ${g.mv.first} at ${b.name}.`,1,'movein')}
     if(b===s.home){const df=Math.max(0,s.inv.food-2),dw=Math.max(0,s.inv.water-2);if(df+dw>=2){s.inv.food-=df;s.inv.water-=dw;b.stock.food+=df;b.stock.water+=dw;log(s,`${s.first} added ${df+dw} supplies to the stores at ${b.name}.`)}}
+    if(KNOW(s)>=1||darkness()>.5)setCurtains(b,true);
     s.sleeping=true;s.status='Asleep at '+b.name;say(s,'Zzz…');return}
-  if(g.kind==='guard'){s.guarding=true;s.status='On watch at '+b.name;return}
+  if(g.kind==='guard'){setCurtains(b,true);s.guarding=true;s.status='On watch at '+b.name;return}
   if(g.kind==='evacuate'){s.home=b;s.evac=true;if(!b.owner)b.owner=s;log(s,`The ${s.sur} household reached ${b.name}.`,1,'evacuate');s.goal=null;s.path=null;return}
   if(g.kind==='visit'){s.goal=null;s.thinkT=rnd(4,8);s.status='Spending time at '+b.name;return}
   if(g.kind==='carry'){const p=g.p2;if(p&&p.type==='i'&&!p.gone&&dist(p,s)<4){p.bedL=b;p.carer=null;p.cared=true;
@@ -113,7 +116,10 @@ function finish(s){
   if(g.kind==='meds'){const q=take('meds',2);got=q?`${q} bandages`:''}
   if(g.kind==='planks'){const q=take('planks',4);got=q?`${q} planks`:''}
   if(g.kind==='arm'){if(!s.gun&&st.guns>0){st.guns--;s.gun=true;got='a gun'}const q=take('ammo',15);if(q)got+=(got?' and ':'')+`${q} rounds`}
-  if(g.kind==='fortify'){b.bar=Math.min(100,b.bar+50);s.inv.planks-=2;log(s,`${s.first} boarded up ${b.name}.`,0,'fortify');say(s,'That should hold them.')}
+  if(g.kind==='fortify'){s.inv.planks-=2;
+    if(b.bar<100){b.bar=Math.min(100,b.bar+50);log(s,`${s.first} boarded up the doors at ${b.name}.`,0,'fortify');say(s,'That should hold them.')}
+    else{const w=(b.win||[]).map(i=>G.WIN.get(i)).sort((p,q)=>(q.broken-p.broken)||(p.planks-q.planks))[0];
+      if(w){w.planks=Math.min(3,w.planks+2);w.hp=w.planks*34;w.shards=false;log(s,`${s.first} boarded up a ${w.broken?'broken ':''}window at ${b.name}.`,0,'fortify');say(s,'One less way in.')}}}
   else if(got){log(s,`${s.first} ${b.kind==='field'?'harvested':'found'} ${got} at ${b.name}.`);say(s,`Got ${got}.`)}
   else{say(s,`Nothing left at ${b.name}.`);log(s,`${s.first} found ${b.name} picked clean.`)}
   const e=s.esc;

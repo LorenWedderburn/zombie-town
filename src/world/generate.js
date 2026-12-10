@@ -5,6 +5,7 @@ import { town } from '../render/town.js';
 import { at } from '../sim/awareness.js';
 import { D4, Q, prev } from '../sim/movement.js';
 import { step } from '../sim/step.js';
+import { placeWindows } from '../sim/windows.js';
 import { furnish } from './furnish.js';
 import { loc, mall, outerDoor, rooms, set, shell } from './locations.js';
 
@@ -196,6 +197,7 @@ function genTown(){
   let n=1;for(const l of G.L)if(l.kind==='house')l.name=l.base='No. '+(n++);
   computeParks();
   furnish();
+  placeWindows();
 }
 // the road tile nearest to each location's doors: where vehicles park for it
 function computeParks(){

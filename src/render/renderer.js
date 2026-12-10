@@ -32,10 +32,15 @@ function render(){
   const dpr=Math.min(2,devicePixelRatio||1),w=Math.round(cv.clientWidth*dpr),h=Math.round(cv.clientHeight*dpr);
   if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h}
   if(cam.follow&&G.sel&&!G.sel.gone){cam.cx=G.sel.x;cam.cy=G.sel.y}
-  const {ox,oy,vw}=view(),k=w/vw,X=x=>(x-ox)*k,Y=y=>(y-oy)*k;
+  const {ox,oy,vw,vh}=view(),k=w/vw,X=x=>(x-ox)*k,Y=y=>(y-oy)*k;
   ctx.imageSmoothingEnabled=false;ctx.drawImage(town,ox*T,oy*T,vw*T,vw*T*h/w,0,0,w,h);
   for(const l of G.L)if(l.bar>0){ctx.globalAlpha=.4+l.bar/170;ctx.fillStyle='#7a5530';for(const [x,y] of l.doors){ctx.fillRect(X(x),Y(y)+k*.15,k,k*.22);ctx.fillRect(X(x),Y(y)+k*.6,k,k*.22)}}
   ctx.globalAlpha=1;const d=darkness();
+  for(const wi of G.WIN.values()){const x=wi.i%W,y=Math.floor(wi.i/W);if(x<ox-1||y<oy-1||x>ox+vw+1||y>oy+vh+1)continue;const px=X(x),py=Y(y),a=k*.15,b=k*.7;
+    ctx.fillStyle=wi.broken?'#161616':'#9fd3e8';ctx.fillRect(px+a,py+a,b,b);
+    if(wi.curtain&&!wi.broken){ctx.fillStyle=wi.col;if(wi.closed)ctx.fillRect(px+a,py+a,b,b);else{ctx.fillRect(px+a,py+a,b*.22,b);ctx.fillRect(px+a+b*.78,py+a,b*.22,b)}}
+    if(wi.broken&&wi.shards){ctx.fillStyle='#cfe9f3';ctx.fillRect(px+k*.3,py+k*.45,k*.12,k*.12);ctx.fillRect(px+k*.6,py+k*.25,k*.1,k*.1)}
+    if(wi.planks>0){ctx.fillStyle='#7a5530';for(let p=0;p<wi.planks;p++)ctx.fillRect(px,py+k*(.12+p*.28),k,k*.17)}}
   for(const v of G.V)drawVehicle(v,X,Y,k,0);
   if(d>0){ctx.fillStyle=`rgba(8,14,40,${d*.5})`;ctx.fillRect(0,0,w,h);ctx.fillStyle=`rgba(255,200,110,${d*.3})`;for(const s of G.S)if(alive(s)&&(s.sleeping||s.guarding)&&!s.inCar){ctx.beginPath();ctx.arc(X(s.x),Y(s.y),k*1.6,0,7);ctx.fill()}
     for(const v of G.V)if(v.driver)drawVehicle(v,X,Y,k,d)}

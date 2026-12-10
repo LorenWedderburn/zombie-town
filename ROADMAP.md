@@ -22,6 +22,8 @@ These came out of planning and should guide every session.
 - **The town:** a fictional English market town grown organically (market square, winding roads, river, railway, mixed housing, Kingsmead Mall and other landmarks), with the countryside, a hamlet and farms off in the distance. One fixed, named town by default (a saved layout), with generated towns as an option.
 - **Interventions:** a small toolbox (rumour, stranger, horde, power or water cut, weather), always logged as my doing.
 - **Replays:** every run is saved with its seeds and my interventions, and can be replayed exactly. Nothing in the UI or director mode may affect the simulation's randomness.
+- **Windows:** glass you can see through both ways, curtains that block the view (closed at night and when hiding), zombies smashing glass to reach people they've seen, noise that draws others, broken glass that can cut, and windows boarded up with planks. Already built.
+- **Floors:** houses, flats and big buildings get upper floors with stairs; upstairs is the safest place to sleep and the easiest place to get trapped.
 - **Parked:** a rival challenging the leader (revisit if the middle of runs drags).
 
 # Foundation
@@ -293,7 +295,17 @@ Straight after Wave 1, so every later ingredient can be judged by whether it mak
 
 # Looks
 
-## Session 31: Isometric look
+Multiple floors come right before the isometric view, because they belong together: top-down needs a floor switcher, while isometric can show floors stacked.
+
+## Session 31: Multiple floors
+
+> Give some buildings more than one floor: most houses two, the flats four or five, the hospital, school, police station and mall two or three, with bungalows, shops, the church and barns staying single-storey. Each floor is its own tile layer with rooms, furniture and windows; stairs link them. Pathfinding works across floors, through stairs. Upstairs changes behaviour: it's the safest place to sleep (zombies must get in, then find the stairs), people retreat upstairs when the ground floor is overrun and can be trapped there, and upstairs windows give a view over the street but are hard to escape through. Zombies are slow on stairs. In the top-down view, show the floor of whoever is selected and let me step between floors; otherwise show ground floor with a marker for people upstairs. Keep `npm run check-seed` passing.
+
+**Done when:** a seeded run shows people sleeping upstairs, at least one retreat upstairs when the ground floor is overrun, and the view switching floors.
+
+---
+
+## Session 32: Isometric look
 
 > Add an isometric renderer in `src/render/iso/` that draws the same simulation in a Project Zomboid-style 2.5D view: walls with height, roofs that fade when a survivor is inside, lit windows at night, and vehicles and people as simple original sprites drawn in code. Add a toggle between top-down and isometric views. Don't change anything in `src/sim/` or `src/world/`. Keep it at 60fps on a laptop.
 
