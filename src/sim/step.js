@@ -28,6 +28,7 @@ import { survivor } from "./survivor.js";
 import { darkness, log, say } from "./time.js";
 import { note, watchNeeds } from "./journal.js";
 import { dreadTick } from "./dread.js";
+import { patientRose, wardsTick } from "./wards.js";
 import { vehicleStep } from "./vehicles.js";
 import { random } from "../rng.js";
 
@@ -56,6 +57,7 @@ function step() {
     if (z > G.peakZ) G.peakZ = z;
   }
   radioTick();
+  wardsTick();
   const night = darkness() > 0.5,
     zsp = P.zs * (night ? RULES.zombies.nightSpeed : 1);
   const pst = G.L.find((l) => l.kind === "police");
@@ -270,6 +272,8 @@ function step() {
           witness(a.x, a.y, RULES.awareness.seeCivilianTurn);
           report(RULES.radio.civilianTurned.weight);
         }
+        // staff on shift may see a patient get back up on the ward (wards.js)
+        patientRose(a);
       }
     } else {
       const n = sense(

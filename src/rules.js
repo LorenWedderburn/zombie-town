@@ -416,6 +416,17 @@ const RULES = {
     onWard: 0.6, // chance staff on shift stand beside a ward bed rather than at a desk
   },
 
+  // ---- The ward alarm: staff on shift noticing a patient who got back up (src/sim/wards.js) ----
+  wards: {
+    realiseAfter: [3, 7], // seconds (an in-game hour is 25) before the nurse who goes over realises...
+    nightSlower: 1.6, // ...this many times longer in the dark
+    closeUp: 1.6, // tiles: it sinks in at once if the patient is moving and this close
+    heardWithin: 12, // tiles: named survivors outside the building this close hear the shouting
+    learn: 30, // awareness gained by named survivors who hear the alarm
+    fright: 60, // their fear jumps to at least this (and some of it lingers as dread)
+    report: { weight: 6, chance: 1 }, // the staff phone it in: counts towards the radio broadcasts
+  },
+
   // ---- Police ----
   police: {
     sightDay: 8, // tiles

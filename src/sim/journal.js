@@ -651,6 +651,21 @@ const BOOK = {
     1,
     ["Woke to shouting. Thank God someone was on watch."],
   ],
+  wardAlarm: (s, t, { o, bitten }) => [
+    bitten
+      ? `A nurse on the ward screamed that ${o ? o.first : "a patient"} had bitten them.`
+      : `The hospital staff raised the alarm: ${o ? o.first + " had" : "a patient had"} died and got back up.`,
+    "fear",
+    -3,
+    t.knows
+      ? ["Even here. Even in the hospital."]
+      : t.nervy
+        ? ["They were shouting to get out. I didn't stop to ask why."]
+        : [
+            "That can't be right. People don't get back up.",
+            "Everyone was running. What did they see?",
+          ],
+  ],
   watch: (s, t, { place }) => [
     `Kept watch over ${place} all night.`,
     "resolve",
