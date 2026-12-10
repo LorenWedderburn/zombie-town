@@ -56,7 +56,7 @@ function exitV(o,v){
   if(o===NPC)return;
   if(o.type==='p'){o.patrolT=rnd(6,14);o.path=null;return}
   if(o.name){o.drive=null;o.path=o.goal&&o.goal.b?pathTo(o,o.goal.b):null;if(!o.goal)o.thinkT=0;return}
-  o.path=v.dest?pathTo(o,v.dest)||[]:[];o.wait=rnd(4,12);
+  o.path=[];o.goL=v.dest||null;o.wait=rnd(4,12);
 }
 function park(v){
   const d=v.driver,occs=[d,...v.pass];

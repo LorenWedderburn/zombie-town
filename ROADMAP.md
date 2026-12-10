@@ -323,59 +323,11 @@ Multiple floors come right before the isometric view, because they belong togeth
 
 ---
 
-## Ideas parked for later
+## Session 34: A town of thousands
 
-- Save and load a run
-- An always-running town on the home machine (needs a server, see README)
-- More farmsteads and a second town down the road
+> Scale the town towards 7,500 people. First make the map about 4–6 times bigger, with around 3,000 homes, so people have somewhere to live. Then add level of detail: survivors and anyone near them or on screen get the full simulation, and off-screen townsfolk follow a cheap schedule model, switching to full detail when something comes near. Move the simulation into a Web Worker, store agents in typed arrays, and batch the drawing. Route maps (flow fields) stay for shared places such as shops, work and the hospital, while homes use a short local search or a two-level route (district, then street), so memory stays small.
 
----
-
-## Ideas parked for later
-
-- Save and load a run
-- An always-running town on the home machine (needs a server, see README)
-- More farmsteads and a second town down the road
-
----
-
-## Ideas parked for later
-
-- Save and load a run
-- An always-running town on the home machine (needs a server, see README)
-- More farmsteads and a second town down the road
-
----
-
-## Ideas parked for later
-
-- Save and load a run
-- An always-running town on the home machine (needs a server, see README)
-- More farmsteads and a second town down the road
-
----
-
-## Ideas parked for later
-
-- Save and load a run
-- An always-running town on the home machine (needs a server, see README)
-- More farmsteads and a second town down the road
-
----
-
-## Ideas parked for later
-
-- Save and load a run
-- An always-running town on the home machine (needs a server, see README)
-- More farmsteads and a second town down the road
-
----
-
-## Ideas parked for later
-
-- Save and load a run
-- An always-running town on the home machine (needs a server, see README)
-- More farmsteads and a second town down the road
+**Done when:** 7,500 people run at 8× in Chrome at 60fps on a laptop, and a followed survivor's story looks the same as it does in a small town.
 
 ---
 

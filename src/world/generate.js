@@ -3,7 +3,7 @@ import { G } from '../state.js';
 import { CROP, DOOR, FENCE, FLOOR, GRASS, H, PAVE, RAIL, ROAD, TREE, TX, W, WALL, WATER, bid, clamp, map, pick, ri, rnd, shuffle } from '../core.js';
 import { town } from '../render/town.js';
 import { at } from '../sim/awareness.js';
-import { D4, Q, prev } from '../sim/movement.js';
+import { D4, FLOW, Q, prev } from '../sim/movement.js';
 import { step } from '../sim/step.js';
 import { placeWindows } from '../sim/windows.js';
 import { furnish } from './furnish.js';
@@ -72,7 +72,7 @@ function claim(tx,ty,len,depth,gap,margin,maxD,inner,filter){
   return null;
 }
 const PUBS=['The Red Lion','The Crown','The Kings Arms','The White Hart','The Royal Oak','The Wheatsheaf'];
-function genTown(){
+function genTown(){FLOW.clear();
   map.fill(GRASS);bid.fill(-1);G.L=[];G.roads=[];SAMP=[];
   const cx=Math.round(TX*.45),cy=Math.round(H*.43);G.MR={cx,cy};
   // river and railway first, so roads crossing them make bridges and level crossings

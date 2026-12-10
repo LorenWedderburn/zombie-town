@@ -1,8 +1,8 @@
 // Daily routines for civilians: home, work, lunch, evenings, hiding.
 import { G } from '../state.js';
 import { DT, dist, pick, rnd, ti } from '../core.js';
-import { civSpot, spotPath } from './home-life.js';
-import { bfs, follow, inL, pathTo } from './movement.js';
+import { civSpot } from './home-life.js';
+import { bfs, flowStep, follow, inL, pathTo, spotIn } from './movement.js';
 import { dayNo, hour } from './time.js';
 import { board, carFree } from './vehicles.js';
 
@@ -24,10 +24,14 @@ function civRoutine(a){
     else if(a.path&&a.path.length){follow(a,a.sp);return}
     else a.toCar=null}
   if(a.path&&a.path.length){follow(a,a.type==='i'?.7:a.sp);return}
+  if(a.goL){const l=a.goL;
+    if(inL(a,l)){a.goL=null;a.path=spotIn(a,civSpot(a,l),l)||[];a.wait=rnd(6,16);return}
+    if(flowStep(a,l,a.type==='i'?.7:a.sp))return;
+    a.goL=null;a.path=pathTo(a,l)||[];a.wait=rnd(.5,2);return}
   if(a.wait>0){a.wait-=DT;return}
   const l=civWhere(a);
   if(a.car&&a.type==='c'&&carFree(a.car)&&l.park>=0&&!inL(a,l)&&Math.hypot(l.cx-a.x,l.cy-a.y)>16&&dist(a,a.car)<14){const vt=ti(a.car),pp=bfs(a.x,a.y,c=>c===vt);if(pp){a.toCar=a.car;a.vdest=l;a.path=pp;return}}
-  a.path=spotPath(a,civSpot(a,l))||pathTo(a,l)||[];a.wait=inL(a,l)?rnd(6,16):rnd(.5,2);
+  if(inL(a,l)){a.path=spotIn(a,civSpot(a,l),l)||[];a.wait=rnd(6,16)}else{a.goL=l;a.path=[]}
 }
 
 export { civWhere, civRoutine };

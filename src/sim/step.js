@@ -4,7 +4,7 @@ import { DAY, DT, TS, dist, pick, rnd } from '../core.js';
 import { P } from '../settings.js';
 import { radioTick, report, witness } from './awareness.js';
 import { civRoutine } from './civilians.js';
-import { bounce, follow, hash, inL, nearest, pathTo, pathToP, slide } from './movement.js';
+import { bounce, flowStep, follow, hash, inL, pathTo, pathToP, sense, slide } from './movement.js';
 import { alive } from './people.js';
 import { officer } from './police.js';
 import { infect, turn } from './social.js';
@@ -28,7 +28,7 @@ function step(){
     if(a.type==='p'){officer(a,night);continue}
     if(a.type==='z'&&a.held)continue;
     if(a.type==='z'){
-      const n=nearest(a,night?8:6,b=>!b.inCar&&(b.type==='c'||b.type==='s'||b.type==='p'));a.chase=!!n;
+      const n=sense(a,night?8:6,b=>!b.inCar&&(b.type==='c'||b.type==='s'||b.type==='p'));a.chase=!!n;
       if(!n&&G.movers.length){let mv=null,bd=100;for(const v of G.movers){const d=(v.x-a.x)**2+(v.y-a.y)**2;if(d<bd){bd=d;mv=v}}if(mv)a.a=Math.atan2(mv.y-a.y,mv.x-a.x)+rnd(-.3,.3)}
       if(n){const v=n[0];a.a=Math.atan2(v.y-a.y,v.x-a.x)+rnd(-.25,.25);
         if(n[1]<.7&&a.cd<=0){a.cd=.7;
@@ -41,12 +41,12 @@ function step(){
         else if(a.carer&&a.carer.type==='s'&&a.carer.goal&&a.carer.goal.kind==='carry'){const c=a.carer;a.status='Being helped by '+c.first;a.repT-=DT;if(a.repT<=0){a.repT=1;a.path=pathToP(a,c)}if(dist(a,c)>1.3)follow(a,1.5)}
         else{a.carer=null;const tg=a.bedL||a.home;
           if(inL(a,tg)){if(!a.bedL){a.bedL=tg;log(a,`${a.first} went to lie down at ${tg.name}, feverish.`,0,'care')}}
-          else{a.status='Stumbling home, feverish';a.repT-=DT;if(a.repT<=0||!a.path){a.repT=3;a.path=pathTo(a,tg)}follow(a,.9)}
+          else{a.status='Stumbling home, feverish';if(!flowStep(a,tg,.9)){a.repT-=DT;if(a.repT<=0||!a.path){a.repT=3;a.path=pathTo(a,tg)}follow(a,.9)}}
           if(a.thT<=0&&Math.random()<.003)say(a,pick(['I feel awful…','So hungry…','My head…']))}}
       else if(a.home)civRoutine(a);else bounce(a,.6);
       if(a.t<=0){if(a.name)turn(a,a.bedL&&inL(a,a.bedL)?`died in ${a.bedL.kind==='hospital'?'a hospital bed':'bed'} and got back up`:'has turned');else{a.type='z';witness(a.x,a.y,35);report(1)}}}
-    else{const n=nearest(a,night?4.5:7,b=>b.type==='z'&&!b.jail);
-      if(n&&(a.aw||n[1]<1)){a.aw=true;a.hide=true;a.path=null;a.wait=0;a.a=Math.atan2(a.y-n[0].y,a.x-n[0].x)+rnd(-.5,.5);bounce(a,2.2)}
+    else{const n=sense(a,night?4.5:7,b=>b.type==='z'&&!b.jail);
+      if(n&&(a.aw||n[1]<1)){a.aw=true;a.hide=true;a.path=null;a.goL=null;a.wait=0;a.a=Math.atan2(a.y-n[0].y,a.x-n[0].x)+rnd(-.5,.5);bounce(a,2.2)}
       else if(n&&a.cur&&n[1]>1.8&&n[1]<5){a.a=Math.atan2(n[0].y-a.y,n[0].x-a.x);slide(a,.5)}
       else civRoutine(a)}
   }
