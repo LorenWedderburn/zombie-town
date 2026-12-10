@@ -4,10 +4,10 @@ A hobby project about **emergent stories**, with **tinkering** a close second. E
 
 **Order:** foundation (sessions 1–2), then three waves of richer ingredients, then looks. The foundation goes first because it touches every module. Each wave builds on the one before: rumours, for example, get more interesting once there are leaders who can choose whether to act on them.
 
-- **Wave 1 (3–7):** memories, rumours, hiding a bite, medical needs, plus two vehicle fixes
-- **Wave 2 (8–10):** personal goals, values and mood, sceptics and skills
-- **Wave 3 (11–14):** leaders, factions and debts, hoarding and lying, pets and precious things
-- **Looks (15):** the isometric view
+- **Wave 1 (3–8):** memories, rumours, hiding a bite, amputation, medical needs, plus two vehicle fixes
+- **Wave 2 (9–11):** personal goals, values and mood, sceptics and skills
+- **Wave 3 (12–15):** leaders, factions and debts, hoarding and lying, pets and precious things
+- **Looks (16):** the isometric view
 
 ---
 
@@ -64,7 +64,15 @@ These produce a story on almost every run and build on systems that already exis
 
 ---
 
-## Session 6: Medical needs
+## Session 6: Amputation
+
+> Give each bite a location (arm, leg, torso, neck); only arm and leg bites are treatable. Add amputation as a way to save a bitten survivor: it only works within a short window after the bite (in `rules.js`, about two in-game hours), so a hidden bite usually means it's too late. Nobody knows it works at first. The knowledge spreads like awareness, from someone trying it or from a later radio broadcast, and a false remedy ("burn the wound") can spread first. Success depends on who does it (Medics best), bandages or medicine to hand, and being at the hospital or clinic. Failure can still mean death from blood loss, or turning anyway. Survivors who make it keep a lasting effect: a lost leg means slower movement and no running; a lost arm means poor shooting and no driving. The patient's consent, who does it and who hesitates are big trust events. Show it in the survivor file, log it as a story, and add outcomes to the report.
+
+**Done when:** a seeded run includes an amputation attempt that succeeds or fails, and the report tells who acted, who hesitated and how it ended.
+
+---
+
+## Session 7: Medical needs
 
 > Give a few survivors (and some civilians) an ongoing need for medication, such as insulin or heart tablets, that only the pharmacies and hospital stock. They carry a few days' supply. Running low becomes a high-priority goal for them and for family who trust them, which creates risky supply runs. Running out causes failing health and eventually death (and rising). Medicine stock is finite. Show supply in the survivor file; log runs, near misses and deaths; add the outcomes to the report.
 
@@ -72,7 +80,7 @@ These produce a story on almost every run and build on systems that already exis
 
 ---
 
-## Session 7: Vehicle fixes
+## Session 8: Vehicle fixes
 
 > Two fixes. (1) Refuelling: survivors whose car is low on fuel can stop at the petrol station, with fuel stock limited. (2) Vehicles shouldn't drive through each other: slow down and queue behind a vehicle ahead in the same lane, and treat wrecks as obstacles to route around.
 
@@ -82,7 +90,7 @@ These produce a story on almost every run and build on systems that already exis
 
 # Wave 2: deeper individuals
 
-## Session 8: Personal goals
+## Session 9: Personal goals
 
 > Give some survivors a personal goal at the start of a run, chosen to fit their situation: find a family member who lives in another household, get my family out to a farm, keep the household fed, or prove the radio wrong. Goals compete with needs in `think()` through a new option scored from `rules.js`. When a goal succeeds or becomes impossible, log it as a story event. Show goals in the survivor file and list goals and their outcomes in the report.
 
@@ -90,7 +98,7 @@ These produce a story on almost every run and build on systems that already exis
 
 ---
 
-## Session 9: Values and mood
+## Session 10: Values and mood
 
 > Give each survivor a core value (family first, the group first, or themselves first) that weights decisions about sharing, rescuing and leaving people behind. Add a mood (hope, fear, grief, despair) driven by events: losses, rescues, good finds, radio news. Mood changes behaviour; for example, grieving survivors scavenge less and despairing ones take reckless risks or give up. Show both in the survivor file and mark big mood swings in the log.
 
@@ -98,7 +106,7 @@ These produce a story on almost every run and build on systems that already exis
 
 ---
 
-## Session 10: Sceptics and skills
+## Session 11: Sceptics and skills
 
 > (1) Add a sceptic trait: sceptics barely believe word of mouth or the radio and only learn the truth by seeing it. (2) Add skills: Mechanic (can get wrecked vehicles running again), Farmer (crops regrow faster where they work), Nurse (better at bandaging and at spotting hidden bites), Teacher (warnings and rumours they pass on are believed more). Skills should make specific people valuable to their group. Show skills in the survivor file.
 
@@ -108,7 +116,7 @@ These produce a story on almost every run and build on systems that already exis
 
 # Wave 3: group dynamics
 
-## Session 11: Leaders
+## Session 12: Leaders
 
 > Households, and groups living together, informally follow whoever the others trust most. Leaders make group calls: when to evacuate, whether to ration the stores, whether to take in strangers or the bitten. Others mostly follow but can refuse if their trust is low. A bad call (an evacuation that ends in deaths) costs the leader trust and can lose them the role. Log leadership changes and big calls, and add a "Leaders" section to the report.
 
@@ -116,7 +124,7 @@ These produce a story on almost every run and build on systems that already exis
 
 ---
 
-## Session 12: Factions and debts
+## Session 13: Factions and debts
 
 > Groups that live together become factions with a name, a base and shared stores. Factions compete over the warehouses and the farms: they avoid each other, bargain, or clash over supplies. Add explicit debts and favours between individuals ("you covered me at the depot, I owe you"), repaid later by sharing, escorting or rescuing. Show factions on the map, and add faction histories and outstanding debts to the report.
 
@@ -124,7 +132,7 @@ These produce a story on almost every run and build on systems that already exis
 
 ---
 
-## Session 13: Hoarding and lying
+## Session 14: Hoarding and lying
 
 > Two more secrets. (1) Hoarding: selfish or desperate survivors keep food back from the household stores. If it's discovered, trust drops sharply and can split the household. (2) Lying: a survivor may lie about a sighting ("the mall's clear") to send a rival into danger or to keep a hiding place to themselves. Lies spread like rumours, and when they're exposed the liar's trust collapses. Log both and add them to the "Secrets" section of the report.
 
@@ -132,7 +140,7 @@ These produce a story on almost every run and build on systems that already exis
 
 ---
 
-## Session 14: Pets and precious things
+## Session 15: Pets and precious things
 
 > (1) Some households have a dog. Dogs bark at zombies, which wakes the house (an early warning) but also draws zombies to a hiding place. Dogs can be lost, and the family grieves. (2) Some survivors have a precious item left at their old home, such as a ring or a photo, and may risk a trip back for it after evacuating. Log both and include them in the report's notable moments.
 
@@ -142,7 +150,7 @@ These produce a story on almost every run and build on systems that already exis
 
 # Looks
 
-## Session 15: Isometric look
+## Session 16: Isometric look
 
 > Add an isometric renderer in `src/render/iso/` that draws the same simulation in a Project Zomboid-style 2.5D view: walls with height, roofs that fade when a survivor is inside, lit windows at night, and vehicles and people as simple original sprites drawn in code. Add a toggle between top-down and isometric views. Don't change anything in `src/sim/` or `src/world/`. Keep it at 60fps on a laptop.
 
