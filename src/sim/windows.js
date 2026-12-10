@@ -16,6 +16,7 @@ import { each, inL } from "./movement.js";
 import { alive } from "./people.js";
 import { log } from "./time.js";
 import { FURN_COL } from "../world/furnish.js";
+import { random } from "../rng.js";
 
 // Windows sit in outside walls. Glass can be seen through both ways; a closed curtain or three planks
 // blocks the view. Zombies smash glass to get at people they've seen (the noise draws others), broken
@@ -66,7 +67,7 @@ function placeWindows() {
         l,
         broken: false,
         shards: false,
-        curtain: curtains && Math.random() < 0.85,
+        curtain: curtains && random() < 0.85,
         closed: false,
         planks: 0,
         hp: 0,

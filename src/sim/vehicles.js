@@ -19,6 +19,7 @@ import { KNOW } from "./awareness.js";
 import { D4, Q, bfs, each, nearest, pathTo, prev } from "./movement.js";
 import { alive } from "./people.js";
 import { hour, log, say } from "./time.js";
+import { random } from "../rng.js";
 
 // Cars, vans, trucks, police cars and pickups. Drive on road tiles only, keep to the left, draw zombies with their noise.
 const VK = {
@@ -106,7 +107,7 @@ function addV(kind, tile, owner) {
     kind,
     x: (t % W) + 0.5,
     y: Math.floor(t / W) + 0.5,
-    a: (hz ? 0 : Math.PI / 2) + (Math.random() < 0.5 ? Math.PI : 0),
+    a: (hz ? 0 : Math.PI / 2) + (random() < 0.5 ? Math.PI : 0),
     col,
     fuel: rnd(35, 95),
     hp: 100,
@@ -141,7 +142,7 @@ function spawnVehicles(house) {
       m[0].hh,
     );
   for (const a of G.ag)
-    if (a.type === "c" && Math.random() < 0.4)
+    if (a.type === "c" && random() < 0.4)
       a.car = addV(pick(["car", "car", "car", "van"]), a.home.park, a);
   if (G.mallBox) {
     const mp = [];
@@ -159,7 +160,7 @@ function spawnVehicles(house) {
       const n = l.kind === "depot" ? 3 : 1;
       for (let k = 0; k < n; k++) {
         const v = addV(
-          k === 0 || Math.random() < 0.5 ? "truck" : "van",
+          k === 0 || random() < 0.5 ? "truck" : "van",
           l.park,
           null,
         );
@@ -386,7 +387,7 @@ function vehicleStep(v) {
         return;
       v.hp -= v.kind === "truck" ? 2 : 5;
       v.spd *= 0.7;
-      if (Math.random() < 0.35) {
+      if (random() < 0.35) {
         z.dead = true;
         G.kills++;
         if (dr.name) {

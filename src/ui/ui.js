@@ -1,13 +1,15 @@
 // Side panel, survivor file, households roster, event log and controls.
 import { G } from "../state.js";
-import { H, W, clamp, esc, ri, rnd } from "../core.js";
+import { W, clamp, esc } from "../core.js";
 import { cam, cv, view } from "../render/renderer.js";
 import { KNOW, KNOWL } from "../sim/awareness.js";
-import { mk, solid } from "../sim/movement.js";
+import { queueAction } from "../sim/actions.js";
+import { solid } from "../sim/movement.js";
 import { KL, SPEEDS, TRAITDESC, alive, rel } from "../sim/people.js";
 import { buildReport, reportText } from "../sim/report.js";
 import { reset } from "../sim/setup.js";
-import { darkness, dayNo, log, stamp } from "../sim/time.js";
+import { darkness, dayNo, stamp } from "../sim/time.js";
+import { newSeed } from "../rng.js";
 
 const $ = (id) => document.getElementById(id);
 const status = (s) =>
@@ -112,6 +114,9 @@ G.onReset = () => {
   $("end").classList.remove("on");
   $("report").hidden = true;
   play.textContent = "Pause";
+  $("hudSeed").textContent = `Town ${G.townSeed} · Run ${G.runSeed}`;
+  $("townSeed").value = G.townSeed;
+  $("runSeed").value = G.runSeed;
 };
 play.addEventListener("click", () => {
   if (G.ended) return;
@@ -128,8 +133,9 @@ $("speeds").addEventListener("click", (e) => {
   const b = e.target.closest(".sp");
   if (b) setSpeed(+b.dataset.i);
 });
+// Restart: same town, a new run in it
 $("restart").addEventListener("click", () => {
-  reset(false);
+  reset(G.townSeed, newSeed());
   ui();
 });
 function homeCam() {
@@ -140,13 +146,20 @@ function homeCam() {
   cam.follow = false;
   cv.style.touchAction = "none";
 }
-$("newtown").addEventListener("click", () => {
-  reset(true);
+function newTown() {
+  reset(newSeed(), newSeed());
   homeCam();
   ui();
-});
-$("again").addEventListener("click", () => {
-  reset(true);
+}
+$("newtown").addEventListener("click", newTown);
+$("again").addEventListener("click", newTown);
+// Typing in both seeds rebuilds that exact town and replays that run from the start
+$("seeds").addEventListener("submit", (e) => {
+  e.preventDefault();
+  const town = parseInt($("townSeed").value, 10),
+    run = parseInt($("runSeed").value, 10);
+  if (!(town > 0) || !(run > 0)) return;
+  reset(town, run);
   homeCam();
   ui();
 });
@@ -155,23 +168,10 @@ $("drop").addEventListener("click", () => {
   $("drop").textContent = "Tap drops zombie: " + (G.dropMode ? "on" : "off");
   $("drop").classList.toggle("on", G.dropMode);
 });
+// The UI picks the side with its own randomness (never the simulation's); the sim does the rest
+// on its next tick and records it
 $("horde").addEventListener("click", () => {
-  const side = ri(0, 3);
-  let n = 0;
-  for (let i = 0; i < 60 && n < 15; i++) {
-    const x = side === 0 ? 0.5 : side === 1 ? W - 0.5 : rnd(1, W - 1),
-      y = side === 2 ? 0.5 : side === 3 ? H - 0.5 : rnd(1, H - 1);
-    if (!solid(x, y)) {
-      G.ag.push(mk("z", x, y));
-      n++;
-    }
-  }
-  log(
-    null,
-    `A horde of ${n} shambles in from the ${["west", "east", "north", "south"][side]}.`,
-    0,
-    "horde",
-  );
+  queueAction("horde", { side: Math.floor(Math.random() * 4) });
 });
 function spark(pts, series, max, days) {
   const n = pts.length;
@@ -211,6 +211,7 @@ function showReport() {
   <div class="cols"><div><h3>Strongest bonds</h3><ul class="pairs">${r.bonds.map((b) => `<li><span>${esc(b.txt)} <em>${esc(b.k)}</em></span><b class="up">+${b.d}</b></li>`).join("") || '<li class="empty">None yet.</li>'}</ul></div>
     <div><h3>Worst fallings-out</h3><ul class="pairs">${r.rifts.map((b) => `<li><span>${esc(b.txt)} <em>${esc(b.k)}</em></span><b class="down">${b.d}</b></li>`).join("") || '<li class="empty">None yet.</li>'}</ul></div></div>
   <div><h3>Notable moments</h3><ul class="tl">${r.stories.map((e) => `<li><time>${esc(e.t)}</time><span>${esc(e.txt)}</span></li>`).join("") || '<li class="empty">Nothing yet.</li>'}</ul></div>
+  <div><h3>Your interventions</h3><ul class="tl">${r.actions.map((a) => `<li><span>${esc(a)}</span></li>`).join("") || '<li class="empty">None: this run can be replayed from its two seeds alone.</li>'}</ul></div>
   <div><h3>What happened to everyone</h3><div class="scroll"><table class="fates stack"><thead><tr><th>Survivor</th><th>Fate</th><th>Understood</th><th>Kills</th><th>Helped</th><th>Saved</th></tr></thead><tbody>
     ${r.fates.map((f) => `<tr class="${f.alive ? "" : "lost"}"><td><span class="dot" style="--k:${f.col};display:inline-block;width:10px;height:10px;margin-right:6px"></span>${esc(f.name)}</td><td>${esc(f.fate)}</td><td>${esc(f.knew)}</td><td class="n" data-l="Kills">${f.kills}</td><td class="n" data-l="Helped">${f.helped}</td><td class="n" data-l="Saved">${f.saved}</td></tr>`).join("")}</tbody></table></div></div>`;
   el.hidden = false;
@@ -264,7 +265,7 @@ function setZoom(z, fx, fy) {
 function tap(e) {
   const [x, y] = toWorld(e);
   if (G.dropMode) {
-    if (!solid(x, y)) G.ag.push(mk("z", x, y));
+    if (!solid(x, y)) queueAction("drop", { x, y });
     return;
   }
   let best = null,

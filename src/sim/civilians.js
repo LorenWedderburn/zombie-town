@@ -5,6 +5,7 @@ import { civSpot } from "./home-life.js";
 import { bfs, flowStep, follow, inL, pathTo, spotIn } from "./movement.js";
 import { dayNo, hour } from "./time.js";
 import { board, carFree } from "./vehicles.js";
+import { random } from "../rng.js";
 
 // home overnight, work in the day, lunch at the food court, an evening out, then home; once they know, they hide at home
 
@@ -24,9 +25,9 @@ function civWhere(a) {
   if (a.eveD !== d) {
     a.eveD = d;
     a.eve =
-      Math.random() < 0.5 || !G.LEIS.length
+      random() < 0.5 || !G.LEIS.length
         ? a.home
-        : a.car && Math.random() < 0.5
+        : a.car && random() < 0.5
           ? pick(G.LEIS)
           : pick(
               G.LEIS.slice()

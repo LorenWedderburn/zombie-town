@@ -1,6 +1,7 @@
 // Names, traits, relationship kinds and trust helpers.
 import { G } from "../state.js";
 import { clamp, pick, ri, rnd } from "../core.js";
+import { random } from "../rng.js";
 
 const FIRST = [
   "Maya",
@@ -196,7 +197,7 @@ function profiles(house) {
       place = s.home;
     } else if (has(s, "Medic"))
       place = pickJob(["hospital", "surgery", "carehome"]);
-    else if (s.age <= 21 && Math.random() < 0.6) title = "Student";
+    else if (s.age <= 21 && random() < 0.6) title = "Student";
     else place = pick(work);
     if (place && !title) title = pick(JOBTITLES[place.kind]);
     if (!title) title = "Unemployed";
@@ -213,7 +214,7 @@ function profiles(house) {
           ? " at " + place.name
           : "");
     s.persona = PERSONA.slice()
-      .sort(() => Math.random() - 0.5)
+      .sort(() => random() - 0.5)
       .slice(0, 2)
       .map((p) => pick(p));
     s.bio =
@@ -256,7 +257,7 @@ const link = (a, b, k, kb, t) => {
 };
 function traits() {
   const t = [pick(TRAITS)];
-  if (Math.random() < 0.55) {
+  if (random() < 0.55) {
     const u = pick(TRAITS);
     if (
       u !== t[0] &&

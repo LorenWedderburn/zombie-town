@@ -18,6 +18,7 @@ import {
 import { log } from "./time.js";
 import { TR, board, carFree } from "./vehicles.js";
 import { noise } from "./windows.js";
+import { random } from "../rng.js";
 
 function officer(o, night) {
   o.cd -= DT;
@@ -32,10 +33,10 @@ function officer(o, night) {
         z.x = o.x;
         z.y = o.y;
       }
-      if (Math.random() < DT * 0.08) {
+      if (random() < DT * 0.08) {
         z.held = null;
         o.held = null;
-        if (Math.random() < P.bite / 100) {
+        if (random() < P.bite / 100) {
           o.type = "i";
           o.t = rnd(15, 25) * TS;
           log(
@@ -89,7 +90,7 @@ function officer(o, night) {
         o.cd = 0.7;
         noise(o.x, o.y, 14);
         G.shots.push({ x1: o.x, y1: o.y, x2: z.x, y2: z.y, l: 0.2 });
-        if (Math.random() < 0.6) {
+        if (random() < 0.6) {
           z.dead = true;
           G.kills++;
           witness(z.x, z.y, 8);
@@ -109,7 +110,7 @@ function officer(o, night) {
     }
     if (o.cd <= 0) {
       o.cd = 1.2;
-      if (Math.random() < 0.5) {
+      if (random() < 0.5) {
         z.held = o;
         o.held = z;
         o.path = null;
@@ -120,7 +121,7 @@ function officer(o, night) {
   o.patrolT -= DT;
   if (o.car && carFree(o.car) && o.patrolT <= 0 && TR.length) {
     if (dist(o, o.car) < 1.4) {
-      if (!board(o, o.car, null, Math.random() < 0.3 ? o.st.park : pick(TR)))
+      if (!board(o, o.car, null, random() < 0.3 ? o.st.park : pick(TR)))
         o.patrolT = 3;
     } else {
       o.repT -= DT;

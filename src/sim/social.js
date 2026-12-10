@@ -6,6 +6,7 @@ import { release } from "./mind.js";
 import { los } from "./movement.js";
 import { FAMILY, alive, has, rel, trust } from "./people.js";
 import { dayNo, log, say, stamp } from "./time.js";
+import { random } from "../rng.js";
 
 function willing(s, o, key) {
   const need = key === "food" ? s.hunger : s.thirst;
@@ -112,7 +113,7 @@ function social(s) {
       s.inv.food === 0 &&
       o.inv.food >= 2 &&
       r.t < 25 &&
-      (has(s, "Selfish") || Math.random() < 0.25)
+      (has(s, "Selfish") || random() < 0.25)
     ) {
       s.st.stole++;
       o.inv.food--;

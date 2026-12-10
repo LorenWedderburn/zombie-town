@@ -9,6 +9,7 @@ import { credit, social, turn } from "./social.js";
 import { darkness, log, say } from "./time.js";
 import { boardS, carFree } from "./vehicles.js";
 import { noise, setCurtains } from "./windows.js";
+import { random } from "../rng.js";
 
 function survivor(s, night) {
   const dd = DT / TS;
@@ -84,7 +85,7 @@ function survivor(s, night) {
       s.inv.ammo--;
       noise(s.x, s.y, 14);
       G.shots.push({ x1: s.x, y1: s.y, x2: z.x, y2: z.y, l: 0.2 });
-      if (Math.random() < 0.5) {
+      if (random() < 0.5) {
         z.dead = true;
         G.kills++;
         s.kills++;
@@ -111,7 +112,7 @@ function survivor(s, night) {
         );
       return;
     }
-    if (kn === 0 && s.thT <= 0 && Math.random() < 0.01)
+    if (kn === 0 && s.thT <= 0 && random() < 0.01)
       say(
         s,
         pick([
@@ -148,10 +149,7 @@ function survivor(s, night) {
       s.inv.ammo--;
       noise(s.x, s.y, 14);
       G.shots.push({ x1: s.x, y1: s.y, x2: z.x, y2: z.y, l: 0.2 });
-      if (
-        Math.random() <
-        (night ? 0.4 : 0.65) + (has(s, "Ex-cop") ? 0.15 : 0)
-      ) {
+      if (random() < (night ? 0.4 : 0.65) + (has(s, "Ex-cop") ? 0.15 : 0)) {
         z.dead = true;
         G.kills++;
         s.kills++;
@@ -163,7 +161,7 @@ function survivor(s, night) {
       }
     } else if (d < 0.9 && s.cd <= 0) {
       s.cd = 0.8;
-      if (Math.random() < (has(s, "Brave") ? 0.45 : 0.22)) {
+      if (random() < (has(s, "Brave") ? 0.45 : 0.22)) {
         z.dead = true;
         G.kills++;
         s.kills++;
@@ -197,7 +195,7 @@ function survivor(s, night) {
       s.sleeping = false;
       s.goal = null;
       say(s, "Morning. Or close enough.");
-      if (KNOW(s) < 2 && darkness() < 0.3 && Math.random() < 0.7) {
+      if (KNOW(s) < 2 && darkness() < 0.3 && random() < 0.7) {
         const l = G.L[bid[ti(s)]];
         if (l) setCurtains(l, false);
       }

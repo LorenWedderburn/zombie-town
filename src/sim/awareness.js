@@ -4,6 +4,7 @@ import { CROP, DAY, DT, bid, map, rnd, ti } from "../core.js";
 import { each, los } from "./movement.js";
 import { alive } from "./people.js";
 import { hour, log, say, stamp } from "./time.js";
+import { random } from "../rng.js";
 
 // 0 = unaware (thinks they're sick or violent people), 1 = uneasy, 2 = knows the truth
 const KNOW = (s) => (s.aw < 30 ? 0 : s.aw < 70 ? 1 : 2);
@@ -33,9 +34,9 @@ function witness(x, y, amt) {
   each(x, y, 7, (b) => {
     if (b.dead || (b.x - x) ** 2 + (b.y - y) ** 2 > 49) return;
     if (b.type === "c") {
-      if (Math.random() < 0.8) b.aw = true;
+      if (random() < 0.8) b.aw = true;
     } else if (b.type === "p") {
-      if (Math.random() < 0.5) b.aware = true;
+      if (random() < 0.5) b.aware = true;
     } else if (b.type === "s" && !b.sleeping && los(b, { x, y })) learn(b, amt);
   });
 }
@@ -74,7 +75,7 @@ const BC = [
 ];
 const NEWS = [7, 12, 18, 22];
 function report(n, chance = 0.45) {
-  if (Math.random() < chance) G.official += n * rnd(0.6, 1.4);
+  if (random() < chance) G.official += n * rnd(0.6, 1.4);
 }
 function radioTick() {
   if (G.bcI >= BC.length) return;
@@ -102,7 +103,7 @@ function broadcast(b) {
       }
     }
   for (const a of G.ag) {
-    if (a.type === "c" && Math.random() < b.civ) a.aw = true;
+    if (a.type === "c" && random() < b.civ) a.aw = true;
     if (a.type === "p" && b.cops) a.aware = true;
   }
 }

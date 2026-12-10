@@ -2,6 +2,7 @@
 import { FLOOR, W, bid, map, pick, shuffle } from "../core.js";
 import { asWho, bfs } from "./movement.js";
 import { hour } from "./time.js";
+import { random } from "../rng.js";
 
 // Everyday use of rooms: sleeping in beds, lounging on sofas, sitting at tables, pottering in the kitchen,
 // watching the street from a window, washing, reading. People walk to the right piece of furniture and
@@ -85,7 +86,7 @@ function civSpot(a, l) {
     const act = pick(["lounge", "lounge", "sit", "cook", "window", "wash"]);
     return act === "window" ? windowSpot(l) : furnSpot(l, ACT[act]);
   }
-  return Math.random() < 0.7 ? furnSpot(l, ACT.work) : -1;
+  return random() < 0.7 ? furnSpot(l, ACT.work) : -1;
 }
 
 export { ACT, ACT_ON, ACTXT, ACTH, furnSpot, windowSpot, spotPath, civSpot };

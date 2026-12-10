@@ -1,31 +1,33 @@
 // Headless run: simulates the town without a browser and prints the run report.
-// Usage: npm run sim              (10 days, report only)
-//        npm run sim -- 5         (5 days)
-//        npm run sim -- 5 --log   (also print the full event log)
-// Handy for tuning: change rules, run this, read what happened.
+// Usage: npm run sim                          (10 days, new random seeds, report only)
+//        npm run sim -- 5                     (5 days)
+//        npm run sim -- 5 --log               (also print the full event log)
+//        npm run sim -- 10 --town 7 --seed 42 (replay a particular town and run)
+// Handy for tuning: change rules, run this, read what happened. The report starts with both
+// seeds, so any run worth a second look can be replayed exactly.
+import { newSeed } from "../src/rng.js";
+import { runHeadless } from "./headless.mjs";
 
-// Minimal stand-in for the browser canvas used when the town is pre-rendered.
-const ctx = new Proxy(
-  {},
-  {
-    get: (t, k) => (k in t ? t[k] : () => ({ width: 0 })),
-    set: (t, k, v) => ((t[k] = v), true),
-  },
-);
-globalThis.document = {
-  createElement: () => ({ getContext: () => ctx, width: 0, height: 0 }),
+const args = process.argv.slice(2);
+const flag = (name) => {
+  const i = args.indexOf(name);
+  if (i < 0) return null;
+  const v = Number(args[i + 1]);
+  if (!Number.isInteger(v) || v <= 0) {
+    console.error(
+      `${name} needs a whole number above 0, for example ${name} 42`,
+    );
+    process.exit(1);
+  }
+  return v;
 };
+const town = flag("--town") ?? newSeed(),
+  seed = flag("--seed") ?? newSeed(),
+  days = Number(
+    args.find((a, i) => /^\d+$/.test(a) && !/^--/.test(args[i - 1] || "")) ||
+      10,
+  );
 
-const days = Number(process.argv.slice(2).find((a) => /^\d+$/.test(a)) || 10);
-const { G } = await import("../src/state.js");
-const { reset } = await import("../src/sim/setup.js");
-const { step } = await import("../src/sim/step.js");
-const { DAY, DT } = await import("../src/core.js");
-const { buildReport, reportText } = await import("../src/sim/report.js");
-
-reset(true);
-const steps = Math.round((days * DAY) / DT);
-for (let i = 0; i < steps; i++) step();
-if (process.argv.includes("--log"))
-  console.log(G.events.map((e) => `${e.t}  ${e.txt}`).join("\n") + "\n");
-console.log(reportText(buildReport()));
+const { log, report } = runHeadless({ town, seed, days });
+if (args.includes("--log")) console.log(log + "\n");
+console.log(report);

@@ -2,6 +2,7 @@
 import { G } from "../state.js";
 import { DAY, DT, TS, dist, pick, rnd } from "../core.js";
 import { P } from "../settings.js";
+import { applyActions } from "./actions.js";
 import { radioTick, report, witness } from "./awareness.js";
 import { civRoutine } from "./civilians.js";
 import {
@@ -22,8 +23,11 @@ import { infect, turn } from "./social.js";
 import { survivor } from "./survivor.js";
 import { darkness, log, say } from "./time.js";
 import { vehicleStep } from "./vehicles.js";
+import { random } from "../rng.js";
 
 function step() {
+  G.tick++;
+  applyActions();
   G.clock += DT;
   hash();
   G.radioT -= DT;
@@ -50,7 +54,7 @@ function step() {
   const pst = G.L.find((l) => l.kind === "police");
   if (pst) {
     const j = G.ag.filter((a) => a.jail === pst && a.type === "z");
-    if (j.length >= 5 && Math.random() < (DT * 0.004) / TS) {
+    if (j.length >= 5 && random() < (DT * 0.004) / TS) {
       for (const z of j) z.jail = null;
       log(
         null,
@@ -107,7 +111,7 @@ function step() {
         a.a = Math.atan2(v.y - a.y, v.x - a.x) + rnd(-0.25, 0.25);
         if (n[1] < 0.7 && a.cd <= 0) {
           a.cd = rnd(2, 3.5);
-          if (Math.random() < P.bite / 100) {
+          if (random() < P.bite / 100) {
             a.p0 = false;
             if (v.name) infect(v);
             else {
@@ -193,7 +197,7 @@ function step() {
               follow(a, 0.9);
             }
           }
-          if (a.thT <= 0 && Math.random() < 0.003)
+          if (a.thT <= 0 && random() < 0.003)
             say(a, pick(["I feel awful…", "So hungry…", "My head…"]));
         }
       } else if (a.home) civRoutine(a);

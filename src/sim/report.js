@@ -1,6 +1,7 @@
 // Builds the end-of-run report: outcome, timeline, fates, awards, bonds and notable moments.
 import { G } from "../state.js";
 import { FAMILY, KL, alive, rel } from "./people.js";
+import { actionText } from "./actions.js";
 import { dayNo } from "./time.js";
 
 // Builds a summary of the run from the event history, survivor stats and the trust matrix.
@@ -196,6 +197,8 @@ function buildReport() {
     ["Vehicles wrecked", n("crash")],
     ["Windows smashed", n("window")],
     ["Warnings passed on", n("warn")],
+    ["Town seed", G.townSeed],
+    ["Run seed", G.runSeed],
   ];
   return {
     outcome,
@@ -207,6 +210,10 @@ function buildReport() {
     rifts,
     stories,
     hist: G.hist,
+    // what you did during the run, by tick, so it can be replayed with the seeds
+    actions: G.actions.map(
+      (a) => `Tick ${a.tick} (${a.at}): you ${actionText(a)}`,
+    ),
   };
 }
 function reportText(r) {
@@ -240,6 +247,9 @@ function reportText(r) {
     "",
     "NOTABLE MOMENTS",
     ...r.stories.map((e) => `${e.t}  ${e.txt}`),
+    "",
+    "YOUR INTERVENTIONS",
+    ...(r.actions.length ? r.actions : ["None"]),
   ].join("\n");
 }
 

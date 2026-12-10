@@ -34,4 +34,13 @@ export const G = {
   JOBS: [],
   FC: null,
   onReset: null,
+  // seeds for this run (see rng.js), the tick counter, and what you did during the run
+  townSeed: 0,
+  runSeed: 0,
+  tick: 0,
+  // your actions (sending a horde, dropping a zombie) waiting for the next tick, the ones already
+  // applied (each stamped with its tick), and any recorded actions being replayed
+  pending: [],
+  actions: [],
+  replay: [],
 };

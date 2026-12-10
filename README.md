@@ -18,7 +18,8 @@ Other scripts:
 | `npm run host` | Dev server visible to other devices on your network |
 | `npm run build` | Production build into `dist/` |
 | `npm run preview` | Serves the built `dist/` on your network |
-| `npm run sim` | Runs 10 days headless in Node and prints the run report (`npm run sim -- 5 --log` for 5 days plus the full event log) |
+| `npm run sim` | Runs 10 days headless in Node and prints the run report (`npm run sim -- 5 --log` for 5 days plus the full event log; `npm run sim -- 10 --town 7 --seed 42` replays a particular town and run) |
+| `npm run check-seed` | Plays the same seeds twice and fails if the two runs differ in any way |
 | `npm run format` | Formats the code with Prettier (the code is currently compact; run this once) |
 
 ## Deploying to a home machine
@@ -37,6 +38,7 @@ src/
   main.js               entry point and animation loop
   state.js              shared mutable state (G.ag, G.S, G.L, G.clock …)
   core.js               constants, tile types, the tile map, helpers
+  rng.js                seeded randomness: the town seed and the run seed
   settings.js           tunable outbreak settings (P) and slider definitions
   styles.css
   world/
@@ -61,6 +63,7 @@ src/
     civilians.js        civilian daily routines
     police.js           arrests while unaware, lethal force once they know
     step.js             one tick of the whole world
+    actions.js          your actions (hordes, dropped zombies), applied and recorded by tick
     windows.js          windows: line of sight through glass, curtains, smashing, noise,
                         broken glass, boarding up
     report.js           end-of-run report: timeline, fates, awards, bonds, notable moments
@@ -72,6 +75,8 @@ src/
     settings-ui.js      settings sliders
 scripts/
   simulate.mjs          headless runner
+  headless.mjs          shared helper that plays a run without a browser
+  check-seed.mjs        checks that the same seeds replay exactly
 ```
 
 The `sim/` and `world/` folders don't touch the DOM (apart from the town pre-render), so you can run and test the simulation in Node.

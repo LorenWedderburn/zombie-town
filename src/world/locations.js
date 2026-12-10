@@ -1,6 +1,7 @@
 // Location kinds (shops, houses, fields...) and the builders for buildings, rooms and the mall.
 import { G } from "../state.js";
 import { DOOR, FLOOR, H, W, WALL, bid, map, ri, shuffle } from "../core.js";
+import { random } from "../rng.js";
 
 const Z0 = () => ({ food: 0, water: 0, meds: 0, ammo: 0, planks: 0, guns: 0 });
 const KIND = {
@@ -11,8 +12,8 @@ const KIND = {
       ...Z0(),
       food: ri(0, 3),
       water: ri(0, 3),
-      meds: Math.random() < 0.3 ? 1 : 0,
-      ammo: Math.random() < 0.12 ? ri(3, 8) : 0,
+      meds: random() < 0.3 ? 1 : 0,
+      ammo: random() < 0.12 ? ri(3, 8) : 0,
       planks: ri(0, 2),
     }),
   },
@@ -220,7 +221,7 @@ function outerDoor(l, x, y) {
 function rooms(id, x0, y0, x1, y1, gaps) {
   const w = x1 - x0 + 1,
     h = y1 - y0 + 1;
-  if ((w < 7 && h < 6) || (w * h < 30 && Math.random() < 0.5)) return;
+  if ((w < 7 && h < 6) || (w * h < 30 && random() < 0.5)) return;
   if (w >= 7 && (w >= h || h < 6)) {
     const sx = ri(x0 + 3, x1 - 3);
     for (let y = y0; y <= y1; y++) set(sx, y, WALL, id);

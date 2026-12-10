@@ -10,6 +10,7 @@
     "build": "vite build",
     "preview": "vite preview --host",
     "sim": "node scripts/simulate.mjs",
+    "check-seed": "node scripts/check-seed.mjs",
     "format": "prettier --write \"src/**/*.js\" \"scripts/**/*.mjs\""
   },
   "devDependencies": {

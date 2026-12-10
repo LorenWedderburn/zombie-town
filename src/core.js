@@ -1,4 +1,5 @@
 // Constants, tile types, the tile map and small helpers.
+import { random } from "./rng.js";
 
 // DAY: real seconds per in-game day at 1x. TS scales anything that is paced per day (needs, sleep,
 // infection, crops) so a longer day gives people more time to act without changing the balance.
@@ -23,9 +24,9 @@ const ROAD = 0,
   WINDOW = 11;
 const map = new Uint8Array(W * H),
   bid = new Int16Array(W * H);
-const rnd = (a, b) => a + Math.random() * (b - a),
+const rnd = (a, b) => a + random() * (b - a),
   ri = (a, b) => Math.floor(rnd(a, b + 1)),
-  pick = (a) => a[Math.floor(Math.random() * a.length)];
+  pick = (a) => a[Math.floor(random() * a.length)];
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const shuffle = (a) => {
   for (let i = a.length - 1; i > 0; i--) {

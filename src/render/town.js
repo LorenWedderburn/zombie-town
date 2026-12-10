@@ -19,6 +19,7 @@ import {
   bid,
   map,
 } from "../core.js";
+import { mulberry32 } from "../rng.js";
 import { drawFurn } from "../world/furnish.js";
 import { KIND } from "../world/locations.js";
 
@@ -26,12 +27,15 @@ const town = document.createElement("canvas");
 town.width = W * T;
 town.height = H * T;
 function drawTown() {
+  // the speckle on the ground has its own generator, seeded from the town seed: the same town
+  // always looks the same, and drawing never touches the simulation's generators
+  const rand = mulberry32(G.townSeed ^ 0x5bd1e995);
   const g = town.getContext("2d");
   for (let y = 0; y < H; y++)
     for (let x = 0; x < W; x++) {
       const i = y * W + x,
         t = map[i],
-        n = Math.random() * 10,
+        n = rand() * 10,
         ctry = x >= TX;
       let c;
       if (t === ROAD) c = ctry ? [96, 88, 72] : [56, 59, 64];
@@ -48,7 +52,7 @@ function drawTown() {
         g.fillStyle = "#5a4c41";
         g.fillRect(x * T, y * T, T, 2);
       }
-      if (t === WATER && Math.random() < 0.3) {
+      if (t === WATER && rand() < 0.3) {
         g.fillStyle = "#ffffff22";
         g.fillRect(x * T + 2, y * T + 4, 5, 1);
       }

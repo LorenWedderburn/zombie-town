@@ -30,6 +30,7 @@ import { step } from "../sim/step.js";
 import { placeWindows } from "../sim/windows.js";
 import { furnish } from "./furnish.js";
 import { loc, mall, outerDoor, rooms, set, shell } from "./locations.js";
+import { random } from "../rng.js";
 
 // An English market town grown the way real ones are: a market square with main roads winding out of it,
 // a partial ring road with roundabouts, a river with bridges and a railway with a station. Big landmarks
@@ -196,13 +197,13 @@ function building(kind, x0, y0, w, h, area, split = true, front = null) {
   }
   if (front === "n" || front === "s") {
     outerDoor(l, x0 + Math.floor(w / 2), front === "n" ? y0 : y0 + h - 1);
-    outerDoor(l, Math.random() < 0.5 ? x0 : x0 + w - 1, ri(y0 + 1, y0 + h - 2));
+    outerDoor(l, random() < 0.5 ? x0 : x0 + w - 1, ri(y0 + 1, y0 + h - 2));
   } else if (front) {
     outerDoor(l, front === "w" ? x0 : x0 + w - 1, y0 + Math.floor(h / 2));
-    outerDoor(l, ri(x0 + 1, x0 + w - 2), Math.random() < 0.5 ? y0 : y0 + h - 1);
+    outerDoor(l, ri(x0 + 1, x0 + w - 2), random() < 0.5 ? y0 : y0 + h - 1);
   } else {
-    outerDoor(l, ri(x0 + 1, x0 + w - 2), Math.random() < 0.5 ? y0 : y0 + h - 1);
-    outerDoor(l, Math.random() < 0.5 ? x0 : x0 + w - 1, ri(y0 + 1, y0 + h - 2));
+    outerDoor(l, ri(x0 + 1, x0 + w - 2), random() < 0.5 ? y0 : y0 + h - 1);
+    outerDoor(l, random() < 0.5 ? x0 : x0 + w - 1, ri(y0 + 1, y0 + h - 2));
   }
   if (front) frontPath(l, front);
   return l;
@@ -410,7 +411,7 @@ function genTown() {
       const l = building("school", r.x0, r.y0, r.w, r.h, "civic", true, r.door);
       for (let y = r.y0 - 1; y < r.y0 + r.h + 1; y++)
         for (let x = r.x0 + r.w + 1; x < r.x0 + r.w + 12 && x < TX - 3; x++)
-          if (map[y * W + x] === GRASS && Math.random() < 0.02) set(x, y, TREE);
+          if (map[y * W + x] === GRASS && random() < 0.02) set(x, y, TREE);
       return l;
     },
     town,
@@ -443,10 +444,10 @@ function genTown() {
             y === r.y0 ||
             x === r.x0 + r.w - 1 ||
             y === r.y0 + r.h - 1;
-          if (edge && Math.random() < 0.5) set(x, y, TREE);
+          if (edge && random() < 0.5) set(x, y, TREE);
           else if (x === r.x0 + (r.w >> 1) || y === r.y0 + (r.h >> 1))
             set(x, y, PAVE);
-          else if (Math.random() < 0.04) set(x, y, TREE);
+          else if (random() < 0.04) set(x, y, TREE);
         }
       return l;
     },
@@ -626,13 +627,13 @@ function genTown() {
     }
     if (pts.length < 4) return null;
     const rd = add(pts, 0.9, { side: 1 });
-    if (Math.random() < 0.35) disc(x, y, 2, ROAD);
+    if (random() < 0.35) disc(x, y, 2, ROAD);
     return rd;
   };
   let grown = SAMP.filter((s) => town(s) && !s.rd.country);
   for (let it = 0; it < 800; it++) {
     const s = pick(grown);
-    const rd = grow(s, Math.random() < 0.5 ? 1 : -1);
+    const rd = grow(s, random() < 0.5 ? 1 : -1);
     if (rd) grown = grown.concat(samples(rd));
   }
   // housing estates fill the remaining open land: a close per patch, joined to the nearest road
@@ -671,7 +672,7 @@ function genTown() {
     return null;
   };
   for (let it = 0; it < 500; it++) {
-    const horiz = Math.random() < 0.55,
+    const horiz = random() < 0.55,
       cw = horiz ? ri(20, 32) : 20,
       ch = horiz ? 20 : ri(20, 32),
       ex = ri(3, TX - 4 - cw),
@@ -703,7 +704,7 @@ function genTown() {
         if (map[(y + dy) * W + x + dx] !== GRASS) okLine = false;
     }
     if (!okLine) continue;
-    const ends = Math.random() < 0.5 ? [pts[0], pts[1]] : [pts[1], pts[0]],
+    const ends = random() < 0.5 ? [pts[0], pts[1]] : [pts[1], pts[0]],
       [jx, jy] = ends[0].map(Math.floor);
     const path = joinRoad(jx, jy, new Set());
     if (!path || path.length > 45) continue;
@@ -749,7 +750,7 @@ function genTown() {
   // garden trees
   for (let y = 1; y < H - 1; y++)
     for (let x = 1; x < TX - 2; x++)
-      if (map[y * W + x] === GRASS && Math.random() < 0.035) {
+      if (map[y * W + x] === GRASS && random() < 0.035) {
         let near = false;
         for (const [dx, dy] of D4) {
           const t = map[(y + dy) * W + x + dx];
@@ -798,7 +799,7 @@ function genTown() {
   const FS = shuffle(["Ashby Farm", "Mill Lane Farm", "Brook End Farm"]);
   [TX + 14, TX + 50].forEach((fx, f) => {
     const s = at(fx),
-      north = Math.random() < 0.5,
+      north = random() < 0.5,
       len = ri(14, 20);
     const lane = add(
       wiggle(
@@ -891,7 +892,7 @@ function genTown() {
         y > 0 &&
         y < H &&
         map[y * W + x] === GRASS &&
-        Math.random() < 0.3
+        random() < 0.3
       )
         set(x, y, TREE);
     }
@@ -914,7 +915,7 @@ function genTown() {
           const t = map[(y + dy) * W + x + dx];
           if (t !== GRASS && t !== TREE) ok2 = false;
         }
-        if (ok2 && Math.random() < 0.45) set(x, y, TREE);
+        if (ok2 && random() < 0.45) set(x, y, TREE);
       }
   }
   let n = 1;

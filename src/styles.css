@@ -29,6 +29,7 @@ header p{margin:0;color:var(--mute);max-width:66ch}
 .speeds{display:flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}.sp{min-height:44px;min-width:44px;padding:0 10px;border:0;border-right:1px solid var(--line);background:#262a26;color:var(--ink);font-weight:600;cursor:pointer;font-variant-numeric:tabular-nums}.sp:last-child{border-right:0}.sp.on{background:var(--z);color:#10200a}.sp:focus-visible{outline:2px solid var(--s);outline-offset:-2px}
 .tip{color:var(--mute);font-size:14px;margin:8px 2px 0}
 .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.seeds{align-items:center}.seeds label{display:flex;align-items:center;gap:6px;color:var(--mute);font-size:14px}.seeds input{width:9ch;min-height:44px;padding:0 10px;border-radius:8px;border:1px solid var(--line);background:#101210;color:var(--ink);font-variant-numeric:tabular-nums}
 .btn{min-height:44px;padding:0 14px;border-radius:8px;border:1px solid var(--line);background:#262a26;color:var(--ink);font-weight:600;cursor:pointer}
 .btn:hover{background:#30352f}.btn.pri{background:var(--z);color:#10200a;border-color:var(--z)}.btn.on{background:#3a2a12;border-color:var(--i);color:var(--i)}
 .btn:focus-visible,input:focus-visible,.card:focus-visible{outline:2px solid var(--s);outline-offset:2px}

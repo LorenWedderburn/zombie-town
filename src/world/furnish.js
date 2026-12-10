@@ -2,6 +2,7 @@
 import { G } from "../state.js";
 import { DOOR, FLOOR, T, W, WALL, bid, map, pick, shuffle } from "../core.js";
 import { rooms } from "./locations.js";
+import { random } from "../rng.js";
 
 // Splits each building into rooms, gives each room a purpose (living room, kitchen, bedroom, bathroom,
 // or the building's own use: pews, shelves, desks, racking...) and places furniture to match.
@@ -139,7 +140,7 @@ function furnish() {
         } else {
           onWall(r, "bed", l.kind === "flats" ? 1 : pick([1, 2]));
           onWall(r, "wardrobe", 1);
-          if (Math.random() < 0.4) onWall(r, "desk", 1);
+          if (random() < 0.4) onWall(r, "desk", 1);
         }
       });
     };

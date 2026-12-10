@@ -27,6 +27,7 @@ import { bandage, infect, offer } from "./social.js";
 import { darkness, hour, log, say } from "./time.js";
 import { pickCar } from "./vehicles.js";
 import { noise, setCurtains } from "./windows.js";
+import { random } from "../rng.js";
 
 const TH = {
   food: [
@@ -209,7 +210,7 @@ function think(s) {
       (o) => alive(o) && o !== s && o.home !== s.home && rel(s, o).t >= 55,
     );
     const dest =
-      fr.length && Math.random() < 0.7
+      fr.length && random() < 0.7
         ? pick(fr).home
         : G.L.find((l) => l.kind === "concourse");
     if (dest) opts.push({ kind: "visit", b: dest, v: 0.14 });
@@ -415,7 +416,7 @@ function think(s) {
           : o.b && o.kind !== "fortify"
             ? " at " + o.b.name
             : "");
-  if (!same && o.kind !== "home" && Math.random() < 0.8)
+  if (!same && o.kind !== "home" && random() < 0.8)
     say(
       s,
       pick(TH[o.kind]).replace(
@@ -565,7 +566,7 @@ function arrive(s) {
   if (g.kind === "home") {
     s.actT = rnd(6, 14);
     s.status = ACTXT[g.act] || "At home";
-    if (Math.random() < 0.35) say(s, pick(ACTH[g.act] || ["Home."]));
+    if (random() < 0.35) say(s, pick(ACTH[g.act] || ["Home."]));
     return;
   }
   if (g.kind === "visit") {
@@ -731,7 +732,7 @@ function arrivePerson(s) {
   if (g.kind === "check" && o.type === "z" && !o.dead) {
     say(s, "Sir? Can you hear me?");
     learn(s, 45);
-    if (Math.random() < P.bite / 100) {
+    if (random() < P.bite / 100) {
       infect(s);
       log(
         s,
@@ -754,8 +755,7 @@ function arrivePerson(s) {
     const hosp = G.L.find((l) => l.kind === "hospital"),
       fam = FAMILY.includes(rel(s, o).k);
     const home = o.bedL || s.home,
-      dest =
-        (fam && Math.random() < 0.6) || !hosp || overrun(hosp) ? home : hosp;
+      dest = (fam && random() < 0.6) || !hosp || overrun(hosp) ? home : hosp;
     if (dest === o.bedL && inL(o, dest)) {
       o.cared = true;
       log(

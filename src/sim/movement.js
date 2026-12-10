@@ -27,6 +27,7 @@ import { KNOW } from "./awareness.js";
 import { alive, rel } from "./people.js";
 import { log, say } from "./time.js";
 import { smash, winOpaque, winOpen } from "./windows.js";
+import { random } from "../rng.js";
 
 const solid = (x, y) => {
   if (x < 0 || y < 0 || x >= W || y >= H) return true;
@@ -56,7 +57,7 @@ function blocked(a, x, y) {
       const w = G.WIN.get(i);
       if (!w) return true;
       if (winOpen(w)) {
-        if (a.name && a.type === "s" && w.shards && Math.random() < 0.02) {
+        if (a.name && a.type === "s" && w.shards && random() < 0.02) {
           a.hp -= 6;
           if (a.thT <= 0) say(a, "Ow! Glass!");
         }
@@ -177,7 +178,7 @@ function each(x, y, r, fn) {
 }
 // look around every third tick (each agent on its own beat); in between, keep tracking what they last saw
 function sense(a, r, pred) {
-  if (a.ph === undefined) a.ph = (Math.random() * 3) | 0;
+  if (a.ph === undefined) a.ph = (random() * 3) | 0;
   if ((Math.round(G.clock / DT) + a.ph) % 3 === 0) {
     const n = nearest(a, r, pred);
     a.sn = n ? n[0] : null;
@@ -313,7 +314,7 @@ const pathTo = (s, l) =>
     s,
     l.id,
     () =>
-      bfs(s.x, s.y, (c) => isIn(c, l.id) && Math.random() < 0.3) ||
+      bfs(s.x, s.y, (c) => isIn(c, l.id) && random() < 0.3) ||
       bfs(s.x, s.y, (c) => isIn(c, l.id)),
   );
 // flow fields: one shared route map per destination, built on first use; anyone anywhere just walks downhill

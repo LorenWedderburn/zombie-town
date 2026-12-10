@@ -3,6 +3,7 @@ import { G } from "../state.js";
 import { DAY, pick, ri, rnd, shuffle } from "../core.js";
 import { drawTown } from "../render/town.js";
 import { P } from "../settings.js";
+import { random, useRunSeed, useTownSeed } from "../rng.js";
 import { countHomes, inside, mk, quietSpot } from "./movement.js";
 import {
   COPS,
@@ -21,11 +22,20 @@ import { spawnVehicles } from "./vehicles.js";
 import { genTown } from "../world/generate.js";
 import { KIND } from "../world/locations.js";
 
-function reset(nt) {
-  if (nt) {
-    genTown();
-    drawTown();
-  }
+// Starts a run from two seeds (see rng.js). The town is rebuilt from its seed every time, so a run
+// never inherits anything (smashed windows, path caches) from the one before. Pass a list of
+// recorded actions to replay them on the same ticks.
+function reset(townSeed, runSeed, replay = []) {
+  G.townSeed = townSeed;
+  G.runSeed = runSeed;
+  useTownSeed(townSeed);
+  genTown();
+  drawTown();
+  useRunSeed(runSeed);
+  G.tick = 0;
+  G.pending = [];
+  G.actions = [];
+  G.replay = replay.map((a) => ({ ...a }));
   for (const l of G.L) {
     l.bar = 0;
     l.owner = null;
@@ -139,7 +149,7 @@ function reset(nt) {
   );
   for (const m of house) {
     if (m.length === 2)
-      Math.random() < 0.6
+      random() < 0.6
         ? link(m[0], m[1], "partner", "partner", 90)
         : link(m[0], m[1], "sibling", "sibling", 82);
     if (m.length >= 3) {
@@ -231,13 +241,13 @@ function reset(nt) {
     c.inCar = null;
     Object.assign(c, {
       aw: false,
-      cur: Math.random() < 0.5,
+      cur: random() < 0.5,
       home,
       job: (() => {
         const near = byNear(G.JOBS, home, 5);
-        return Math.random() < 0.85 ? pick(near) : pick(G.JOBS);
+        return random() < 0.85 ? pick(near) : pick(G.JOBS);
       })(),
-      lunch: Math.random() < 0.5,
+      lunch: random() < 0.5,
       off: rnd(-1, 1),
       sp: rnd(0.9, 1.3),
       path: null,
