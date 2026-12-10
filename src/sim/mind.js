@@ -92,7 +92,7 @@ function think(s){
 function fled(s,z){
   const near=s.dz&&G.clock-s.dz.t<25&&Math.hypot(s.dz.x-z.x,s.dz.y-z.y)<8;
   s.dz={x:z.x,y:z.y,t:G.clock,n:near?s.dz.n+1:1};s.fleeT=1.2;
-  if(s.dz.n===3&&Math.hypot(s.home.cx-z.x,s.home.cy-z.y)<10){log(s,`${s.first} gave up trying to get back to ${s.home.name} for now.`,1,'avoid');say(s,"I can't get back in. Not with them there.")}
+  if(s.dz.n===3&&Math.hypot(s.home.cx-z.x,s.home.cy-z.y)<10&&G.clock-(s.gaveLog||-999)>120){s.gaveLog=G.clock;log(s,`${s.first} gave up trying to get back to ${s.home.name} for now.`,1,'avoid');say(s,"I can't get back in. Not with them there.")}
 }
 const avoided=(s,x,y)=>s.dz&&s.dz.n>=2&&G.clock-s.dz.t<25&&Math.hypot(s.dz.x-x,s.dz.y-y)<10;
 function dropGoal(s){if(s.goal&&s.goal.kind==='carry'&&s.goal.p2)s.goal.p2.carer=null;release(s);s.goal=null;s.path=null}
