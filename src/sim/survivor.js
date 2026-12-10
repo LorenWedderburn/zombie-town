@@ -311,14 +311,16 @@ function survivor(s, night) {
   if (s.guarding) {
     if (s.fatigue > RULES.decisions.guardUntilTired || darkness() < 0.3) {
       s.guarding = false;
-      const b = s.goal.b;
+      // their goal may have been dropped during the night; then there's no house to credit the watch to
+      const b = s.goal && s.goal.b;
       let n2 = 0;
-      for (const o of G.S)
-        if (alive(o) && o.sleeping && inL(o, b)) {
-          trust(o, s, RULES.trust.watch);
-          remember(o, s, "watched");
-          n2++;
-        }
+      if (b)
+        for (const o of G.S)
+          if (alive(o) && o.sleeping && inL(o, b)) {
+            trust(o, s, RULES.trust.watch);
+            remember(o, s, "watched");
+            n2++;
+          }
       if (n2) s.st.watch++;
       if (n2) note(s, "watch", { place: b.name });
       if (n2)
@@ -334,7 +336,8 @@ function survivor(s, night) {
   }
   if (s.busy > 0) {
     s.busy -= DT;
-    if (s.busy <= 0) finish(s);
+    // the goal can be dropped mid-task (fear, a rescue, a memory), in which case there's nothing to finish
+    if (s.busy <= 0 && s.goal) finish(s);
     return;
   }
   if (s.goal && s.goal.kind === "escort") {
