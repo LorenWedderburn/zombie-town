@@ -25,6 +25,7 @@ import {
 import { FAMILY, alive, has, rel, trust } from "./people.js";
 import { bandage, infect, offer } from "./social.js";
 import { darkness, hour, log, say } from "./time.js";
+import { note } from "./journal.js";
 import { pickCar } from "./vehicles.js";
 import { noise, setCurtains } from "./windows.js";
 import { random } from "../rng.js";
@@ -551,6 +552,8 @@ function think(s) {
         `${s.first} asked ${c.first} to cover them on a run to ${o.b.name}.`,
         1,
       );
+      note(s, "escortAsked", { o: c, place: o.b.name });
+      note(c, "escorting", { o: s, place: o.b.name });
     }
   }
 }
@@ -574,6 +577,7 @@ function fled(s, z) {
       1,
       "avoid",
     );
+    note(s, "gaveUp", { place: s.home.name });
     say(s, "I can't get back in. Not with them there.");
   }
 }
@@ -612,6 +616,7 @@ function arrive(s) {
         1,
         "movein",
       );
+      note(s, "movedIn", { o: g.mv, place: b.name });
     }
     if (b === s.home) {
       const keep = RULES.needs.pocketsKeep,
@@ -645,6 +650,7 @@ function arrive(s) {
     s.evac = true;
     if (!b.owner) b.owner = s;
     log(s, `The ${s.sur} household reached ${b.name}.`, 1, "evacuate");
+    note(s, "evacuated", { place: b.name });
     s.goal = null;
     s.path = null;
     return;
@@ -681,9 +687,13 @@ function arrive(s) {
           1,
           "care",
         );
+        note(s, "tookIn", { o: p, hosp: true });
+        note(p, "admitted", { o: s });
         say(s, "They'll look after you here.");
       } else {
         log(s, `${s.first} put ${p.first} to bed at ${b.name}.`, 1, "care");
+        note(s, "tookIn", { o: p, place: b.name });
+        note(p, "putToBed", { o: s, place: b.name });
         say(s, "Get some rest. You'll feel better in the morning.");
       }
     }
@@ -729,6 +739,7 @@ function finish(s) {
     b.broken = true;
     noise(s.x, s.y, RULES.searching.breakInNoise);
     log(s, `${s.first} broke into ${b.name}.`, 0, "breakin");
+    note(s, "brokeIn", { place: b.name });
     say(
       s,
       pick([
@@ -760,6 +771,7 @@ function finish(s) {
       st.guns--;
       s.gun = true;
       got = "a gun";
+      note(s, "foundGun", { place: b.name });
     }
     const q = take("ammo", RULES.searching.ammo);
     if (q) got += (got ? " and " : "") + `${q} rounds`;
@@ -855,6 +867,7 @@ function arrivePerson(s) {
         1,
         "check",
       );
+      note(s, "attacked");
       say(s, "It tried to bite me! What the hell?!");
     }
   }
@@ -876,6 +889,7 @@ function arrivePerson(s) {
         1,
         "care",
       );
+      note(o, "satWith", { o: s });
       say(s, "You'll feel better in the morning. I'm right here.");
       s.goal = null;
       s.path = null;

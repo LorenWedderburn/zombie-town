@@ -17,6 +17,7 @@ import { inL, los, zInside } from "./movement.js";
 import { FAMILY, alive, has, rel, trust } from "./people.js";
 import { turn } from "./social.js";
 import { dayNo, log, say, stamp } from "./time.js";
+import { note } from "./journal.js";
 
 // Where a bite lands, picked by each spot's share in RULES.biteSpots.
 function biteSpot() {
@@ -78,6 +79,7 @@ function hideBite(v, t) {
     1,
     "hide",
   );
+  note(v, "hidBite", { spot: v.biteSpot });
   // an arm or leg bite on show gets covered up: on with a jumper, or into trousers
   if (!covered(v, v.biteSpot) && v.biteSpot !== "neck") {
     if (v.biteSpot === "arm") v.clothes.sleeves = "long";
@@ -89,6 +91,9 @@ function hideBite(v, t) {
       1,
       "secret",
     );
+    note(v, "coveredUp", {
+      what: v.biteSpot === "arm" ? "long sleeves" : "trousers",
+    });
     say(v, v.biteSpot === "arm" ? "Bit chilly, isn't it?" : "Getting cold.");
   } else
     say(
@@ -122,6 +127,7 @@ function lieDown(s) {
     1,
     "secret",
   );
+  note(s, "lieDown");
   say(s, "Just a cold. I need to lie down.");
 }
 
@@ -292,6 +298,14 @@ function discover(h, o) {
     say(h, "Where am I supposed to go?");
   }
   h.status = "Bitten, and everyone knows";
+  // the personal logs: the bitten person, the finder, the rest of the household, and family
+  note(h, "foundOut", { o, how });
+  note(o, "foundIt", { o: h, how, place: h.home.name });
+  for (const m of household(h)) if (m !== o) note(m, "liedTo", { o: h });
+  if (how === "out")
+    for (const f of G.S)
+      if (f !== o && f !== h && alive(f) && FAMILY.includes(rel(f, h).k))
+        note(f, "familyThrownOut", { o: h, by: o });
 }
 
 // What the log says when a bitten survivor turns; for secrets, it also records how it ended.

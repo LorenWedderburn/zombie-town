@@ -33,7 +33,23 @@ const character = (s) =>
         ),
         word(s.perception, "Misses things", "Fairly observant", "Sharp-eyed"),
       ].join(" · ");
+// The personal log, newest first: what happened, then how they felt about it.
+function journalHTML(s) {
+  const j = s.journal || [];
+  if (!j.length) return `<p class="empty">Nothing worth writing down yet.</p>`;
+  return `<ol class="journal">${j
+    .slice()
+    .reverse()
+    .map(
+      (e) =>
+        `<li class="f-${e.feel}"><time>${esc(e.t)}</time><span>${esc(e.txt)}${e.thought ? `<em>“${esc(e.thought)}”</em>` : ""}</span></li>`,
+    )
+    .join("")}</ol>`;
+}
+// The survivor file is redrawn several times a second; keep the log's scroll position across redraws.
 function fileUI() {
+  const prev = document.querySelector("#file .journal"),
+    keep = prev ? [prev.dataset.id, prev.scrollTop] : null;
   if (!G.sel) {
     $("file").innerHTML =
       '<p class="empty">Tap a survivor on the map or in the list below.</p>';
@@ -57,6 +73,7 @@ function fileUI() {
   ${s.th && s.type === "s" ? `<div class="thought">“${esc(s.th)}”</div>` : '<div style="height:10px"></div>'}
   <div class="bars">${barHTML("Knows", s.aw, "#ffd34d").replace(`<em>${Math.round(s.aw)}</em>`, `<em></em>`)}${barHTML("Health", Math.max(0, s.hp), "#e8584a")}${barHTML("Hunger", s.hunger, "#e0a94a")}${barHTML("Thirst", s.thirst, "#5aa9e6")}${barHTML("Tiredness", s.fatigue, "#9b8be0")}${barHTML("Fear", s.fear, "#d46fb0")}</div>
   <div class="inv"><span class="tag">Food ${inv.food}</span><span class="tag">Water ${inv.water}</span><span class="tag">Bandages ${inv.meds}</span><span class="tag">Ammo ${inv.ammo}</span><span class="tag">Planks ${inv.planks}</span><span class="tag">Kills ${s.kills}</span></div>
+  <h3>Personal log</h3>${journalHTML(s)}
   <h3>Relationships</h3><div class="rels">${others
     .map((o) => {
       const r = rel(s, o);
@@ -64,6 +81,11 @@ function fileUI() {
     })
     .join("")}</div>
   <p class="note">Bars show how much ${esc(s.first)} trusts each person.</p>`;
+  const jl = document.querySelector("#file .journal");
+  if (jl) {
+    jl.dataset.id = s.id;
+    if (keep && keep[0] === String(s.id)) jl.scrollTop = keep[1];
+  }
 }
 // The roster's buttons are built once per run and then updated in place. Rebuilding them
 // several times a second meant a click often landed on a button that had already been

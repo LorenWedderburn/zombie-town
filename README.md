@@ -19,6 +19,7 @@ Other scripts:
 | `npm run build` | Production build into `dist/` |
 | `npm run preview` | Serves the built `dist/` on your network |
 | `npm run sim` | Runs 10 days headless in Node and prints the run report (`npm run sim -- 5 --log` for 5 days plus the full event log; `npm run sim -- 10 --town 7 --seed 42` replays a particular town and run) |
+| `npm run sim -- 10 --journal` | Also prints every survivor's personal log |
 | `npm run check-seed` | Plays the same seeds twice and fails if the two runs differ in any way |
 | `npm run format` | Formats the code with Prettier (the code is currently compact; run this once) |
 
@@ -57,6 +58,7 @@ src/
     movement.js         collision, spatial hash, line of sight, BFS pathfinding
     time.js             clock, day/night, event log, speech
     awareness.js        what people understand, witnessing, radio broadcasts
+    journal.js          each survivor's personal log: what happened to them and how they felt
     vehicles.js         spawning, boarding, road-only driving on the left, deliveries,
                         police patrols, roadkill, fuel
     home-life.js        everyday use of rooms: beds, sofas, tables, kitchens, windows

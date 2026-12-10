@@ -52,6 +52,15 @@ aside{display:grid;gap:14px}
 .bar em{font-style:normal;text-align:right;color:var(--mute);font-variant-numeric:tabular-nums}
 .inv{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
 .file h3{font-size:19px;margin:16px 0 8px}
+.journal{list-style:none;margin:0;padding:0 4px 0 0;max-height:300px;overflow-y:auto;display:grid;gap:2px}
+.journal li{display:grid;grid-template-columns:4.8em minmax(0,1fr);gap:8px;padding:6px 0 6px 8px;border-left:3px solid var(--line);border-bottom:1px solid var(--line)}
+.journal time{color:var(--mute);font-variant-numeric:tabular-nums;white-space:nowrap}
+.journal em{display:block;color:var(--mute);margin-top:2px}
+.journal .f-hope,.journal .f-warmth,.journal .f-relief{border-left-color:#50dcc8}
+.journal .f-resolve{border-left-color:#ffd34d}
+.journal .f-fear{border-left-color:#d46fb0}
+.journal .f-anger,.journal .f-guilt{border-left-color:#e0a94a}
+.journal .f-grief,.journal .f-despair{border-left-color:#e8584a}
 .rels{display:grid;gap:7px}
 .rel{display:grid;grid-template-columns:minmax(0,1fr) 6.5em 4.5em;gap:8px;align-items:center;font-size:14px}
 .rel span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.rel em{font-style:normal;color:var(--mute)}

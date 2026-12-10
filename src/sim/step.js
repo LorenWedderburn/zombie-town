@@ -26,6 +26,7 @@ import { officer } from "./police.js";
 import { infect, turn } from "./social.js";
 import { survivor } from "./survivor.js";
 import { darkness, log, say } from "./time.js";
+import { note, watchNeeds } from "./journal.js";
 import { vehicleStep } from "./vehicles.js";
 import { random } from "../rng.js";
 
@@ -87,6 +88,7 @@ function step() {
       if (a.hidBite) hiddenTick(a);
       if (a.type === "s") {
         survivor(a, night);
+        if (a.type === "s") watchNeeds(a);
         continue;
       }
     }
@@ -151,6 +153,7 @@ function step() {
           } else if (v.name) {
             v.hp -= RULES.zombies.hitDamage;
             say(v, "Argh! It got me!");
+            note(v, "hit");
             if (v.hp <= 0) turn(v, "was torn apart and rose again");
           }
         }
@@ -212,6 +215,7 @@ function step() {
                 0,
                 "care",
               );
+              note(a, "wentToBed", { place: tg.name });
             }
           } else {
             a.status = "Stumbling home, feverish";

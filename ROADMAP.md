@@ -85,7 +85,7 @@ Three mostly social sessions before the engine work, so runs already throw up di
 
 ## Session 5: Memories
 
-> Give survivors memories. Add a `memories` list to each survivor recording notable events involving other people (shared with me, refused me, stole from me, saved me, kept watch over me, warned me, abandoned me), with the day. Make memories matter: survivors won't ask someone who refused them, will rush to help someone who saved them, and get wary when someone who stole from them comes close. Show the five most recent memories in the survivor file and add a "Grudges and debts" section to the run report. New numbers go in `rules.js`.
+> Give survivors memories. Add a `memories` list to each survivor recording notable events involving other people (shared with me, refused me, stole from me, saved me, kept watch over me, warned me, abandoned me), with the day. Make memories matter: survivors won't ask someone who refused them, will rush to help someone who saved them, and get wary when someone who stole from them comes close. Show the five most recent memories in the survivor file and add a "Grudges and debts" section to the run report. New numbers go in `rules.js`. The personal log (`src/sim/journal.js`) already notes most of these moments with the other person's id in `about`; record memories at the same call sites, and write a log line when a memory changes a decision ("Didn't ask Marcus. Not after last time.").
 
 **Done when:** a 10-day seeded run shows at least one decision clearly caused by a memory, in the log or the report.
 
@@ -275,7 +275,7 @@ Straight after Wave 1, so every later ingredient can be judged by whether it mak
 
 ## Session 26: Values and mood
 
-> Give each survivor a core value (family first, the group first, or themselves first) that weights decisions about sharing, rescuing and leaving people behind. Add a mood (hope, fear, grief, despair) driven by events: losses, rescues, good finds, radio news. Mood changes behaviour; for example, grieving survivors scavenge less and despairing ones take reckless risks or give up. Show both in the survivor file and mark big mood swings in the log.
+> Give each survivor a core value (family first, the group first, or themselves first) that weights decisions about sharing, rescuing and leaving people behind. Add a mood (hope, fear, grief, despair) driven by events: losses, rescues, good finds, radio news. Mood changes behaviour; for example, grieving survivors scavenge less and despairing ones take reckless risks or give up. Show both in the survivor file and mark big mood swings in the log. Build mood from the personal log (`src/sim/journal.js`): every entry already carries a `feel` and a signed `weight`, so mood can start as recent weights adding up, and big mood swings go into the personal log as `note(s, "mood", …)` entries as well as the event log.
 
 **Done when:** two survivors facing the same choice in a seeded run decide differently because of their values, and it's visible in the log.
 

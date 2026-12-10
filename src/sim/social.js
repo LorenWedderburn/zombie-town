@@ -9,6 +9,7 @@ import { dayNo, log, say, stamp } from "./time.js";
 import { random } from "../rng.js";
 import { RULES } from "../rules.js";
 import { biteSpot, hideBite, willHide } from "./secrets.js";
+import { killNote, note } from "./journal.js";
 
 function willing(s, o, key) {
   const need = key === "food" ? s.hunger : s.thirst;
@@ -33,6 +34,8 @@ function offer(s, o, key, asked) {
     trust(o, s, RULES.trust.shareReceiver);
     trust(s, o, RULES.trust.shareGiver);
     log(s, `${s.first} shared ${key} with ${o.first}.`, 1, "share");
+    note(s, "shareGave", { o, key });
+    note(o, "shareGot", { o: s, key });
     say(s, pick(["Here. Take it.", "We look after each other."]));
     say(o, "Thank you. I won't forget this.");
     return true;
@@ -40,6 +43,8 @@ function offer(s, o, key, asked) {
   s.st.refused++;
   trust(o, s, RULES.trust.refuse);
   log(s, `${s.first} refused to share ${key} with ${o.first}.`, 1, "refuse");
+  note(s, "refused", { o, key });
+  note(o, "refusedMe", { o: s, key });
   say(s, "Sorry. I've barely enough for myself.");
   say(o, "Unbelievable.");
   return false;
@@ -55,6 +60,8 @@ function bandage(s, o) {
   trust(o, s, RULES.trust.bandageReceiver);
   trust(s, o, RULES.trust.bandageGiver);
   log(s, `${s.first} patched up ${o.first}'s wounds.`, 1, "heal");
+  note(s, "bandaged", { o });
+  note(o, "bandagedMe", { o: s });
   say(o, "You might have just saved me.");
 }
 function social(s) {
@@ -88,6 +95,8 @@ function social(s) {
         1,
         "warn",
       );
+      note(s, "warned", { o, bel });
+      note(o, "warnedBy", { o: s, bel });
       say(
         s,
         pick([
@@ -141,6 +150,8 @@ function social(s) {
       trust(s, o, RULES.trust.stealThief);
       s.shareCD = RULES.social.stealGap;
       log(s, `${s.first} stole food from ${o.first}!`, 1, "betrayal");
+      note(s, "stole", { o });
+      note(o, "robbed", { o: s });
       say(o, "Hey! Thief!");
       say(s, "I'm not dying for your manners.");
     }
@@ -157,9 +168,12 @@ function credit(s, z) {
         trust(o, s, RULES.trust.saved);
         say(o, "You saved my life!");
         log(s, `${s.first} saved ${o.first} from a zombie.`, 1, "rescue");
+        note(s, "saved", { o });
+        note(o, "savedMe", { o: s });
       }
     }
   }
+  killNote(s);
 }
 function infect(v) {
   if (v.hidBite) return; // already carrying a bite they're hiding
@@ -180,6 +194,15 @@ function infect(v) {
   v.aw = Math.min(100, v.aw + RULES.awareness.bitten);
   say(v, "I've been bitten…");
   log(v, `${v.first} was bitten on the ${v.biteSpot}.`, 0, "bite");
+  note(v, "bitten", { spot: v.biteSpot });
+  for (const f of G.S)
+    if (
+      f !== v &&
+      alive(f) &&
+      FAMILY.includes(rel(f, v).k) &&
+      dist(f, v) < RULES.awareness.witnessRange
+    )
+      note(f, "familyBitten", { o: v });
   witness(v.x, v.y, RULES.awareness.seeBite);
 }
 function turn(s, why) {
@@ -200,6 +223,7 @@ function turn(s, why) {
     s.lead = null;
   }
   log(s, `${s.first} ${why}.`, 0, "death");
+  note(s, "end", { why, key: false });
   s.carer = null;
   witness(s.x, s.y, RULES.awareness.seeTurn);
   for (const o of G.S)
@@ -207,6 +231,7 @@ function turn(s, why) {
       o.fear = 100;
       say(o, `No… not ${s.first}…`);
       log(o, `${o.first} is grieving ${s.first}.`, 1, "grief");
+      note(o, "grief", { o: s });
     }
 }
 

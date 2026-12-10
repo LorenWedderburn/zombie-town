@@ -560,6 +560,20 @@ const RULES = {
     exileDistance: 8, // tiles: someone thrown out goes to the nearest empty building at least this far away
   },
 
+  // ---- The personal log: each named survivor's own story (src/sim/journal.js) ----
+  // These only change what gets written down, never what anyone does.
+  journal: {
+    keep: 150, // entries kept per person; the oldest drop off after this
+    repeatGap: 25, // seconds (an in-game hour is 25): the same thing about the same person isn't noted again sooner
+    starvingAt: 85, // hunger or thirst this high gets a line...
+    fedAt: 40, // ...and another once it's back down to this
+    terrifiedAt: 85, // fear this high gets a line...
+    calmAt: 25, // ...and another once it's back down to this
+    hurtBelow: 40, // health this low gets a line...
+    mendedAbove: 75, // ...and another once it's back up to this
+    killMilestones: [1, 5, 10, 25, 50], // kill counts worth a line
+  },
+
   // ---- A new run: who starts where, with what, knowing whom ----
   start: {
     householdSizes: [1, 2, 2, 3, 3, 4], // picked at random for each household

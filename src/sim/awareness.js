@@ -4,6 +4,7 @@ import { CROP, DAY, DT, bid, map, rnd, ti } from "../core.js";
 import { each, los } from "./movement.js";
 import { alive } from "./people.js";
 import { hour, log, say, stamp } from "./time.js";
+import { note } from "./journal.js";
 import { random } from "../rng.js";
 import { RULES } from "../rules.js";
 
@@ -25,9 +26,11 @@ function learn(s, amt) {
         1,
         "uneasy",
       );
+      note(s, "uneasy");
       say(s, "That wasn't normal. None of this is normal.");
     } else {
       log(s, `${s.first} now understands: the dead are walking.`, 1, "learn");
+      note(s, "learn");
       say(s, "They're not sick. They're dead. They're all dead.");
     }
   }
@@ -78,6 +81,7 @@ function broadcast(b) {
     if (alive(s)) {
       const c = ti(s);
       if (bid[c] >= 0 && map[c] !== CROP) {
+        note(s, "radio", { txt: b.txt, key: false });
         learn(s, b.learn);
         if (s.thT <= 0) say(s, "Did you hear the radio?");
       }

@@ -7,6 +7,7 @@ import { bfs, follow, inL, nearest, pathToP, slide } from "./movement.js";
 import { alive, has, trust } from "./people.js";
 import { credit, social, turn } from "./social.js";
 import { darkness, log, say } from "./time.js";
+import { note } from "./journal.js";
 import { boardS, carFree } from "./vehicles.js";
 import { noise, setCurtains } from "./windows.js";
 import { random } from "../rng.js";
@@ -176,6 +177,9 @@ function survivor(s, night) {
         }
       if (woke) {
         log(s, `${s.first} raised the alarm at ${s.goal.b.name}.`, 1, "alarm");
+        for (const o of G.S)
+          if (alive(o) && o !== s && inL(o, s.goal.b) && !o.sleeping)
+            note(o, "alarm", { o: s });
         say(s, "Up! Everyone up! They’re here!");
       }
     }
@@ -204,6 +208,7 @@ function survivor(s, night) {
       if (!s.inv.ammo) {
         say(s, "I'm out of ammo!");
         log(s, `${s.first} ran out of ammo.`);
+        note(s, "outOfAmmo");
       }
     } else if (d < RULES.combat.punchRange && s.cd <= 0) {
       s.cd = RULES.combat.punchGap;
@@ -291,6 +296,7 @@ function survivor(s, night) {
           n2++;
         }
       if (n2) s.st.watch++;
+      if (n2) note(s, "watch", { place: b.name });
       if (n2)
         log(
           s,

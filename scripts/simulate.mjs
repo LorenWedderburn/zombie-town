@@ -3,6 +3,7 @@
 //        npm run sim -- 5                     (5 days)
 //        npm run sim -- 5 --log               (also print the full event log)
 //        npm run sim -- 10 --town 7 --seed 42 (replay a particular town and run)
+//        npm run sim -- 5 --journal           (also print every survivor's personal log)
 // Handy for tuning: change rules, run this, read what happened. The report starts with both
 // seeds, so any run worth a second look can be replayed exactly.
 import { newSeed } from "../src/rng.js";
@@ -28,6 +29,7 @@ const town = flag("--town") ?? newSeed(),
       10,
   );
 
-const { log, report } = runHeadless({ town, seed, days });
+const { log, report, journals } = runHeadless({ town, seed, days });
 if (args.includes("--log")) console.log(log + "\n");
 console.log(report);
+if (args.includes("--journal")) console.log("\nPersonal logs\n\n" + journals);

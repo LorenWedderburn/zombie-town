@@ -27,6 +27,16 @@ function runHeadless({ town, seed, days, actions = [] }) {
   return {
     log: G.events.map((e) => `${e.t}  ${e.txt}`).join("\n"),
     report: reportText(buildReport()),
+    // everyone's personal log (src/sim/journal.js), for --journal
+    journals: G.S.map(
+      (s) =>
+        `${s.name}\n` +
+        ((s.journal || [])
+          .map(
+            (e) => `  ${e.t}  ${e.txt}${e.thought ? `  "${e.thought}"` : ""}`,
+          )
+          .join("\n") || "  (nothing yet)"),
+    ).join("\n\n"),
   };
 }
 
