@@ -93,19 +93,37 @@ function windowSpot(l) {
 }
 const spotPath = (a, t) =>
   t >= 0 ? asWho(a, bid[t], () => bfs(a.x, a.y, (c) => c === t)) : null;
+// a tile beside a hospital bed, for staff on the ward
+function wardSpot(l) {
+  if (!l || !l.furn) return -1;
+  for (const f of shuffle(l.furn.filter((f) => f.t === "hbed")))
+    for (const d of shuffle([-1, 1, -W, W])) {
+      const n = f.y * W + f.x + d;
+      if (bid[n] === l.id && map[n] === FLOOR) return n;
+    }
+  return -1;
+}
 // civilians: bed at night at home, a home activity by day, something to do at work
 function civSpot(a, l) {
-  const h = hour();
+  const h = hour(),
+    sleepDay =
+      a.nightShift &&
+      h >= RULES.hospital.nightStaffSleep[0] &&
+      h < RULES.hospital.nightStaffSleep[1];
   if (l === a.home) {
     if (
-      h >= RULES.civilians.bedFrom ||
-      h < RULES.civilians.bedUntil ||
+      (!a.nightShift &&
+        (h >= RULES.civilians.bedFrom || h < RULES.civilians.bedUntil)) ||
+      sleepDay ||
       a.type === "i"
     )
       return furnSpot(l, ACT.sleep);
     const act = pick(["lounge", "lounge", "sit", "cook", "window", "wash"]);
     return act === "window" ? windowSpot(l) : furnSpot(l, ACT[act]);
   }
+  // hospital staff on shift spend much of their time on the wards, beside the beds
+  if (a.shift && l === a.job && random() < RULES.hospital.onWard)
+    return wardSpot(l);
   return random() < RULES.civilians.workSpotChance ? furnSpot(l, ACT.work) : -1;
 }
 

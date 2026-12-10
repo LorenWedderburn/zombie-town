@@ -5,6 +5,7 @@ import { civSpot } from "./home-life.js";
 import { bfs, flowStep, follow, inL, pathTo, spotIn } from "./movement.js";
 import { dayNo, hour } from "./time.js";
 import { board, carFree } from "./vehicles.js";
+import { handoverLine, onShift } from "./shifts.js";
 import { random } from "../rng.js";
 import { RULES } from "../rules.js";
 
@@ -14,9 +15,24 @@ function civWhere(a) {
   const h = (hour() + a.off + 24) % 24,
     d = dayNo();
   if (a.hide || a.type === "i") return a.home;
+  if (a.shift) {
+    // shift workers keep the rota's hours, not their own body clock
+    // they set off early enough to get there for the start, and leave when it ends
+    const on = onShift(hour(), {
+      from: (a.shift.from - RULES.hospital.setOffEarly + 24) % 24,
+      to: a.shift.to,
+    });
+    if (on !== !!a.onDuty) {
+      a.onDuty = on;
+      handoverLine(a, on);
+    }
+    if (on) return a.job;
+    // night staff go home to sleep; day staff get their evening as normal
+    if (a.nightShift) return a.home;
+  }
   if (h >= RULES.civilians.homeFrom || h < RULES.civilians.homeUntil)
     return a.home;
-  if (h < RULES.civilians.workUntil)
+  if (h < RULES.civilians.workUntil && !a.shift)
     return h >= RULES.civilians.lunchFrom &&
       h < RULES.civilians.lunchUntil &&
       a.lunch &&
@@ -45,6 +61,7 @@ function civWhere(a) {
   return a.eve;
 }
 function civRoutine(a) {
+  if (a.thT > 0) a.thT -= DT;
   if (a.inCar) return;
   if (a.toCar) {
     const v = a.toCar;

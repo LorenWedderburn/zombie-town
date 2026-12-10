@@ -5,6 +5,7 @@ import { drawTown } from "../render/town.js";
 import { P } from "../settings.js";
 import { random, useRunSeed, useTownSeed } from "../rng.js";
 import { RULES } from "../rules.js";
+import { staffHospital } from "./shifts.js";
 import { countHomes, inside, mk, quietSpot } from "./movement.js";
 import {
   COPS,
@@ -289,6 +290,7 @@ function reset(townSeed, runSeed, replay = []) {
     });
     G.ag.push(c);
   }
+  staffHospital(G.ag.filter((a) => a.type === "c"));
   const st = G.L.find((l) => l.kind === "police");
   if (st)
     for (const n of COPS) {

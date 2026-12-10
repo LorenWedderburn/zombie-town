@@ -404,6 +404,18 @@ const RULES = {
     carChance: 0.4, // chance a civilian owns a car
   },
 
+  // ---- Hospital: staff work shifts round the clock ----
+  hospital: {
+    dayShift: { from: 7, to: 19.5 }, // hours: the day shift...
+    nightShift: { from: 19, to: 7.5 }, // ...and the night shift; the half-hour overlaps are the handovers
+    setOffEarly: 1, // hours: staff leave home this long before their shift starts, to arrive on time
+    nightShare: 0.3, // share of hospital staff on nights (fewer at night)
+    minDayStaff: 4, // townsfolk moved to hospital jobs if it has fewer than this on days...
+    minNightStaff: 2, // ...and this on nights
+    nightStaffSleep: [8.5, 15], // hours: night staff are in bed at home between these
+    onWard: 0.6, // chance staff on shift stand beside a ward bed rather than at a desk
+  },
+
   // ---- Police ----
   police: {
     sightDay: 8, // tiles
