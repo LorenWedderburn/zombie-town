@@ -54,6 +54,7 @@ src/
     awareness.js        what people understand, witnessing, radio broadcasts
     vehicles.js         spawning, boarding, road-only driving on the left, deliveries,
                         police patrols, roadkill, fuel
+    home-life.js        everyday use of rooms: beds, sofas, tables, kitchens, windows
     mind.js             survivor utility AI: scoring options and choosing goals
     social.js           sharing, refusing, bandaging, stealing, warnings, grief
     survivor.js         per-tick survivor update: needs, combat, sleep, goals
@@ -85,6 +86,7 @@ The `sim/` and `world/` folders don't touch the DOM (apart from the town pre-ren
 - **Map:** 208 × 128 tiles, starting zoomed in on the market square. Zoom with + / − or the mouse wheel, drag to pan; selecting a survivor while zoomed follows them.
 - **Town generation:** the river and railway go down first, then main roads wind out from the market square, with a partial ring road and roundabouts. Big landmarks claim land next, then side streets and estates grow off the roads, and houses are built wherever a footprint fits facing a road (terraces near the centre, semis, then detached).
 - **Windows:** sight passes through glass but not closed curtains or three planks. Zombies that have seen someone smash the glass (the noise turns nearby zombies), broken windows become ways in and out, survivors close curtains when they settle down and board windows up once their doors are done, and gunshots make noise too.
+- **Home life:** at home people sleep in beds, lounge on sofas (which eases fear), sit at tables, potter in the kitchen, watch the street from a window, read and wash, especially in the evening. Civilians do the same at home and use desks, counters and pews at work.
 - **Run report:** every notable action is recorded as a tagged event (`G.events`), the population is sampled hourly (`G.hist`), and `buildReport()` turns these into the report shown in the app, or printed by `npm run sim`.
 - **Time:** one in-game day is 60 real seconds at 1× speed.
 

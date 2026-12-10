@@ -1,6 +1,7 @@
 // Daily routines for civilians: home, work, lunch, evenings, hiding.
 import { G } from '../state.js';
 import { DT, dist, pick, rnd, ti } from '../core.js';
+import { civSpot, spotPath } from './home-life.js';
 import { bfs, follow, inL, pathTo } from './movement.js';
 import { dayNo, hour } from './time.js';
 import { board, carFree } from './vehicles.js';
@@ -26,7 +27,7 @@ function civRoutine(a){
   if(a.wait>0){a.wait-=DT;return}
   const l=civWhere(a);
   if(a.car&&a.type==='c'&&carFree(a.car)&&l.park>=0&&!inL(a,l)&&Math.hypot(l.cx-a.x,l.cy-a.y)>16&&dist(a,a.car)<14){const vt=ti(a.car),pp=bfs(a.x,a.y,c=>c===vt);if(pp){a.toCar=a.car;a.vdest=l;a.path=pp;return}}
-  a.path=pathTo(a,l)||[];a.wait=inL(a,l)?rnd(5,15):rnd(.5,2);
+  a.path=spotPath(a,civSpot(a,l))||pathTo(a,l)||[];a.wait=inL(a,l)?rnd(6,16):rnd(.5,2);
 }
 
 export { civWhere, civRoutine };

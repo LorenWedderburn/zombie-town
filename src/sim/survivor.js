@@ -55,6 +55,7 @@ function survivor(s,night){
     if(!carFree(v)||!s.goal||!s.goal.b)s.drive=null;
     else if(dist(s,v)<1.4){if(boardS(s,v))return;s.drive=null}
     else{if(!s.path||!s.path.length){const vt=ti(v);s.path=bfs(s.x,s.y,c=>c===vt)}if(s.path){s.status='Heading to a '+(v.kind==='police'?'police car':v.kind);follow(s,1.4);return}s.drive=null}}
+  if(s.actT>0){s.actT-=DT;if(s.goal&&s.goal.act==='lounge')s.fear=Math.max(0,s.fear-DT*4);if(s.actT<=0){s.goal=null;s.thinkT=0}return}
   s.thinkT-=DT;if((s.thinkT<=0||!s.goal)&&!(s.goal&&s.goal.kind==='carry')){s.thinkT=3;think(s)}
   if(s.goal){
     const gp=s.goal.p,ok=!gp||(s.goal.kind==='check'?gp.type==='z'&&!gp.dead:s.goal.kind==='care'?gp.type==='i'&&!gp.gone&&!gp.carer:alive(gp));
