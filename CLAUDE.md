@@ -1,6 +1,6 @@
 # Working on Zombie town
 
-A hobby simulation that I watch, not a game I play. What matters most is emergent stories between characters, then being able to tinker with the rules. The plan is in ROADMAP.md; do one session at a time.
+A hobby simulation that I watch, not a game I play. What matters most is emergent stories between characters, then being able to tinker with the rules. The plan is in ROADMAP.md; read its **Design decisions** section first, and do one session at a time.
 
 ## Rules for every change
 
@@ -12,5 +12,7 @@ A hobby simulation that I watch, not a game I play. What matters most is emergen
 - **After Session 1:** all randomness in `sim/`, `world/` and `core.js` goes through `src/rng.js`. Never call `Math.random` there.
 - **After Session 2:** tunable numbers go in `src/rules.js` with a plain-English comment, never inline.
 - **Stories stay emergent.** No scripted events; add richer ingredients to characters instead.
+- **Tone:** cooperation is the default, conflict is mostly medium, and deaths between people are rare and earned. Endings are bittersweet, with the bitter leading.
+- **Once `npm run tune` exists,** run it after any balance change and say in the commit how drama per week and run lengths moved.
 - Write UK English in logs and UI text.
 - Run `npm run format` before committing.
