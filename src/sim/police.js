@@ -21,6 +21,11 @@ import { noise } from "./windows.js";
 import { random } from "../rng.js";
 import { RULES } from "../rules.js";
 
+// A prisoner locked in the cells at the police station. They stay shut in their cell, unable to reach
+// anyone, until the cells give way (see step.js). Someone shut in at home is a different matter: they
+// can roam their own house.
+const inCells = (z) => !!z.jail && z.jail.kind === "police";
+
 function officer(o, night) {
   o.cd -= DT;
   if (o.held) {
@@ -164,4 +169,4 @@ function officer(o, night) {
   }
 }
 
-export { officer };
+export { inCells, officer };

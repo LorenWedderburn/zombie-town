@@ -22,7 +22,7 @@ import {
 } from "./movement.js";
 import { bedSpot } from "./home-life.js";
 import { alive } from "./people.js";
-import { officer } from "./police.js";
+import { inCells, officer } from "./police.js";
 import { infect, turn } from "./social.js";
 import { survivor } from "./survivor.js";
 import { darkness, log, say } from "./time.js";
@@ -102,7 +102,8 @@ function step() {
       officer(a, night);
       continue;
     }
-    if (a.type === "z" && a.held) continue;
+    // being marched to the station in handcuffs, or locked in the cells there: they can't move or bite
+    if (a.type === "z" && (a.held || inCells(a))) continue;
     if (a.type === "z") {
       const n = sense(
         a,
