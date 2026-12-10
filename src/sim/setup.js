@@ -1,11 +1,12 @@
 // Creates households, relationships, civilians, police and zombies for a run.
 import { G } from '../state.js';
-import { pick, ri, rnd, shuffle } from '../core.js';
+import { TX, pick, ri, rnd, shuffle } from '../core.js';
 import { drawTown } from '../render/town.js';
 import { P } from '../settings.js';
 import { inside, mk, outside } from './movement.js';
 import { COPS, FAMILY, FIRST, HUES, SUR, has, link, rel, traits } from './people.js';
 import { log } from './time.js';
+import { spawnVehicles } from './vehicles.js';
 import { genTown } from '../world/generate.js';
 import { KIND } from '../world/locations.js';
 
@@ -13,10 +14,10 @@ function reset(nt){
   if(nt){genTown();drawTown()}
   for(const l of G.L){l.bar=0;l.owner=null;l.stock=KIND[l.kind].st();l.name=l.base}
   G.ag=[];G.S=[];G.logs=[];G.events=[];G.hist=[];G.peakZ=0;G.shots=[];G.clock=0;G.kills=0;G.ended=false;G.running=true;G.sel=null;
-  const homes=shuffle(G.L.filter(l=>l.kind==='house')),farm=G.L.find(l=>l.kind==='farmhouse'),firsts=shuffle([...FIRST]),surs=shuffle([...SUR]),house=[];
+  const homes=shuffle(G.L.filter(l=>l.kind==='house')),farms=G.L.filter(l=>l.kind==='farmhouse'),firsts=shuffle([...FIRST]),surs=shuffle([...SUR]),house=[];
   let h=0;
   while(G.S.length<P.surv){
-    const size=Math.min(pick([1,2,2,3,3,4]),P.surv-G.S.length),home=h===1&&farm?farm:homes.pop();if(!home)break;
+    const size=Math.min(pick([1,2,2,3,3,4]),P.surv-G.S.length),home=(h===1||h===4)&&farms.length?farms.shift():homes.pop();if(!home)break;
     const sur=surs[h%surs.length],mem=[];
     for(let k=0;k<size;k++){
       const [x,y]=inside(home),s=mk('s',x,y),id=G.S.length;
@@ -24,12 +25,12 @@ function reset(nt){
         inv:{food:ri(0,2),water:ri(0,2),meds:0,ammo:0,planks:0},gun:false,goal:null,path:null,thinkT:rnd(0,2),busy:0,sleeping:false,guarding:false,th:'',thT:0,lx:x,ly:y,stuckT:0,
         status:'Waking up',kills:0,st:{shared:0,refused:0,healed:0,saved:0,stole:0,watch:0,warned:0},uneasyAt:null,learnedAt:null,fate:null,fateAt:null,fateDay:null,aw:rnd(0,8),carer:null,bedL:null,tell:{},socT:rnd(0,1),shareCD:0,askCD:0,lead:null,esc:null,repT:0});
       s.name=s.first+' '+sur;
-      if(home===farm&&!has(s,'Farmer'))s.traits.push('Farmer');
+      if(home.kind==='farmhouse'&&!has(s,'Farmer'))s.traits.push('Farmer');
       if(has(s,'Ex-cop')){s.gun=true;s.inv.ammo=12;s.aw+=5}
       if(has(s,'Medic'))s.inv.meds=2;
       G.S.push(s);G.ag.push(s);mem.push(s);
     }
-    home.owner=mem[0];if(home!==farm)home.name=sur+' house';
+    home.owner=mem[0];if(home.kind!=='farmhouse')home.name=sur+' house';
     house.push(mem);h++;
   }
   const N=G.S.length;G.R=Array.from({length:N},()=>Array.from({length:N},()=>({k:'stranger',t:rnd(15,30)})));
@@ -47,11 +48,12 @@ function reset(nt){
   G.JOBS=G.L.filter(l=>!['house','concourse'].includes(l.kind));
   const chomes=G.L.filter(l=>l.kind==='house'&&!l.owner);
   G.R0=G.R.map(r=>r.map(x=>x.t));
-  for(let i=0;i<P.civ;i++){const home=pick(chomes.length?chomes:G.L.filter(l=>l.kind==='house')),[x,y]=inside(home),c=mk('c',x,y);
-    Object.assign(c,{aw:false,cur:Math.random()<.5,home,job:pick(G.JOBS),lunch:Math.random()<.5,off:rnd(-1,1),sp:rnd(.9,1.3),path:null,wait:rnd(0,4),hide:false,eveD:0,eve:null});G.ag.push(c)}
-  const st=G.L.find(l=>l.kind==='police');if(st)for(const n of COPS){const[x,y]=inside(st),o=mk('p',x,y);Object.assign(o,{pname:n,aware:false,held:null,path:null,repT:0,st});G.ag.push(o)}
+  for(let i=0;i<P.civ;i++){const home=pick(chomes.length?chomes:G.L.filter(l=>l.kind==='house')),[x,y]=inside(home),c=mk('c',x,y);c.car=null;c.inCar=null;
+    Object.assign(c,{aw:false,cur:Math.random()<.5,home,job:(()=>{const near=G.JOBS.filter(j=>Math.hypot(j.cx-home.cx,j.cy-home.cy)<35);return near.length&&Math.random()<.7?pick(near):pick(G.JOBS)})(),lunch:Math.random()<.5,off:rnd(-1,1),sp:rnd(.9,1.3),path:null,wait:rnd(0,4),hide:false,eveD:0,eve:null});G.ag.push(c)}
+  const st=G.L.find(l=>l.kind==='police');if(st)for(const n of COPS){const[x,y]=inside(st),o=mk('p',x,y);Object.assign(o,{pname:n,aware:false,held:null,path:null,repT:0,st,car:null,inCar:null,patrolT:0});G.ag.push(o)}
   G.bcI=0;G.radio='';G.radioT=0;
-  for(let i=0;i<P.z0;i++){const[x,y]=outside();G.ag.push(mk('z',x,y))}
+  spawnVehicles(house);
+  for(let i=0;i<P.z0;i++){const[x,y]=outside(TX);G.ag.push(mk('z',x,y))}
   if(G.onReset)G.onReset();
   log(null,`The outbreak begins. ${G.S.length} survivors in ${house.length} households are holed up around town.`,0,'start');
 }

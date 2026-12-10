@@ -8,15 +8,16 @@
 </head><body>
 <div class="wrap">
 
-<header><h1>Zombie town</h1><p>Families and friends live through the first days of an outbreak nobody understands. At first the bitten are put to bed and the police make arrests; the truth spreads by word of mouth and over the radio. You watch.</p></header>
+<header><h1>Zombie town</h1><p>Families and friends live through the first days of an outbreak nobody understands, across a town, its industrial estate and the farms beyond. At first the bitten are put to bed and the police make arrests; the truth spreads by word of mouth and over the radio. You watch.</p></header>
 <div class="main">
 <div>
   <div class="map"><canvas id="cv" aria-label="Town map simulation"></canvas>
     <div class="hud"><span class="pill" id="hudDay">Day 1 · 06:00</span><span class="pill" id="hudN">Daytime</span></div>
     <div class="radio" id="hudR" hidden></div>
+    <div class="zoom"><button class="zb" id="zin" aria-label="Zoom in">+</button><button class="zb" id="zout" aria-label="Zoom out">−</button></div>
     <div class="end" id="end"><div><h2 id="endT"></h2><p id="endP"></p><button class="btn" id="endRep">Read the report</button> <button class="btn pri" id="again">New town</button></div></div>
   </div>
-  <p class="tip">Tap a survivor (the ringed dots) to open their file. Lines show who they trust (teal) and who they don't (red). Police are dark blue.</p>
+  <p class="tip">Tap a survivor (the ringed dots) to open their file. Lines show who they trust (teal) and who they don't (red). Police are dark blue. Zoom with + and −, then drag to pan; a selected survivor is followed.</p>
   <div class="row">
     <button class="btn pri" id="play">Pause</button>
     <button class="btn" id="spd">Speed 1×</button>

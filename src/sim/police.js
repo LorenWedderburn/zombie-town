@@ -1,10 +1,11 @@
 // Police officers: arrests while unaware, lethal force once they know.
 import { G } from '../state.js';
-import { DT, rnd } from '../core.js';
+import { DT, dist, pick, rnd, ti } from '../core.js';
 import { P } from '../settings.js';
 import { witness } from './awareness.js';
-import { bounce, follow, inL, inside, nearest, pathTo, slide, solid } from './movement.js';
+import { bfs, bounce, follow, inL, inside, nearest, pathTo, slide, solid } from './movement.js';
 import { log } from './time.js';
+import { TR, board, carFree } from './vehicles.js';
 
 function officer(o,night){
   o.cd-=DT;
@@ -23,7 +24,12 @@ function officer(o,night){
     if(o.cd<=0){o.cd=1.2;if(Math.random()<.5){z.held=o;o.held=z;o.path=null}}
     return;
   }
-  if(Math.hypot(o.x-o.st.cx,o.y-o.st.cy)>16){o.repT-=DT;if(o.repT<=0||!o.path){o.repT=3;o.path=pathTo(o,o.st)}follow(o,1.1)}
+  o.patrolT-=DT;
+  if(o.car&&carFree(o.car)&&o.patrolT<=0&&TR.length){
+    if(dist(o,o.car)<1.4){if(!board(o,o.car,null,Math.random()<.3?o.st.park:pick(TR)))o.patrolT=3}
+    else{o.repT-=DT;if(o.repT<=0||!o.path){o.repT=2;const vt=ti(o.car);o.path=bfs(o.x,o.y,c=>c===vt)}if(o.path)follow(o,1.2);else o.patrolT=5}
+    return}
+  if(!o.car&&Math.hypot(o.x-o.st.cx,o.y-o.st.cy)>16){o.repT-=DT;if(o.repT<=0||!o.path){o.repT=3;o.path=pathTo(o,o.st)}follow(o,1.1)}
   else{o.a+=rnd(-1,1)*DT*2.5;bounce(o,.9)}
 }
 

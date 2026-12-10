@@ -1,12 +1,13 @@
 // Per-tick survivor update: needs, combat, fleeing, sleeping, following goals.
 import { G } from '../state.js';
-import { DT, clamp, dist, pick, rnd } from '../core.js';
+import { DT, clamp, dist, pick, rnd, ti } from '../core.js';
 import { KNOW, learn } from './awareness.js';
 import { arrive, arrivePerson, dropGoal, finish, think } from './mind.js';
-import { follow, inL, nearest, pathToP, slide } from './movement.js';
+import { bfs, follow, inL, nearest, pathToP, slide } from './movement.js';
 import { alive, has, trust } from './people.js';
 import { credit, social, turn } from './social.js';
 import { darkness, log, say } from './time.js';
+import { boardS, carFree } from './vehicles.js';
 
 function survivor(s,night){
   s.hunger=Math.min(100,s.hunger+DT*(s.sleeping?.5:.9));s.thirst=Math.min(100,s.thirst+DT*(s.sleeping?.6:1.2));
@@ -15,6 +16,7 @@ function survivor(s,night){
   if(s.hunger>55&&s.inv.food>0){s.inv.food--;s.hunger=Math.max(0,s.hunger-55);if(s.thT<=0)say(s,pick(['Cold beans. Delicious.','Eating while I can.','That hit the spot.']))}
   if(s.thirst>55&&s.inv.water>0){s.inv.water--;s.thirst=Math.max(0,s.thirst-60)}
   if(s.hp<60&&s.inv.meds>0){s.inv.meds--;s.hp=Math.min(100,s.hp+(has(s,'Medic')?55:35));say(s,'Patched myself up.')}
+  if(s.inCar){if(s.thT>0)s.thT-=DT;const v=s.inCar;s.status=v.driver===s?'Driving'+(v.dest?' to '+v.dest.name:''):'Riding with '+v.driver.first;return}
   if(s.thT>0)s.thT-=DT;s.cd-=DT;s.shareCD-=DT;s.askCD-=DT;
   s.socT-=DT;if(s.socT<=0&&!s.sleeping){s.socT=1;social(s)}
   const sight=night?(has(s,'Night owl')||s.guarding?6:4.5):7,n=nearest(s,sight,b=>b.type==='z');
@@ -47,6 +49,10 @@ function survivor(s,night){
     const l=s.lead;if(!l||!alive(l)||(!l.goal&&!l.busy)||s.hunger>85||s.thirst>85||s.hp<40){if(l&&l.esc===s)l.esc=null;s.lead=null;s.goal=null}
     else{s.repT-=DT;if(s.repT<=0){s.repT=1.2;s.path=pathToP(s,l)}if(dist(s,l)>1.8)follow(s,l.busy?1.3:1.5);return}
   }
+  if(s.drive){const v=s.drive.v;
+    if(!carFree(v)||!s.goal||!s.goal.b)s.drive=null;
+    else if(dist(s,v)<1.4){if(boardS(s,v))return;s.drive=null}
+    else{if(!s.path||!s.path.length){const vt=ti(v);s.path=bfs(s.x,s.y,c=>c===vt)}if(s.path){s.status='Heading to a '+(v.kind==='police'?'police car':v.kind);follow(s,1.4);return}s.drive=null}}
   s.thinkT-=DT;if((s.thinkT<=0||!s.goal)&&!(s.goal&&s.goal.kind==='carry')){s.thinkT=3;think(s)}
   if(s.goal){
     const gp=s.goal.p,ok=!gp||(s.goal.kind==='check'?gp.type==='z'&&!gp.dead:s.goal.kind==='care'?gp.type==='i'&&!gp.gone&&!gp.carer:alive(gp));

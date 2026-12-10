@@ -11,7 +11,7 @@ function buildReport(){
   const outcome=al.length===0?`Every survivor was lost by day ${day}.`:zNow+cnt('i')===0?`The town was cleared on day ${day} with ${al.length} of ${G.S.length} survivors alive.`:`Day ${day}: ${al.length} of ${G.S.length} survivors are still holding on.`;
   const tl=[],push=(e,label)=>{if(e)tl.push({t:e.t,c:e.c,txt:label?label+' '+e.txt:e.txt})};
   push(firstOf('bite'),'First bite:');push(firstOf('death'),'First survivor lost:');push(firstOf('arrest'),'First arrest:');push(firstOf('care'),'First patient:');
-  push(firstOf('uneasy'),'First doubts:');push(firstOf('learn'),'First to understand:');push(firstOf('warn'),'First warning:');push(firstOf('fortify'),'First barricade:');
+  push(firstOf('uneasy'),'First doubts:');push(firstOf('learn'),'First to understand:');push(firstOf('warn'),'First warning:');push(firstOf('fortify'),'First barricade:');push(firstOf('evacuate'),'First evacuation:');
   for(const e of G.events)if(e.kind==='radio'||e.kind==='breach'||e.kind==='horde')push(e);
   const deaths=G.events.filter(e=>e.kind==='death');
   if(G.S.length&&deaths.length>=Math.ceil(G.S.length/2))push(deaths[Math.ceil(G.S.length/2)-1],'Half the survivors gone:');
@@ -34,11 +34,11 @@ function buildReport(){
   pairs.sort((x,y)=>y.d-x.d);
   const bonds=pairs.filter(p=>p.d>=10).slice(0,4).map(p=>({txt:`${p.a.first} and ${p.b.first}`,k:p.k,d:Math.round(p.d)}));
   const rifts=pairs.slice().reverse().filter(p=>p.d<=-10).slice(0,4).map(p=>({txt:`${p.a.first} and ${p.b.first}`,k:p.k,d:Math.round(p.d)}));
-  const pool=G.events.filter(e=>['care','betrayal','rescue','alarm','movein','check','grief','escort'].includes(e.kind)||(e.kind==='death'&&/bed|hospital|starved/.test(e.txt)));
+  const pool=G.events.filter(e=>['care','betrayal','rescue','alarm','movein','check','grief','escort','evacuate','crash','fuel'].includes(e.kind)||(e.kind==='death'&&/bed|hospital|starved/.test(e.txt)));
   const gap=Math.max(1,pool.length/10),stories=[];for(let i=0;i<pool.length&&stories.length<10;i+=gap)stories.push(pool[Math.floor(i)]);
   const n=k=>G.events.filter(e=>e.kind===k).length;
   const stats=[['Day reached',day],['Survivors alive',`${al.length} of ${G.S.length}`],['Townsfolk left',`${civNow} of ${civStart}`],['Peak zombies',G.peakZ],['Zombies put down',G.kills],['Bites',n('bite')],
-    ['Acts of kindness',n('share')+n('heal')],['Refusals',n('refuse')],['Thefts',n('betrayal')],['Rescues',n('rescue')],['Arrests',n('arrest')],['Warnings passed on',n('warn')]];
+    ['Acts of kindness',n('share')+n('heal')],['Refusals',n('refuse')],['Thefts',n('betrayal')],['Rescues',n('rescue')],['Arrests',n('arrest')],['Households evacuated',G.events.filter(e=>e.kind==='evacuate'&&/reached/.test(e.txt)).length],['Vehicles wrecked',n('crash')],['Warnings passed on',n('warn')]];
   return{outcome,stats,timeline:tl.slice(0,18),fates,awards:aw,bonds,rifts,stories,hist:G.hist};
 }
 function reportText(r){

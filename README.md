@@ -1,6 +1,6 @@
 # Zombie town
 
-An agent-based zombie outbreak simulation. Families and friends live through the first days of an outbreak nobody understands, in a town with residential streets, a mall, civic buildings and farmland. You don't play it — you watch it.
+An agent-based zombie outbreak simulation. Families and friends live through the first days of an outbreak nobody understands, in a town with residential streets, dual-carriageway main roads, a mall, civic buildings and an industrial estate, plus countryside with farmsteads and Hollow Farm in the distance. Cars, vans, trucks, police cars and pickups drive the roads. You don't play it — you watch it.
 
 ## Run it
 
@@ -41,13 +41,16 @@ src/
   styles.css
   world/
     locations.js        location kinds, buildings, multi-room splitting, the mall
-    generate.js         procedural town: roads, mall, civic ring, houses, farmland
+    generate.js         procedural town: road grid, mall, civic ring, industrial estate,
+                        houses, countryside lanes, farmsteads, Hollow Farm, woods
   sim/
     setup.js            households, relationships, civilians, police, zombies
     people.js           names, traits, relationship kinds, trust helpers
     movement.js         collision, spatial hash, line of sight, BFS pathfinding
     time.js             clock, day/night, event log, speech
     awareness.js        what people understand, witnessing, radio broadcasts
+    vehicles.js         spawning, boarding, road-only driving on the left, deliveries,
+                        police patrols, roadkill, fuel
     mind.js             survivor utility AI: scoring options and choosing goals
     social.js           sharing, refusing, bandaging, stealing, warnings, grief
     survivor.js         per-tick survivor update: needs, combat, sleep, goals
@@ -72,12 +75,15 @@ The `sim/` and `world/` folders don't touch the DOM (apart from the town pre-ren
 - **Survivors** have needs (hunger, thirst, tiredness, fear, health), traits and an inventory. Every few seconds `think()` in `sim/mind.js` scores each option (getting food, arming up, resting, helping a friend…) by need, distance and danger, and picks the best.
 - **Relationships** are a trust matrix (`G.R[a][b]`). Sharing, bandaging, rescues and keeping watch raise trust; refusing and stealing lower it. Trust decides who shares, who escorts whom, and who believes a warning.
 - **Awareness** (`s.aw`, 0–100) moves people from Unaware to Uneasy to Knowing the truth through witnessing, word of mouth and four radio broadcasts. Most behaviour is gated on it.
-- **Civilians** follow a daily routine; **police** arrest until they know better.
+- **Civilians** follow a daily routine and drive if they own a car and the trip is long; **police** patrol by car and arrest until they know better.
+- **Vehicles** path over road tiles only and keep left. Moving vehicles draw zombies with their noise and can run them down, at a cost to the vehicle. Survivors drive for long trips (their own car, or any car once they know the truth), and when town gets too dangerous a household piles into a car and evacuates to a farm. Warehouse trucks make delivery runs until the third radio broadcast.
+- **Map:** 168 × 96 tiles. Zoom with + / − or the mouse wheel, drag to pan; selecting a survivor while zoomed follows them.
 - **Run report:** every notable action is recorded as a tagged event (`G.events`), the population is sampled hourly (`G.hist`), and `buildReport()` turns these into the report shown in the app, or printed by `npm run sim`.
 - **Time:** one in-game day is 60 real seconds at 1× speed.
 
 ## Ideas for next steps
 
+- Refuelling at the petrol station
 - Isometric rendering (swap `render/` without touching `sim/`)
 - Save and load a run (serialise `G`)
 - Seeded random numbers for reproducible towns

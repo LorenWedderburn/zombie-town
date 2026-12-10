@@ -1,6 +1,6 @@
 // Constants, tile types, the tile map and small helpers.
 
-const W=96,H=64,T=10,DAY=60,DT=1/30,FX=64;
+const W=168,H=96,T=10,DAY=60,DT=1/30,TX=92;
 const ROAD=0,GRASS=1,FLOOR=2,WALL=3,TREE=4,DOOR=5,CROP=6,FENCE=7,PAVE=8;
 const map=new Uint8Array(W*H),bid=new Int16Array(W*H);
 const rnd=(a,b)=>a+Math.random()*(b-a),ri=(a,b)=>Math.floor(rnd(a,b+1)),pick=a=>a[Math.floor(Math.random()*a.length)];
@@ -10,4 +10,4 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 const ti=a=>Math.floor(a.y)*W+Math.floor(a.x);
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
 
-export { W, H, T, DAY, DT, FX, ROAD, GRASS, FLOOR, WALL, TREE, DOOR, CROP, FENCE, PAVE, map, bid, rnd, ri, pick, clamp, shuffle, esc, ti, dist };
+export { W, H, T, DAY, DT, TX, ROAD, GRASS, FLOOR, WALL, TREE, DOOR, CROP, FENCE, PAVE, map, bid, rnd, ri, pick, clamp, shuffle, esc, ti, dist };

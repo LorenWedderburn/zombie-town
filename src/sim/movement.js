@@ -13,7 +13,7 @@ function blocked(a,x,y){
   if(map[i]===DOOR&&a.type==='z'){const l=G.L[bid[i]];if(l.bar>0){l.bar-=DT*2.5;if(l.bar<=0){l.bar=0;log(null,`Zombies broke through the barricade at ${l.name}.`,0,'breach')}return true}}
   return false;
 }
-const outside=()=>{for(;;){const x=rnd(.5,W-.5),y=rnd(.5,H-.5),t=map[Math.floor(y)*W+Math.floor(x)];if(t===GRASS||t===ROAD||t===PAVE)return[x,y]}};
+const outside=(mx=W)=>{for(;;){const x=rnd(.5,mx-.5),y=rnd(.5,H-.5),t=map[Math.floor(y)*W+Math.floor(x)];if(t===GRASS||t===ROAD||t===PAVE)return[x,y]}};
 const inside=l=>{for(let k=0;k<200;k++){const x=rnd(l.x0+1,l.x0+l.w-1),y=rnd(l.y0+1,l.y0+l.h-1);if(isIn(Math.floor(y)*W+Math.floor(x),l.id))return[x,y]}return[l.cx,l.cy]};
 const mk=(type,x,y)=>({x,y,a:rnd(0,6.283),type,t:0,cd:0,dead:false});
 const CS=4,GW=Math.ceil(W/CS),GH=Math.ceil(H/CS);
@@ -24,10 +24,10 @@ function nearest(a,r,pred){let best=null,bd=r*r;each(a.x,a.y,r,b=>{if(b===a||b.d
 function zNear(x,y,r){let n=0;each(x,y,r,b=>{if(b.type==='z'&&!b.dead&&(b.x-x)**2+(b.y-y)**2<r*r)n++});return n}
 function zInside(l){let n=0;each(l.cx,l.cy,Math.max(l.w,l.h)/2+1,b=>{if(b.type==='z'&&!b.dead&&bid[ti(b)]===l.id)n++});return n}
 const prev=new Int32Array(W*H),Q=new Int32Array(W*H),D4=[[1,0],[-1,0],[0,1],[0,-1]];
-function bfs(sx,sy,goal){
+function bfs(sx,sy,goal,pass){
   const s=Math.floor(sy)*W+Math.floor(sx);prev.fill(-2);let h=0,t=0;Q[t++]=s;prev[s]=-1;
   while(h<t){const c=Q[h++];if(c!==s&&goal(c)){const p=[];let k=c;while(k!==s){p.push(k);k=prev[k]}return p.reverse()}
-    const cx=c%W,cy=c/W|0;for(const [dx,dy] of D4){const nx=cx+dx,ny=cy+dy;if(nx<0||ny<0||nx>=W||ny>=H)continue;const n=ny*W+nx;if(prev[n]!==-2)continue;const tt=map[n];if(tt===WALL||tt===TREE||tt===FENCE)continue;prev[n]=c;Q[t++]=n}}
+    const cx=c%W,cy=c/W|0;for(const [dx,dy] of D4){const nx=cx+dx,ny=cy+dy;if(nx<0||ny<0||nx>=W||ny>=H)continue;const n=ny*W+nx;if(prev[n]!==-2)continue;if(pass){if(!pass(n))continue}else{const tt=map[n];if(tt===WALL||tt===TREE||tt===FENCE)continue}prev[n]=c;Q[t++]=n}}
   return null;
 }
 const pathTo=(s,l)=>bfs(s.x,s.y,c=>isIn(c,l.id)&&Math.random()<.3)||bfs(s.x,s.y,c=>isIn(c,l.id));

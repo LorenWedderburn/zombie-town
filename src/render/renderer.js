@@ -1,40 +1,63 @@
 // Draws the live map: agents, barricades, night, labels, thought bubbles.
 import { G } from '../state.js';
-import { W, clamp } from '../core.js';
+import { H, T, W, clamp } from '../core.js';
 import { town } from './town.js';
 import { alive, rel } from '../sim/people.js';
 import { darkness } from '../sim/time.js';
+import { VK } from '../sim/vehicles.js';
 
 const cv=document.getElementById('cv'),ctx=cv.getContext('2d');
+// camera: zoom level and centre in tiles; follows the selected survivor when asked
+const cam={z:1,cx:W/2,cy:H/2,follow:false};
+function view(){const vw=W/cam.z,vh=H/cam.z;cam.cx=clamp(cam.cx,vw/2,W-vw/2);cam.cy=clamp(cam.cy,vh/2,H-vh/2);return{ox:cam.cx-vw/2,oy:cam.cy-vh/2,vw,vh}}
 function label(t,x,y,size){ctx.font=`700 ${size}px "Barlow Condensed",sans-serif`;const tw=ctx.measureText(t).width;ctx.fillStyle='#000b';ctx.fillRect(x-tw/2-4,y-size,tw+8,size*1.15);ctx.fillStyle='#f3efe2';ctx.fillText(t,x,y-size*.12)}
 function bubble(x,y,txt,dpr){
   ctx.font=`600 ${12*dpr}px Barlow,sans-serif`;ctx.textAlign='left';const t=txt.length>42?txt.slice(0,41)+'…':txt,w=ctx.measureText(t).width+14*dpr,h=22*dpr;
   const bx=clamp(x-w/2,4,cv.width-w-4);let by=y-h-12*dpr;if(by<4)by=y+14*dpr;
   ctx.fillStyle='#f3efe2';ctx.beginPath();ctx.roundRect(bx,by,w,h,8*dpr);ctx.fill();ctx.fillStyle='#1d1d1a';ctx.fillText(t,bx+7*dpr,by+15*dpr);
 }
+function drawVehicle(v,X,Y,k,dark){
+  const s=VK[v.kind],w=s.w*k,h=s.h*k;ctx.save();ctx.translate(X(v.x),Y(v.y));ctx.rotate(v.a);
+  if(dark>0&&v.driver){ctx.fillStyle=`rgba(255,240,170,${.22*dark})`;ctx.beginPath();ctx.moveTo(w*.45,-h*.4);ctx.lineTo(w*.45+k*3,-h*1.6);ctx.lineTo(w*.45+k*3,h*1.6);ctx.lineTo(w*.45,h*.4);ctx.fill()}
+  ctx.fillStyle='#0006';ctx.fillRect(-w/2+k*.08,-h/2+k*.08,w,h);
+  ctx.fillStyle=v.wreck?'#3b3633':v.col;ctx.fillRect(-w/2,-h/2,w,h);
+  if(v.kind==='truck'){ctx.fillStyle=v.wreck?'#2b2725':'#34495e';ctx.fillRect(w*.22,-h/2,w*.28,h)}
+  if(v.kind==='pickup'){ctx.fillStyle='#0004';ctx.fillRect(-w/2+w*.06,-h/2+h*.18,w*.42,h*.64)}
+  ctx.fillStyle=v.wreck?'#0000':'#1b2631cc';ctx.fillRect(w*(v.kind==='truck'?.3:.12),-h/2+h*.14,w*.16,h*.72);
+  if(v.kind==='police'){ctx.fillStyle=v.driver&&(G.clock*4|0)%2?'#3d6bff':'#ff3b3b';ctx.fillRect(-w*.08,-h/2,w*.14,h)}
+  if(v.wreck){ctx.fillStyle='#55555588';ctx.beginPath();ctx.arc(0,0,h*.9,0,7);ctx.fill()}
+  ctx.restore();
+}
 function render(){
   const dpr=Math.min(2,devicePixelRatio||1),w=Math.round(cv.clientWidth*dpr),h=Math.round(cv.clientHeight*dpr);
   if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h}
-  const k=w/W;ctx.imageSmoothingEnabled=false;ctx.drawImage(town,0,0,w,h);
-  for(const l of G.L)if(l.bar>0){ctx.globalAlpha=.4+l.bar/170;ctx.fillStyle='#7a5530';for(const [x,y] of l.doors){ctx.fillRect(x*k,y*k+k*.15,k,k*.22);ctx.fillRect(x*k,y*k+k*.6,k,k*.22)}}
+  if(cam.follow&&G.sel&&!G.sel.gone){cam.cx=G.sel.x;cam.cy=G.sel.y}
+  const {ox,oy,vw}=view(),k=w/vw,X=x=>(x-ox)*k,Y=y=>(y-oy)*k;
+  ctx.imageSmoothingEnabled=false;ctx.drawImage(town,ox*T,oy*T,vw*T,vw*T*h/w,0,0,w,h);
+  for(const l of G.L)if(l.bar>0){ctx.globalAlpha=.4+l.bar/170;ctx.fillStyle='#7a5530';for(const [x,y] of l.doors){ctx.fillRect(X(x),Y(y)+k*.15,k,k*.22);ctx.fillRect(X(x),Y(y)+k*.6,k,k*.22)}}
   ctx.globalAlpha=1;const d=darkness();
-  if(d>0){ctx.fillStyle=`rgba(8,14,40,${d*.5})`;ctx.fillRect(0,0,w,h);ctx.fillStyle=`rgba(255,200,110,${d*.3})`;for(const s of G.S)if(alive(s)&&(s.sleeping||s.guarding)){ctx.beginPath();ctx.arc(s.x*k,s.y*k,k*1.6,0,7);ctx.fill()}}
+  for(const v of G.V)drawVehicle(v,X,Y,k,0);
+  if(d>0){ctx.fillStyle=`rgba(8,14,40,${d*.5})`;ctx.fillRect(0,0,w,h);ctx.fillStyle=`rgba(255,200,110,${d*.3})`;for(const s of G.S)if(alive(s)&&(s.sleeping||s.guarding)&&!s.inCar){ctx.beginPath();ctx.arc(X(s.x),Y(s.y),k*1.6,0,7);ctx.fill()}
+    for(const v of G.V)if(v.driver)drawVehicle(v,X,Y,k,d)}
   if(G.sel&&alive(G.sel)){ctx.lineWidth=Math.max(1,k*.12);for(const o of G.S){if(o===G.sel||!alive(o))continue;const t=rel(G.sel,o).t;if(t<55&&t>20)continue;
-    ctx.strokeStyle=t>=55?`rgba(80,220,200,${.25+t/250})`:'rgba(255,80,80,.6)';ctx.beginPath();ctx.moveTo(G.sel.x*k,G.sel.y*k);ctx.lineTo(o.x*k,o.y*k);ctx.stroke()}}
+    ctx.strokeStyle=t>=55?`rgba(80,220,200,${.25+t/250})`:'rgba(255,80,80,.6)';ctx.beginPath();ctx.moveTo(X(G.sel.x),Y(G.sel.y));ctx.lineTo(X(o.x),Y(o.y));ctx.stroke()}}
   ctx.lineWidth=Math.max(1,k*.12);ctx.strokeStyle='#fff3b0';
-  for(const s of G.shots){ctx.globalAlpha=s.l*4;ctx.beginPath();ctx.moveTo(s.x1*k,s.y1*k);ctx.lineTo(s.x2*k,s.y2*k);ctx.stroke()}
+  for(const s of G.shots){ctx.globalAlpha=s.l*4;ctx.beginPath();ctx.moveTo(X(s.x1),Y(s.y1));ctx.lineTo(X(s.x2),Y(s.y2));ctx.stroke()}
   ctx.globalAlpha=1;const r=Math.max(1.6,k*.28);
-  for(const [t,c] of [['c','#8fb3d9'],['p','#3d6bff'],['i','#ff8a3d'],['z','#9be04a']]){ctx.fillStyle=c;ctx.beginPath();const rr=t==='z'?r*1.2:r;for(const a of G.ag)if(a.type===t&&!a.name){ctx.moveTo(a.x*k+rr,a.y*k);ctx.arc(a.x*k,a.y*k,rr,0,6.283)}ctx.fill()}
+  for(const [t,c] of [['c','#8fb3d9'],['p','#3d6bff'],['i','#ff8a3d'],['z','#9be04a']]){ctx.fillStyle=c;ctx.beginPath();const rr=t==='z'?r*1.2:r;for(const a of G.ag)if(a.type===t&&!a.name&&!a.inCar){ctx.moveTo(X(a.x)+rr,Y(a.y));ctx.arc(X(a.x),Y(a.y),rr,0,6.283)}ctx.fill()}
   for(const s of G.S){if(s.gone)continue;const R2=r*1.7;
-    ctx.beginPath();ctx.arc(s.x*k,s.y*k,R2,0,7);ctx.fillStyle=s.type==='s'?s.col:s.type==='i'?'#ff8a3d':'#9be04a';ctx.fill();ctx.lineWidth=Math.max(1.5,k*.14);ctx.strokeStyle=s.type==='s'?'#111':s.col;ctx.stroke();
-    if(s===G.sel){ctx.strokeStyle='#fff';ctx.lineWidth=2*dpr;ctx.beginPath();ctx.arc(s.x*k,s.y*k,R2+4*dpr,0,7);ctx.stroke()}}
+    if(!s.inCar){ctx.beginPath();ctx.arc(X(s.x),Y(s.y),R2,0,7);ctx.fillStyle=s.type==='s'?s.col:s.type==='i'?'#ff8a3d':'#9be04a';ctx.fill();ctx.lineWidth=Math.max(1.5,k*.14);ctx.strokeStyle=s.type==='s'?'#111':s.col;ctx.stroke()}
+    if(s===G.sel){ctx.strokeStyle='#fff';ctx.lineWidth=2*dpr;ctx.beginPath();ctx.arc(X(s.x),Y(s.y),(s.inCar?k*1.2:R2)+4*dpr,0,7);ctx.stroke()}}
   ctx.textAlign='center';const fs=Math.max(10*dpr,k*1.05);
-  if(G.mallBox)label('Mall',(G.mallBox.x0+G.mallBox.w/2)*k,G.mallBox.y0*k-k*.2,fs*1.1);
+  if(G.mallBox)label('Mall',X(G.mallBox.x0+G.mallBox.w/2),Y(G.mallBox.y0)-k*.2,fs*1.1);
   for(const l of G.L){if(['house','field','concourse'].includes(l.kind)&&!(G.sel&&l===G.sel.home))continue;
-    if(l.area==='mall'){if(k*dpr>=14||k>=9)label(l.name,l.cx*k,(l.cy+.4)*k,fs*.75);continue}
-    label(l.name,l.cx*k,l.y0*k-k*.2,fs)}
+    if(l.area==='mall'){if(k>=12)label(l.name,X(l.cx),Y(l.cy+.4),fs*.75);continue}
+    if(l.kind==='barn'&&k<9)continue;
+    if(l.area==='industrial'&&k<9)continue;
+    label(l.name,X(l.cx),Y(l.y0)-k*.2,fs)}
+  if(k<9){const ind=G.L.filter(l=>l.area==='industrial');if(ind.length){const x0=Math.min(...ind.map(l=>l.x0)),x1=Math.max(...ind.map(l=>l.x0+l.w));label('Industrial estate',X((x0+x1)/2),Y(Math.min(...ind.map(l=>l.y0)))-k*.2,fs)}}
   ctx.textAlign='left';
-  if(G.sel&&!G.sel.gone&&G.sel.th&&G.sel.thT>-20)bubble(G.sel.x*k,G.sel.y*k,G.sel.th,dpr);
+  if(G.sel&&!G.sel.gone&&G.sel.th&&G.sel.thT>-20)bubble(X(G.sel.x),Y(G.sel.y),G.sel.th,dpr);
 }
 
-export { cv, ctx, label, bubble, render };
+export { cv, ctx, cam, view, label, bubble, drawVehicle, render };

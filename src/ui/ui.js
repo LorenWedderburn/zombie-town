@@ -1,7 +1,7 @@
 // Side panel, survivor file, households roster, event log and controls.
 import { G } from '../state.js';
-import { H, W, esc, ri, rnd } from '../core.js';
-import { cv } from '../render/renderer.js';
+import { H, W, clamp, esc, ri, rnd } from '../core.js';
+import { cam, cv, view } from '../render/renderer.js';
 import { KNOW, KNOWL } from '../sim/awareness.js';
 import { mk, solid } from '../sim/movement.js';
 import { KL, SPEEDS, alive, rel } from '../sim/people.js';
@@ -83,12 +83,24 @@ function showReport(){
 }
 $('repBtn').addEventListener('click',showReport);
 $('endRep').addEventListener('click',()=>{$('end').classList.remove('on');showReport()});
-$('roster').addEventListener('click',e=>{const c=e.target.closest('.card');if(c){G.sel=G.S[+c.dataset.id];ui()}});
-cv.addEventListener('pointerdown',e=>{
-  const b=cv.getBoundingClientRect(),x=(e.clientX-b.left)/b.width*W,y=(e.clientY-b.top)/b.height*H;
+$('roster').addEventListener('click',e=>{const c=e.target.closest('.card');if(c){G.sel=G.S[+c.dataset.id];if(cam.z>1)cam.follow=true;ui()}});
+// map: tap to select, drag to pan when zoomed, wheel or +/- to zoom
+let drag=null;
+const toWorld=e=>{const b=cv.getBoundingClientRect(),{ox,oy,vw,vh}=view();return[ox+(e.clientX-b.left)/b.width*vw,oy+(e.clientY-b.top)/b.height*vh]};
+function setZoom(z,fx,fy){const [ax,ay]=[fx??cam.cx,fy??cam.cy],old=cam.z;cam.z=clamp(z,1,6);cam.cx=ax+(cam.cx-ax)*old/cam.z;cam.cy=ay+(cam.cy-ay)*old/cam.z;cv.style.touchAction=cam.z>1?'none':'pan-y';if(G.sel&&!G.sel.gone&&cam.z>1&&fx==null){cam.follow=true}}
+function tap(e){
+  const [x,y]=toWorld(e);
   if(G.dropMode){if(!solid(x,y))G.ag.push(mk('z',x,y));return}
-  let best=null,bd=3;for(const s of G.S){if(s.gone)continue;const d=Math.hypot(s.x-x,s.y-y);if(d<bd){bd=d;best=s}}
-  G.sel=best;ui();
-});
+  let best=null,bd=Math.max(1.5,4/cam.z);for(const s of G.S){if(s.gone)continue;const d=Math.hypot(s.x-x,s.y-y);if(d<bd){bd=d;best=s}}
+  G.sel=best;cam.follow=!!best&&cam.z>1;ui();
+}
+cv.addEventListener('pointerdown',e=>{drag={x:e.clientX,y:e.clientY,moved:false};try{cv.setPointerCapture(e.pointerId)}catch{}});
+cv.addEventListener('pointermove',e=>{if(!drag||cam.z<=1)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(!drag.moved&&Math.hypot(dx,dy)<6)return;
+  drag.moved=true;cam.follow=false;const b=cv.getBoundingClientRect(),sc=(W/cam.z)/b.width;cam.cx-=dx*sc;cam.cy-=dy*sc;drag.x=e.clientX;drag.y=e.clientY;view()});
+cv.addEventListener('pointerup',e=>{if(drag&&!drag.moved)tap(e);drag=null});
+cv.addEventListener('pointercancel',()=>{drag=null});
+cv.addEventListener('wheel',e=>{e.preventDefault();const [x,y]=toWorld(e);cam.follow=false;setZoom(cam.z*(e.deltaY<0?1.25:.8),x,y)},{passive:false});
+$('zin').addEventListener('click',()=>setZoom(cam.z*1.5));
+$('zout').addEventListener('click',()=>setZoom(cam.z/1.5));
 
-export { $, status, tcol, barHTML, fileUI, rosterUI, ui, play, spark, showReport };
+export { $, status, tcol, barHTML, fileUI, rosterUI, ui, play, spark, showReport, drag, toWorld, setZoom, tap };

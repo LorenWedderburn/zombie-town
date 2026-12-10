@@ -10,6 +10,7 @@ import { officer } from './police.js';
 import { infect, turn } from './social.js';
 import { survivor } from './survivor.js';
 import { darkness, log, say } from './time.js';
+import { vehicleStep } from './vehicles.js';
 
 function step(){
   G.clock+=DT;hash();G.radioT-=DT;
@@ -21,12 +22,14 @@ function step(){
   for(const l of G.L)if(l.kind==='field'){l.rg+=DT;if(l.rg>18){l.rg=0;if(l.stock.food<16)l.stock.food++}}
   for(const a of G.ag){
     if(a.dead)continue;
+    if(a.inCar&&!a.name)continue;
     if(a.type==='s'){survivor(a,night);continue}
     a.cd-=DT;a.a+=rnd(-1,1)*DT*2.5;
     if(a.type==='p'){officer(a,night);continue}
     if(a.type==='z'&&a.held)continue;
     if(a.type==='z'){
-      const n=nearest(a,night?8:6,b=>b.type==='c'||b.type==='s'||b.type==='p');
+      const n=nearest(a,night?8:6,b=>!b.inCar&&(b.type==='c'||b.type==='s'||b.type==='p'));
+      if(!n&&G.movers.length){let mv=null,bd=100;for(const v of G.movers){const d=(v.x-a.x)**2+(v.y-a.y)**2;if(d<bd){bd=d;mv=v}}if(mv)a.a=Math.atan2(mv.y-a.y,mv.x-a.x)+rnd(-.3,.3)}
       if(n){const v=n[0];a.a=Math.atan2(v.y-a.y,v.x-a.x)+rnd(-.25,.25);
         if(n[1]<.7&&a.cd<=0){a.cd=.7;
           if(Math.random()<P.bite/100){if(v.name)infect(v);else{if(v.type==='p'){log(null,`${v.pname} was bitten${v.aware?'':' trying to make an arrest'}.`,0,'bite');if(v.held){v.held.held=null;v.held=null}}v.type='i';v.t=rnd(8,16);witness(v.x,v.y,20)}}
@@ -47,6 +50,7 @@ function step(){
       else if(n&&a.cur&&n[1]>1.8&&n[1]<5){a.a=Math.atan2(n[0].y-a.y,n[0].x-a.x);slide(a,.5)}
       else civRoutine(a)}
   }
+  for(const v of G.V)vehicleStep(v);G.movers=G.V.filter(v=>v.driver&&v.spd>1);
   for(const a of G.ag)if(a.dead&&a.name){a.gone=true;log(a,`What was once ${a.first} was put down.`,0,'putdown')}
   G.ag=G.ag.filter(a=>!a.dead);
   for(const s of G.shots)s.l-=DT;G.shots=G.shots.filter(s=>s.l>0);
