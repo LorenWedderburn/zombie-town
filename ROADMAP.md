@@ -159,7 +159,7 @@ These produce a story on almost every run and build on systems that already exis
 
 Straight after Wave 1, so every later ingredient can be judged by whether it makes long runs better. Without this slice most runs end within two weeks.
 
-**This is the real goal.** By the end of this slice (Session 23) you can watch, tinker with and replay proper long runs. Everything after it is a bonus.
+**This is the real goal.** By the end of this slice (Session 22) you can watch, tinker with and replay proper long runs. Everything after it is a bonus.
 
 ## Session 15: Director mode
 
