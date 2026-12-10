@@ -17,7 +17,7 @@ header h1{font-size:clamp(32px,5vw,48px)}
 header p{margin:0;color:var(--mute);max-width:66ch}
 .main{display:grid;grid-template-columns:minmax(0,1fr) 350px;gap:18px;align-items:start}
 @media(max-width:940px){.main{grid-template-columns:minmax(0,1fr)}}
-.map{position:relative;aspect-ratio:7/4;border-radius:10px;overflow:hidden;background:#222;box-shadow:0 0 0 1px var(--line),0 18px 40px #0008}
+.map{position:relative;aspect-ratio:13/8;border-radius:10px;overflow:hidden;background:#222;box-shadow:0 0 0 1px var(--line),0 18px 40px #0008}
 .map canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:pan-y;cursor:pointer}
 .hud{position:absolute;left:10px;top:10px;display:flex;gap:8px;pointer-events:none;flex-wrap:wrap}
 .pill{background:#000b;border:1px solid #ffffff22;border-radius:999px;padding:3px 11px;font-size:14px;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}

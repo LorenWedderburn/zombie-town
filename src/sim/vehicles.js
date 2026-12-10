@@ -11,7 +11,7 @@ const VK={car:{w:1.5,h:.8,v:6},van:{w:1.8,h:.9,v:5.5},truck:{w:2.6,h:1,v:4.5},po
 const CARCOL=['#b03a2e','#2e86c1','#d4ac0d','#85929e','#e5e8e8','#1e8449','#6c3483','#ba4a00','#2c3e50','#a04000','#5d6d7e','#f0b27a'];
 const NPC={type:'npc',x:0,y:0};
 const TR=[];
-const DELK=['grocery','foodcourt','hardware','petrol','pharmacy','outdoor'];
+const DELK=['supermarket','grocery','foodcourt','hardware','petrol','pharmacy','pub','chippy'];
 const isRoad=c=>map[c]===ROAD||map[c]===PAVE;
 const roadPath=(from,to)=>to<0?null:bfs(from%W+.5,Math.floor(from/W)+.5,c=>c===to,isRoad);
 const carFree=v=>!v.wreck&&!v.driver&&v.fuel>3;
@@ -39,6 +39,8 @@ function spawnVehicles(house){
     if(l.kind==='police')for(let k=0;k<2;k++)addV('police',l.park,'police');
     if(l.area==='industrial'){const n=l.kind==='depot'?3:1;for(let k=0;k<n;k++){const v=addV(k===0||Math.random()<.5?'truck':'van',l.park,null);if(v)v.auto=true}}
     if(l.kind==='petrol')addV('car',l.park,null);
+    if(l.kind==='supermarket')for(let k=0;k<8;k++)addV(pick(['car','car','van']),l.park,null);
+    if(l.kind==='hospital')for(let k=0;k<3;k++)addV('car',l.park,null);
     if(l.kind==='farmhouse'&&!l.owner)addV('pickup',l.park,null);
   }
   for(let k=0;k<14&&TR.length;k++)addV(pick(['car','car','van']),pick(TR),null);

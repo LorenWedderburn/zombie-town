@@ -49,12 +49,15 @@ function render(){
     if(!s.inCar){ctx.beginPath();ctx.arc(X(s.x),Y(s.y),R2,0,7);ctx.fillStyle=s.type==='s'?s.col:s.type==='i'?'#ff8a3d':'#9be04a';ctx.fill();ctx.lineWidth=Math.max(1.5,k*.14);ctx.strokeStyle=s.type==='s'?'#111':s.col;ctx.stroke()}
     if(s===G.sel){ctx.strokeStyle='#fff';ctx.lineWidth=2*dpr;ctx.beginPath();ctx.arc(X(s.x),Y(s.y),(s.inCar?k*1.2:R2)+4*dpr,0,7);ctx.stroke()}}
   ctx.textAlign='center';const fs=Math.max(10*dpr,k*1.05);
-  if(G.mallBox)label('Mall',X(G.mallBox.x0+G.mallBox.w/2),Y(G.mallBox.y0)-k*.2,fs*1.1);
-  for(const l of G.L){if(['house','field','concourse'].includes(l.kind)&&!(G.sel&&l===G.sel.home))continue;
+  if(G.mallBox)label('Kingsmead Mall',X(G.mallBox.x0+G.mallBox.w/2),Y(G.mallBox.y0)-k*.2,fs*1.1);
+  const MAJOR=['church','police','hospital','school','station','supermarket','leisure','farmhouse','petrol','park','place'];
+  for(const l of G.L){const mine=G.sel&&l===G.sel.home;
+    if(['house','concourse'].includes(l.kind)&&!mine)continue;
+    if(l.kind==='field'&&l.name!=='Allotments')continue;
     if(l.area==='mall'){if(k>=12)label(l.name,X(l.cx),Y(l.cy+.4),fs*.75);continue}
-    if(l.kind==='barn'&&k<9)continue;
     if(l.area==='industrial'&&k<9)continue;
-    label(l.name,X(l.cx),Y(l.y0)-k*.2,fs)}
+    if(!MAJOR.includes(l.kind)&&!mine&&k<8)continue;
+    label(l.name,X(l.cx),Y(l.kind==='place'?l.cy:l.y0)-k*.2,fs)}
   if(k<9){const ind=G.L.filter(l=>l.area==='industrial');if(ind.length){const x0=Math.min(...ind.map(l=>l.x0)),x1=Math.max(...ind.map(l=>l.x0+l.w));label('Industrial estate',X((x0+x1)/2),Y(Math.min(...ind.map(l=>l.y0)))-k*.2,fs)}}
   ctx.textAlign='left';
   if(G.sel&&!G.sel.gone&&G.sel.th&&G.sel.thT>-20)bubble(X(G.sel.x),Y(G.sel.y),G.sel.th,dpr);

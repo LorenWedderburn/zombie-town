@@ -44,9 +44,9 @@ function reset(nt){
   for(const a of G.S){const n=ri(1,2);for(let k=0;k<n;k++){const b=pick(G.S);if(b!==a&&b.hh!==a.hh&&!FAMILY.includes(rel(a,b).k))link(a,b,'friend','friend',65)}}
   for(let k=0;k<Math.max(1,Math.floor(N/7));k++){const a=pick(G.S),b=pick(G.S);if(a!==b&&a.hh!==b.hh&&!FAMILY.includes(rel(a,b).k)&&rel(a,b).k!=='friend')link(a,b,'rival','rival',10)}
   G.FC=G.L.find(l=>l.kind==='foodcourt')||G.L.find(l=>l.kind==='concourse');
-  G.LEIS=G.L.filter(l=>['concourse','foodcourt','church','grocery','clothes','electronics'].includes(l.kind));
-  G.JOBS=G.L.filter(l=>!['house','concourse'].includes(l.kind));
-  const chomes=G.L.filter(l=>l.kind==='house'&&!l.owner);
+  G.LEIS=G.L.filter(l=>['concourse','foodcourt','church','pub','chippy','library','leisure','supermarket'].includes(l.kind));
+  G.JOBS=G.L.filter(l=>!['house','concourse','park','place','flats','field'].includes(l.kind)||l.name==='Allotments');
+  const chomes=G.L.filter(l=>(l.kind==='house'||l.kind==='flats')&&!l.owner);
   G.R0=G.R.map(r=>r.map(x=>x.t));
   for(let i=0;i<P.civ;i++){const home=pick(chomes.length?chomes:G.L.filter(l=>l.kind==='house')),[x,y]=inside(home),c=mk('c',x,y);c.car=null;c.inCar=null;
     Object.assign(c,{aw:false,cur:Math.random()<.5,home,job:(()=>{const near=G.JOBS.filter(j=>Math.hypot(j.cx-home.cx,j.cy-home.cy)<35);return near.length&&Math.random()<.7?pick(near):pick(G.JOBS)})(),lunch:Math.random()<.5,off:rnd(-1,1),sp:rnd(.9,1.3),path:null,wait:rnd(0,4),hide:false,eveD:0,eve:null});G.ag.push(c)}

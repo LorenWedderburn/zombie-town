@@ -1,6 +1,6 @@
 # Zombie town
 
-An agent-based zombie outbreak simulation. Families and friends live through the first days of an outbreak nobody understands, in a town with residential streets, dual-carriageway main roads, a mall, civic buildings and an industrial estate, plus countryside with farmsteads and Hollow Farm in the distance. Cars, vans, trucks, police cars and pickups drive the roads. You don't play it — you watch it.
+An agent-based zombie outbreak simulation. Families and friends live through the first days of an outbreak nobody understands, in a procedurally grown English market town (a market square, winding main roads, a ring road with roundabouts, a river with bridges, a railway and station, terraced, semi-detached and detached streets, Kingsmead Mall, pubs, a church, hospital, school, leisure centre and an industrial estate), plus countryside with a hamlet, farmsteads and Hollow Farm in the distance. Cars, vans, trucks, police cars and pickups drive the roads. You don't play it — you watch it.
 
 ## Run it
 
@@ -41,8 +41,9 @@ src/
   styles.css
   world/
     locations.js        location kinds, buildings, multi-room splitting, the mall
-    generate.js         procedural town: road grid, mall, civic ring, industrial estate,
-                        houses, countryside lanes, farmsteads, Hollow Farm, woods
+    generate.js         procedural English town: river and railway, market square, main
+                        roads and ring road, landmarks, side streets and estates, houses
+                        facing the road, hamlet, farmsteads, Hollow Farm, woods
   sim/
     setup.js            households, relationships, civilians, police, zombies
     people.js           names, traits, relationship kinds, trust helpers
@@ -77,7 +78,8 @@ The `sim/` and `world/` folders don't touch the DOM (apart from the town pre-ren
 - **Awareness** (`s.aw`, 0–100) moves people from Unaware to Uneasy to Knowing the truth through witnessing, word of mouth and four radio broadcasts. Most behaviour is gated on it.
 - **Civilians** follow a daily routine and drive if they own a car and the trip is long; **police** patrol by car and arrest until they know better.
 - **Vehicles** path over road tiles only and keep left. Moving vehicles draw zombies with their noise and can run them down, at a cost to the vehicle. Survivors drive for long trips (their own car, or any car once they know the truth), and when town gets too dangerous a household piles into a car and evacuates to a farm. Warehouse trucks make delivery runs until the third radio broadcast.
-- **Map:** 168 × 96 tiles. Zoom with + / − or the mouse wheel, drag to pan; selecting a survivor while zoomed follows them.
+- **Map:** 208 × 128 tiles, starting zoomed in on the market square. Zoom with + / − or the mouse wheel, drag to pan; selecting a survivor while zoomed follows them.
+- **Town generation:** the river and railway go down first, then main roads wind out from the market square, with a partial ring road and roundabouts. Big landmarks claim land next, then side streets and estates grow off the roads, and houses are built wherever a footprint fits facing a road (terraces near the centre, semis, then detached).
 - **Run report:** every notable action is recorded as a tagged event (`G.events`), the population is sampled hourly (`G.hist`), and `buildReport()` turns these into the report shown in the app, or printed by `npm run sim`.
 - **Time:** one in-game day is 60 real seconds at 1× speed.
 

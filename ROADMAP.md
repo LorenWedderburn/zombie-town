@@ -19,7 +19,7 @@ These came out of planning and should guide every session.
 - **Setting:** a fictional English town where guns are rare: one or two families with shotguns, the police station armoury and two police cars, and the farms. Most fighting is close quarters. Anyone can search the dead.
 - **Season:** a real calendar from mid-August: late summer heat, harvest, autumn rain and frosts, possible first snow. The world gets harder as the run goes on, and warmth becomes a need.
 - **Zombies:** a dead person getting older. Fast when fresh, decaying into shamblers (faster in the cold), and varying by who they were.
-- **The town:** one fixed, named town by default (a saved layout), with generated towns as an option.
+- **The town:** a fictional English market town grown organically (market square, winding roads, river, railway, mixed housing, Kingsmead Mall and other landmarks), with the countryside, a hamlet and farms off in the distance. One fixed, named town by default (a saved layout), with generated towns as an option.
 - **Interventions:** a small toolbox (rumour, stranger, horde, power or water cut, weather), always logged as my doing.
 - **Replays:** every run is saved with its seeds and my interventions, and can be replayed exactly. Nothing in the UI or director mode may affect the simulation's randomness.
 - **Parked:** a rival challenging the leader (revisit if the middle of runs drags).

@@ -9,7 +9,7 @@ const KIND={
   barn:{name:'Hollow Farm barn',f:[146,108,78],st:()=>({...Z0(),food:20,water:10,planks:40})},
   field:{name:'Field',f:null,st:()=>({...Z0(),food:ri(8,14)})},
   police:{name:'Police station',f:[128,142,162],st:()=>({...Z0(),food:4,water:6,meds:4,ammo:150,guns:6})},
-  hardware:{name:'Hardware store',f:[186,152,104],st:()=>({...Z0(),water:4,planks:70})},
+  hardware:{name:'DIY store',f:[186,152,104],st:()=>({...Z0(),water:4,planks:70})},
   hospital:{name:'Town hospital',f:[200,222,214],st:()=>({...Z0(),food:4,water:15,meds:30})},
   church:{name:"St Mary's church",f:[178,168,148],st:()=>({...Z0(),food:10,water:15,meds:3,planks:6})},
   school:{name:'School',f:[190,180,150],st:()=>({...Z0(),food:12,water:12,meds:4,planks:4})},
@@ -19,14 +19,25 @@ const KIND={
   storage:{name:'Storage warehouse',f:[150,146,136],st:()=>({...Z0(),food:15,water:15,meds:6,planks:15})},
   bottling:{name:'Bottling plant',f:[158,172,178],st:()=>({...Z0(),water:90})},
   petrol:{name:'Petrol station',f:[206,204,194],st:()=>({...Z0(),food:10,water:15,meds:1})},
-  concourse:{name:'Mall concourse',f:[216,212,202],st:Z0},
-  grocery:{name:'Mall grocery',f:[208,200,182],st:()=>({...Z0(),food:60,water:50})},
-  foodcourt:{name:'Food court',f:[222,196,160],st:()=>({...Z0(),food:25,water:30})},
-  pharmacy:{name:'Mall pharmacy',f:[196,222,212],st:()=>({...Z0(),water:10,meds:25})},
-  sports:{name:'Sports store',f:[150,170,192],st:()=>({...Z0(),water:6,ammo:80,guns:4})},
-  outdoor:{name:'Outdoor store',f:[160,176,140],st:()=>({...Z0(),food:6,water:20,meds:4,planks:10})},
+  concourse:{name:'Kingsmead Mall',f:[216,212,202],st:Z0},
+  grocery:{name:'Greengrocer',f:[208,200,182],st:()=>({...Z0(),food:60,water:50})},
+  foodcourt:{name:'Café',f:[222,196,160],st:()=>({...Z0(),food:25,water:30})},
+  pharmacy:{name:'Chemist',f:[196,222,212],st:()=>({...Z0(),water:10,meds:25})},
+  sports:{name:'Sports shop',f:[150,170,192],st:()=>({...Z0(),water:6,ammo:80,guns:4})},
+  outdoor:{name:'Outdoor shop',f:[160,176,140],st:()=>({...Z0(),food:6,water:20,meds:4,planks:10})},
   clothes:{name:'Clothes shop',f:[204,172,192],st:Z0},
-  electronics:{name:'Electronics shop',f:[170,172,188],st:Z0}
+  electronics:{name:'Phone shop',f:[170,172,188],st:Z0},
+  supermarket:{name:'Supermarket',f:[214,206,188],st:()=>({...Z0(),food:120,water:80,meds:4})},
+  pub:{name:'Pub',f:[150,112,82],st:()=>({...Z0(),food:8,water:20})},
+  chippy:{name:'Chip shop',f:[212,196,150],st:()=>({...Z0(),food:10,water:4})},
+  library:{name:'Library',f:[176,160,138],st:()=>({...Z0(),water:4})},
+  surgery:{name:'GP surgery',f:[204,224,220],st:()=>({...Z0(),water:4,meds:12})},
+  leisure:{name:'Leisure centre',f:[170,196,210],st:()=>({...Z0(),food:6,water:20,meds:4})},
+  carehome:{name:'Care home',f:[200,190,170],st:()=>({...Z0(),food:10,water:10,meds:10})},
+  flats:{name:'Harlow Court flats',f:[160,150,136],st:()=>({...Z0(),food:8,water:8,meds:2,planks:2})},
+  station:{name:'Railway station',f:[180,170,150],st:()=>({...Z0(),food:4,water:6})},
+  park:{name:'Victoria Park',f:null,st:Z0},
+  place:{name:'',f:null,st:Z0}
 };
 
 const set=(x,y,t,b=-1)=>{if(x>=0&&y>=0&&x<W&&y<H){map[y*W+x]=t;bid[y*W+x]=b}};
@@ -40,15 +51,6 @@ function rooms(id,x0,y0,x1,y1,gaps){
   if((w<7&&h<6)||(w*h<30&&Math.random()<.5))return;
   if(w>=7&&(w>=h||h<6)){const sx=ri(x0+3,x1-3);for(let y=y0;y<=y1;y++)set(sx,y,WALL,id);gaps.push([sx,ri(y0,y1),1]);rooms(id,x0,y0,sx-1,y1,gaps);rooms(id,sx+1,y0,x1,y1,gaps)}
   else{const sy=ri(y0+2,y1-2);for(let x=x0;x<=x1;x++)set(x,sy,WALL,id);gaps.push([ri(x0,x1),sy,0]);rooms(id,x0,y0,x1,sy-1,gaps);rooms(id,x0,sy+1,x1,y1,gaps)}
-}
-function building(kind,x0,y0,w,h,area,split=true){
-  if(w<5||h<5)return null;
-  const l=loc(kind,x0,y0,w,h,area);shell(l);
-  if(split){const g=[];rooms(l.id,x0+1,y0+1,x0+w-2,y0+h-2,g);
-    for(const [x,y,v] of g){set(x,y,FLOOR,l.id);if(v){set(x-1,y,FLOOR,l.id);set(x+1,y,FLOOR,l.id)}else{set(x,y-1,FLOOR,l.id);set(x,y+1,FLOOR,l.id)}}}
-  outerDoor(l,ri(x0+1,x0+w-2),Math.random()<.5?y0:y0+h-1);
-  outerDoor(l,Math.random()<.5?x0:x0+w-1,ri(y0+1,y0+h-2));
-  return l;
 }
 function mall(x0,y0,w,h){
   const c=loc('concourse',x0,y0,w,h,'mall');shell(c);G.mallBox={x0,y0,w,h};
@@ -70,4 +72,4 @@ function mall(x0,y0,w,h){
   for(const y of [cy,cy+1]){outerDoor(c,x0,y);outerDoor(c,x0+w-1,y)}
 }
 
-export { Z0, KIND, set, loc, shell, outerDoor, rooms, building, mall };
+export { Z0, KIND, set, loc, shell, outerDoor, rooms, mall };

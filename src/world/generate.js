@@ -1,92 +1,197 @@
 // Procedural town: road grid, mall, civic ring, residential blocks and farmland.
 import { G } from '../state.js';
-import { CROP, FENCE, GRASS, H, PAVE, ROAD, TREE, TX, W, WALL, bid, map, ri, shuffle } from '../core.js';
+import { CROP, DOOR, FENCE, FLOOR, GRASS, H, PAVE, RAIL, ROAD, TREE, TX, W, WALL, WATER, bid, clamp, map, pick, ri, rnd, shuffle } from '../core.js';
+import { town } from '../render/town.js';
+import { at } from '../sim/awareness.js';
 import { D4, Q, prev } from '../sim/movement.js';
-import { building, loc, mall, set } from './locations.js';
+import { step } from '../sim/step.js';
+import { loc, mall, outerDoor, rooms, set, shell } from './locations.js';
 
-// Town grid west of TX (one boulevard and the main road are dual carriageways), industrial estate on the
-// southern edge, mall and civic buildings in the middle; countryside east of TX with farmsteads and Hollow Farm.
-const rectFree=(x0,y0,w,h)=>{if(x0<1||y0<1||x0+w>W-1||y0+h>H-1)return false;for(let y=y0;y<y0+h;y++)for(let x=x0;x<x0+w;x++)if(map[y*W+x]!==GRASS)return false;return true};
+// An English market town grown the way real ones are: a market square with main roads winding out of it,
+// a partial ring road with roundabouts, a river with bridges and a railway with a station. Big landmarks
+// claim land first, then side streets, closes and cul-de-sacs branch off, and houses are built facing
+// the street (terraces near the centre, semis further out, detached on the edge). East of TX the high
+// street becomes a country road past a hamlet, farmsteads down lanes and Hollow Farm at the far end.
+const free=(x0,y0,w,h)=>{if(x0<1||y0<1||x0+w>W-1||y0+h>H-1)return false;for(let y=y0;y<y0+h;y++)for(let x=x0;x<x0+w;x++)if(map[y*W+x]!==GRASS)return false;return true};
+const rectFree=free;
+function wiggle(x1,y1,x2,y2,step=6,j=.2){
+  const pts=[[x1,y1]];let x=x1,y=y1,a=Math.atan2(y2-y1,x2-x1);
+  for(let n=0;n<400&&Math.hypot(x2-x,y2-y)>step;n++){const want=Math.atan2(y2-y,x2-x);a+=clamp(Math.atan2(Math.sin(want-a),Math.cos(want-a)),-.35,.35)+rnd(-j,j);x+=Math.cos(a)*step;y+=Math.sin(a)*step;pts.push([x,y])}
+  pts.push([x2,y2]);return pts;
+}
+function paint(pts,r,tile){
+  for(let i=0;i<pts.length-1;i++){const [x1,y1]=pts[i],[x2,y2]=pts[i+1],n=Math.ceil(Math.hypot(x2-x1,y2-y1)*3);
+    for(let k=0;k<=n;k++){const x=x1+(x2-x1)*k/n,y=y1+(y2-y1)*k/n;
+      for(let yy=Math.floor(y-r);yy<=Math.ceil(y+r);yy++)for(let xx=Math.floor(x-r);xx<=Math.ceil(x+r);xx++){
+        if(xx<0||yy<0||xx>=W||yy>=H||(xx+.5-x)**2+(yy+.5-y)**2>r*r)continue;
+        const t=map[yy*W+xx];if(tile===RAIL&&t===WATER)continue;if(tile===GRASS&&t!==ROAD)continue;
+        if(t===WALL||t===FLOOR||t===DOOR)continue;set(xx,yy,tile)}}}
+}
+function disc(cx,cy,r,tile){paint([[cx,cy],[cx,cy]],r,tile)}
 function field(x,y,w,h,name){
   const l=loc('field',x,y,w,h,'farm');l.name=l.base=name;
   for(let yy=y;yy<y+h;yy++)for(let xx=x;xx<x+w;xx++)set(xx,yy,(xx===x||yy===y||xx===x+w-1||yy===y+h-1)?FENCE:CROP,l.id);
-  const gy=y+h-1<G.MR.p?y+h-1:y,gx=ri(x+1,x+w-3);set(gx,gy,CROP,l.id);set(gx+1,gy,CROP,l.id);return l;
+  const gx=ri(x+1,x+w-3),gy=ri(y+1,y+h-3);for(const [a,b] of [[gx,y],[gx+1,y],[gx,y+h-1],[gx+1,y+h-1],[x,gy],[x+w-1,gy]])set(a,b,CROP,l.id);
+  return l;
 }
+// sample a road every 1.5 tiles: position, direction and half-width
+function samples(rd){const out=[];for(let i=0;i<rd.pts.length-1;i++){const [x1,y1]=rd.pts[i],[x2,y2]=rd.pts[i+1],d=Math.hypot(x2-x1,y2-y1)||1,n=Math.max(1,Math.round(d/1.5));
+  for(let k=0;k<n;k++)out.push({x:x1+(x2-x1)*k/n,y:y1+(y2-y1)*k/n,dx:(x2-x1)/d,dy:(y2-y1)/d,r:rd.r,rd})}return out}
+// a footprint fronting the road at sample s, on one side, with a front garden of `gap` tiles
+function rectAt(s,side,len,depth,gap){
+  if(Math.abs(s.dx)>=Math.abs(s.dy)){const x0=Math.round(s.x-len/2);
+    if(side<0){const y1=Math.floor(s.y-s.r)-gap;return{x0,y0:y1-depth+1,w:len,h:depth,door:'s'}}
+    return{x0,y0:Math.ceil(s.y+s.r)+gap,w:len,h:depth,door:'n'}}
+  const y0=Math.round(s.y-len/2);
+  if(side<0){const x1=Math.floor(s.x-s.r)-gap;return{x0:x1-depth+1,y0,w:depth,h:len,door:'e'}}
+  return{x0:Math.ceil(s.x+s.r)+gap,y0,w:depth,h:len,door:'w'};
+}
+function frontPath(l,side){
+  const [dx,dy]={n:[0,-1],s:[0,1],e:[1,0],w:[-1,0]}[side],d=l.doors[0];if(!d)return;
+  let x=d[0]+dx,y=d[1]+dy;for(let k=0;k<6;k++){const t=map[y*W+x];if(t===ROAD||t===PAVE)return;if(t!==GRASS)return;set(x,y,PAVE);x+=dx;y+=dy}
+}
+function building(kind,x0,y0,w,h,area,split=true,front=null){
+  if(w<5||h<5)return null;
+  const l=loc(kind,x0,y0,w,h,area);shell(l);
+  if(split){const g=[];rooms(l.id,x0+1,y0+1,x0+w-2,y0+h-2,g);
+    for(const [x,y,v] of g){set(x,y,FLOOR,l.id);if(v){set(x-1,y,FLOOR,l.id);set(x+1,y,FLOOR,l.id)}else{set(x,y-1,FLOOR,l.id);set(x,y+1,FLOOR,l.id)}}}
+  if(front==='n'||front==='s'){outerDoor(l,x0+Math.floor(w/2),front==='n'?y0:y0+h-1);outerDoor(l,Math.random()<.5?x0:x0+w-1,ri(y0+1,y0+h-2))}
+  else if(front){outerDoor(l,front==='w'?x0:x0+w-1,y0+Math.floor(h/2));outerDoor(l,ri(x0+1,x0+w-2),Math.random()<.5?y0:y0+h-1)}
+  else{outerDoor(l,ri(x0+1,x0+w-2),Math.random()<.5?y0:y0+h-1);outerDoor(l,Math.random()<.5?x0:x0+w-1,ri(y0+1,y0+h-2))}
+  if(front)frontPath(l,front);
+  return l;
+}
+// find a spot fronting a road near (tx,ty) for a w×h footprint; `inner` builds it and returns the location
+let SAMP=[];
+function claim(tx,ty,len,depth,gap,margin,maxD,inner,filter){
+  const c=SAMP.filter(s=>(!filter||filter(s))&&Math.hypot(s.x-tx,s.y-ty)<maxD).map(s=>[s,Math.hypot(s.x-tx,s.y-ty)+rnd(0,4)]).sort((a,b)=>a[1]-b[1]);
+  for(const [s] of c)for(const side of shuffle([1,-1]))for(let g=gap;g<gap+4;g++){const r=rectAt(s,side,len,depth,g);
+    if(free(r.x0-margin,r.y0-margin,r.w+2*margin,r.h+2*margin))return inner(r);}
+  return null;
+}
+const PUBS=['The Red Lion','The Crown','The Kings Arms','The White Hart','The Royal Oak','The Wheatsheaf'];
 function genTown(){
-  map.fill(GRASS);bid.fill(-1);G.L=[];G.roadV=[];G.roadH=[];
-  for(let p=ri(1,3);p<TX-14;p+=ri(13,15))G.roadV.push({p,w:2});
-  G.roadV.push({p:TX-2,w:2});
-  for(let p=ri(1,3);p<H-8;p+=ri(12,14))G.roadH.push({p,w:2});
-  G.roadV[Math.floor(G.roadV.length/2)].w=4;
-  G.MR=G.roadH[Math.floor(G.roadH.length/2)];G.MR.w=4;
-  for(const r of G.roadV)for(let y=0;y<H;y++)for(let d=0;d<r.w;d++)set(r.p+d,y,ROAD);
-  for(const r of G.roadH)for(let x=0;x<TX;x++)for(let d=0;d<r.w;d++)set(x,r.p+d,ROAD);
-  for(let x=TX;x<W;x++){set(x,G.MR.p+1,ROAD);set(x,G.MR.p+2,ROAD)}
-  const xs=[0,...G.roadV.slice(0,-1).map(r=>r.p+r.w)],xe=G.roadV.map(r=>r.p),ys=[0,...G.roadH.map(r=>r.p+r.w)],ye=[...G.roadH.map(r=>r.p),H];
-  const nc=xs.length,nr=ys.length,used=new Set(),K=(i,j)=>i+','+j;
-  // mall: merge a 2x2 block of the centre
-  const ci=Math.max(0,Math.floor(nc/2)-1),rj=Math.max(0,Math.floor(nr/2)-1);
-  {const x0=xs[ci],x1=xe[Math.min(nc-1,ci+1)],y0=ys[rj],y1=ye[Math.min(nr-1,rj+1)];
-    for(let y=y0;y<y1;y++)for(let x=x0;x<x1;x++)set(x,y,PAVE);
-    mall(x0+3,y0+3,x1-x0-6,y1-y0-6);
-    for(const i of [ci,ci+1])for(const j of [rj,rj+1])used.add(K(i,j))}
-  // petrol station on the main road at the edge of town
-  {const i=nc-1,j=ye.indexOf(G.MR.p);if(j>=0&&!used.has(K(i,j))){const x0=xs[i],y0=ys[j],w=xe[i]-x0,h=ye[j]-y0;
-    for(let y=y0;y<y0+h;y++)for(let x=x0;x<x0+w;x++)set(x,y,PAVE);building('petrol',x0+1,y0+1,Math.min(8,w-2),Math.min(6,h-4),'civic',false);used.add(K(i,j))}}
-  // civic ring around the mall
-  const civic=shuffle(['police','hospital','hardware','church','school']);
-  const ring=[[ci-1,rj],[ci+2,rj+1],[ci,rj-1],[ci+1,rj+2],[ci-1,rj+1],[ci+2,rj],[ci,rj+2],[ci+1,rj-1]];
-  for(const [i,j] of ring){
-    if(!civic.length)break;if(i<0||j<0||i>=nc||j>=nr-1||used.has(K(i,j)))continue;
-    const w=xe[i]-xs[i],h=ye[j]-ys[j];if(w<8||h<7)continue;
-    const kind=civic.pop();building(kind,xs[i]+1,ys[j]+1,w-2,h-2,'civic',kind!=='church');used.add(K(i,j));
+  map.fill(GRASS);bid.fill(-1);G.L=[];G.roads=[];SAMP=[];
+  const cx=Math.round(TX*.45),cy=Math.round(H*.43);G.MR={cx,cy};
+  // river and railway first, so roads crossing them make bridges and level crossings
+  const river=wiggle(-2,H*.7+rnd(-4,4),W+2,H*.64+rnd(-4,4),5,.28);paint(river,1.7,WATER);
+  const ry=H*.18+rnd(-3,3),rail=wiggle(-2,ry,W+2,ry+rnd(-6,6),8,.05);paint(rail,.6,RAIL);
+  // main roads out of the market square
+  const add=(pts,r,o={})=>{const rd={pts,r,...o};G.roads.push(rd);paint(pts,r,ROAD);return rd};
+  const hsY=cy+rnd(-8,8);
+  const hs=add(wiggle(cx+8,cy,TX,hsY,6,.12),1.5,{main:1,name:'High Street'});
+  add(wiggle(TX,hsY,W+2,H*rnd(.4,.52),7,.18),1,{main:1,country:1,name:'country road'});
+  add(wiggle(cx-8,cy,-2,cy+rnd(-12,12),6,.15),1.5,{main:1});
+  add(wiggle(cx,cy-6,cx+rnd(-14,14),-2,6,.15),1.5,{main:1});
+  add(wiggle(cx,cy+6,cx+rnd(-14,14),H+2,6,.15),1.5,{main:1});
+  // partial ring road with roundabouts where it meets the main roads
+  const rx=46,rr=33,t0=-Math.PI*.55,t1=Math.PI*1.15,ring=[];
+  for(let t=t0;t<=t1;t+=.12){const j=rnd(-1.5,1.5);ring.push([cx+Math.cos(t)*(rx+j),cy+Math.sin(t)*(rr+j)])}
+  const rg=add(ring.filter(([x])=>x<TX-3&&x>2),1.3,{main:1,ring:1});
+  for(const rd of G.roads.filter(r=>r.main&&!r.ring&&!r.country)){let best=null,bd=3;for(const [x,y] of rg.pts)for(const [a,b] of rd.pts){const d=Math.hypot(x-a,y-b);if(d<bd){bd=d;best=[(x+a)/2,(y+b)/2]}}
+    if(best){disc(best[0],best[1],3,ROAD);disc(best[0],best[1],1.1,GRASS)}}
+  // market square with a war memorial
+  for(let y=cy-6;y<=cy+6;y++)for(let x=cx-8;x<=cx+8;x++)if(map[y*W+x]!==WATER)set(x,y,PAVE);
+  SAMP=G.roads.flatMap(samples);
+  const town=s=>s.x<TX-2;
+  // big landmarks claim land before the side streets
+  const paved=(kind,fw,fh,build)=>r=>{for(let y=r.y0;y<r.y0+r.h;y++)for(let x=r.x0;x<r.x0+r.w;x++)set(x,y,PAVE);return build(r)};
+  for(const [mw,mh,md] of [[42,30,50],[38,28,80],[34,24,90]]){if(claim(cx+18,cy+4,mw,mh,1,1,md,r=>{for(let y=r.y0;y<r.y0+r.h;y++)for(let x=r.x0;x<r.x0+r.w;x++)set(x,y,PAVE);mall(r.x0+4,r.y0+4,r.w-8,r.h-8);return G.L[G.L.length-1]},s=>town(s)&&s.rd.main))break}
+  claim(cx+42,cy+8,34,18,1,1,30,paved('supermarket',34,18,r=>{const a=building('supermarket',r.x0+2,r.y0+2,18,10,'civic',false);building('hardware',r.x0+22,r.y0+2,10,8,'civic',true);return a}),town);
+  for(let k=0,kinds=shuffle(['foodwh','timber','depot','storage','bottling']);k<5;k++)
+    claim(cx+16+k*6,cy+40,18,13,1,1,60,paved(kinds[k],18,13,r=>building(kinds[k],r.x0+1,r.y0+1,16,8,'industrial',false)),s=>s.rd.ring&&town(s)&&Math.hypot(s.x-cx,s.y-cy)>28);
+  claim(cx-30,cy-16,18,12,2,1,30,r=>building('hospital',r.x0,r.y0,r.w,r.h,'civic',true,r.door),town);
+  claim(cx+20,cy-20,18,12,2,1,30,r=>{const l=building('school',r.x0,r.y0,r.w,r.h,'civic',true,r.door);for(let y=r.y0-1;y<r.y0+r.h+1;y++)for(let x=r.x0+r.w+1;x<r.x0+r.w+12&&x<TX-3;x++)if(map[y*W+x]===GRASS&&Math.random()<.02)set(x,y,TREE);return l},town);
+  claim(cx-18,cy+20,16,11,2,1,30,r=>building('leisure',r.x0,r.y0,r.w,r.h,'civic',false,r.door),town);
+  claim(cx+10,cy+18,22,14,1,1,26,r=>{const l=loc('park',r.x0,r.y0,r.w,r.h,'civic');
+    for(let y=r.y0;y<r.y0+r.h;y++)for(let x=r.x0;x<r.x0+r.w;x++){const edge=x===r.x0||y===r.y0||x===r.x0+r.w-1||y===r.y0+r.h-1;
+      if(edge&&Math.random()<.5)set(x,y,TREE);else if(x===r.x0+(r.w>>1)||y===r.y0+(r.h>>1))set(x,y,PAVE);else if(Math.random()<.04)set(x,y,TREE)}
+    return l},town);
+  claim(cx-38,cy+6,14,10,2,1,30,r=>building('flats',r.x0,r.y0,r.w,r.h,'res',true,r.door),town);
+  claim(TX-10,hsY,12,9,1,1,20,paved('petrol',12,9,r=>building('petrol',r.x0+1,r.y0+1,6,5,'civic',false)),s=>s.rd===hs);
+  // smaller civic buildings near the centre
+  claim(cx-4,cy-10,10,9,1,1,18,r=>building('church',r.x0,r.y0,r.w,r.h,'civic',false,r.door),town);
+  claim(cx-12,cy-6,12,9,1,1,24,r=>building('police',r.x0,r.y0,r.w,r.h,'civic',true,r.door),town);
+  claim(cx+6,cy-12,8,6,1,1,22,r=>building('surgery',r.x0,r.y0,r.w,r.h,'civic',true,r.door),town);
+  claim(cx-6,cy+10,8,6,1,1,22,r=>building('library',r.x0,r.y0,r.w,r.h,'civic',true,r.door),town);
+  claim(cx+4,cy+9,6,5,1,1,22,r=>building('chippy',r.x0,r.y0,r.w,r.h,'civic',false,r.door),town);
+  claim(cx-26,cy+26,12,9,2,1,30,r=>building('carehome',r.x0,r.y0,r.w,r.h,'civic',true,r.door),town);
+  const pubs=shuffle([...PUBS]);
+  for(const [px,py] of [[cx+2,cy-8],[cx-30,cy-4]]){const l=claim(px,py,8,6,1,1,24,r=>building('pub',r.x0,r.y0,r.w,r.h,'civic',true,r.door),town);if(l)l.name=l.base=pubs.pop()}
+  claim(cx,ry+3,10,5,1,1,30,r=>building('station',r.x0,r.y0,r.w,r.h,'civic',false,r.door),town);
+  claim(cx-30,cy-26,14,9,1,1,30,r=>field(r.x0,r.y0,r.w,r.h,'Allotments'),town);
+  // side streets grow off any existing street, keeping room for houses on both sides
+  // a new street needs open grass, and no other road within SP tiles ahead or beside it (the road it
+  // branches from, behind its start, doesn't count)
+  const SP=10;const clear=(x,y,sx,sy,dx,dy)=>{if(x<3||y<3||x>TX-4||y>H-4)return false;
+    for(let yy=Math.floor(y-2);yy<=y+2;yy++)for(let xx=Math.floor(x-2);xx<=x+2;xx++)if(map[yy*W+xx]!==GRASS)return false;
+    for(let yy=Math.floor(y-SP);yy<=y+SP;yy++)for(let xx=Math.floor(x-SP);xx<=x+SP;xx++){if(xx<0||yy<0||xx>=W||yy>=H)continue;const t=map[yy*W+xx];
+      if((t===ROAD||t===PAVE)&&(xx+.5-x)**2+(yy+.5-y)**2<SP*SP&&(xx+.5-sx)*dx+(yy+.5-sy)*dy>2.5)return false}
+    return true};
+  const grow=(s,side)=>{
+    let a=Math.atan2(s.dy,s.dx)+side*Math.PI/2,x=s.x+Math.cos(a)*(s.r+.5),y=s.y+Math.sin(a)*(s.r+.5);
+    const pts=[[x,y]],len=ri(12,34);
+    const sx=x,sy=y,dx0=Math.cos(a),dy0=Math.sin(a);
+    for(let d=0;d<len;d+=3){a+=rnd(-.15,.15);const nx=x+Math.cos(a)*3,ny=y+Math.sin(a)*3;if(!clear(nx,ny,sx,sy,dx0,dy0))break;x=nx;y=ny;pts.push([x,y])}
+    if(pts.length<4)return null;
+    const rd=add(pts,.9,{side:1});if(Math.random()<.35)disc(x,y,2,ROAD);return rd};
+  let grown=SAMP.filter(s=>town(s)&&!s.rd.country);
+  for(let it=0;it<800;it++){const s=pick(grown);const rd=grow(s,Math.random()<.5?1:-1);if(rd)grown=grown.concat(samples(rd))}
+  // housing estates fill the remaining open land: a close per patch, joined to the nearest road
+  const joinRoad=(sx,sy,skip)=>{const s0=sy*W+sx;prev.fill(-2);let h=0,t=0;Q[t++]=s0;prev[s0]=-1;
+    while(h<t&&h<3000){const c=Q[h++];if(c!==s0&&map[c]===ROAD&&!skip.has(c)){const p=[];let k=c;while(k>=0){p.push(k);k=prev[k]}return p}
+      const x=c%W,y=c/W|0;for(const [dx,dy] of D4){const nx=x+dx,ny=y+dy;if(nx<1||ny<1||nx>=TX-2||ny>=H-1)continue;const n=ny*W+nx;if(prev[n]!==-2)continue;const tt=map[n];if(tt!==GRASS&&tt!==ROAD)continue;prev[n]=c;Q[t++]=n}}
+    return null};
+  for(let it=0;it<500;it++){
+    const horiz=Math.random()<.55,cw=horiz?ri(20,32):20,ch=horiz?20:ri(20,32),ex=ri(3,TX-4-cw),ey=ri(3,H-4-ch);
+    let g=0;for(let y=ey;y<ey+ch;y++)for(let x=ex;x<ex+cw;x++)if(map[y*W+x]===GRASS)g++;if(g<.85*cw*ch)continue;
+    const pts=horiz?[[ex+2,ey+10.5],[ex+cw-2,ey+10.5+rnd(-1.5,1.5)]]:[[ex+10.5,ey+2],[ex+10.5+rnd(-1.5,1.5),ey+ch-2]];
+    let okLine=true;for(let k=0;k<=12;k++){const x=Math.floor(pts[0][0]+(pts[1][0]-pts[0][0])*k/12),y=Math.floor(pts[0][1]+(pts[1][1]-pts[0][1])*k/12);for(const [dx,dy] of [[0,0],[0,2],[0,-2],[2,0],[-2,0]])if(map[(y+dy)*W+x+dx]!==GRASS)okLine=false}
+    if(!okLine)continue;
+    const ends=Math.random()<.5?[pts[0],pts[1]]:[pts[1],pts[0]],[jx,jy]=ends[0].map(Math.floor);
+    const path=joinRoad(jx,jy,new Set());if(!path||path.length>45)continue;
+    add(pts,.9,{side:1,estate:1});disc(ends[1][0],ends[1][1],2,ROAD);
+    for(const c of path)disc(c%W+.5,(c/W|0)+.5,.9,ROAD);
   }
-  // industrial estate along the southern edge: warehouses with paved yards
-  const wk=shuffle(['foodwh','timber','depot','storage','bottling']);
-  for(let i=0;i<nc&&wk.length;i++){const j=nr-1;if(used.has(K(i,j)))continue;const x0=xs[i],y0=ys[j],w=xe[i]-x0,h=ye[j]-y0;if(w<9||h<8)continue;
-    for(let y=y0;y<y0+h;y++)for(let x=x0;x<x0+w;x++)set(x,y,PAVE);
-    building(wk.pop(),x0+1,y0+1,w-2,h-4,'industrial',false);used.add(K(i,j))}
-  // residential everywhere else in town
-  for(let i=0;i<nc;i++)for(let j=0;j<nr;j++){
-    if(used.has(K(i,j)))continue;const x0=xs[i],y0=ys[j],w=xe[i]-x0,h=ye[j]-y0;if(w<6||h<6)continue;
-    if(Math.random()<.1){for(let y=y0+1;y<y0+h-1;y++)for(let x=x0+1;x<x0+w-1;x++)if(Math.random()<.12)set(x,y,TREE);continue}
-    const n=w>=19?3:w>=12?2:1,seg=Math.floor(w/n);
-    for(let k=0;k<n;k++){const hx=x0+k*seg,hw=(k===n-1?x0+w-hx:seg)-2;
-      const hh=h-2>8&&Math.random()<.5?h-4:h-2;building('house',hx+1,y0+1+(h-2-hh),hw,hh,'res')}
+  SAMP=G.roads.flatMap(samples);
+  // houses: scan open land and build wherever a footprint fits with a road just beyond one side,
+  // front door facing it. Terraces near the centre, semis further out, detached on the edge.
+  const roadIn=(x0,y0,x1,y1)=>{let n=0;for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){if(x<0||y<0||x>=W||y>=H)continue;const t=map[y*W+x];if(t===ROAD)n++;else if(t!==GRASS&&t!==PAVE&&t!==TREE)return -99}return n};
+  for(let y0=2;y0<H-10;y0++)for(let x0=2;x0<TX-12;x0++){
+    if(map[y0*W+x0]!==GRASS)continue;
+    const d=Math.hypot(x0-cx,y0-cy),[a,b2,m]=d<30?[5,7,0]:d<48?[6,7,0]:[7,8,1];
+    for(const [w,h] of shuffle([[a,b2],[b2,a]])){
+      if(!free(x0-m,y0-m,w+2*m,h+2*m))continue;
+      const sides=[['n',roadIn(x0,y0-3,x0+w-1,y0-1-m)],['s',roadIn(x0,y0+h+m,x0+w-1,y0+h+2)],['w',roadIn(x0-3,y0,x0-1-m,y0+h-1)],['e',roadIn(x0+w+m,y0,x0+w+2,y0+h-1)]].sort((p,q)=>q[1]-p[1]);
+      if(sides[0][1]<2)continue;
+      building('house',x0,y0,w,h,'res',w*h>40,sides[0][0]);break;
+    }
   }
-  // countryside: two small farmsteads down lanes off the main road
+  // garden trees
+  for(let y=1;y<H-1;y++)for(let x=1;x<TX-2;x++)if(map[y*W+x]===GRASS&&Math.random()<.035){let near=false;for(const [dx,dy] of D4){const t=map[(y+dy)*W+x+dx];if(t===ROAD||t===DOOR||t===RAIL)near=true}if(!near)set(x,y,TREE)}
+  // countryside: a hamlet, two farmsteads down lanes, Hollow Farm at the far end, fields, hedgerows and woods
+  const cr=G.roads.find(r=>r.country),crS=samples(cr),at=x=>crS.reduce((b,s)=>Math.abs(s.x-x)<Math.abs(b.x-x)?s:b,crS[0]);
+  const ctry=s=>s.rd.country;
+  {const h=at(TX+30);const place=loc('place',h.x-2,h.y-2,4,4,'farm');place.name=place.base='Little Ashby';
+    for(let k=0;k<6;k++)claim(h.x+rnd(-8,8),h.y,6,6,2,1,14,r=>building('house',r.x0,r.y0,r.w,r.h,'res',false,r.door),ctry);
+    const p=claim(h.x,h.y,8,6,2,1,14,r=>building('pub',r.x0,r.y0,r.w,r.h,'civic',true,r.door),ctry);if(p)p.name=p.base='The Plough'}
   const FS=shuffle(['Ashby Farm','Mill Lane Farm','Brook End Farm']);
-  [[ri(TX+8,TX+11),Math.random()<.5],[ri(TX+22,TX+26),null]].forEach(([lx,north],f)=>{
-    if(north===null)north=!FS.firstNorth;if(f===0)FS.firstNorth=north;
-    const len=ri(13,18),y0=north?Math.max(8,G.MR.p+1-len):G.MR.p+3,y1=north?G.MR.p+1:Math.min(H-8,G.MR.p+3+len);
-    for(let y=y0;y<y1;y++){set(lx,y,ROAD);set(lx+1,y,ROAD)}
-    const ey=north?y0:y1-1,name=FS[f],by=north?ey-3:ey-4;
-    if(rectFree(lx+3,by,8,7)){const l=building('farmhouse',lx+3,by,8,7,'farm');l.name=l.base=name}
-    if(rectFree(lx-7,by,6,6)){const l=building('barn',lx-7,by,6,6,'farm',false);l.name=l.base=name+' barn'}
-    const fy=north?by-8:by+8;
-    if(rectFree(lx+3,fy,10,7))field(lx+3,fy,10,7,name+' field');
-    if(rectFree(lx-11,fy,10,7))field(lx-11,fy,10,7,name+' paddock');
+  [TX+14,TX+50].forEach((fx,f)=>{const s=at(fx),north=Math.random()<.5,len=ri(14,20);
+    const lane=add(wiggle(s.x,s.y+(north?-1.5:1.5),s.x+rnd(-4,4),s.y+(north?-len:len),4,.1),.8,{country:1,lane:1});
+    const ls=samples(lane),end=ls[ls.length-1],name=FS[f];SAMP.push(...ls);
+    const fh=claim(end.x,end.y,8,7,1,1,8,r=>building('farmhouse',r.x0,r.y0,r.w,r.h,'farm',true,r.door),q=>q.rd===lane);if(fh)fh.name=fh.base=name;
+    const b=claim(end.x,end.y,6,6,1,1,10,r=>building('barn',r.x0,r.y0,r.w,r.h,'farm',false,r.door),q=>q.rd===lane);if(b)b.name=b.base=name+' barn';
+    for(let k=0;k<3;k++){const fx2=Math.round(end.x+rnd(-14,6)),fy=Math.round(end.y+(north?-rnd(2,12):rnd(-4,8)));if(free(fx2-1,fy-1,12,9))field(fx2,fy,10,7,name+' field')}
   });
-  // Hollow Farm at the far end of the road
-  const plots=[],HX=W-32;
-  for(let x=HX;x<W-7;){const cw=Math.min(ri(9,11),W-2-x);
-    for(const [a,b] of [[2,G.MR.p-1],[G.MR.p+5,H-2]])for(let y=a;y<b-5;){const rh=Math.min(ri(7,9),b-y);plots.push([x,y,cw,rh,Math.abs(y+rh-G.MR.p)<3||Math.abs(y-G.MR.p-5)<1]);y+=rh+1}
-    x+=cw+1}
-  plots.sort((a,b)=>b[4]-a[4]);
-  let fh=false,barn=false,fn=1;
-  for(const [x,y,w,h] of plots){
-    if(!rectFree(x,y,w,h))continue;
-    if(!fh){building('farmhouse',x+1,y+1,w-2,h-2,'farm');fh=true;continue}
-    if(!barn){building('barn',x+1,y+1,w-2,h-2,'farm',false);barn=true;continue}
-    if(Math.random()<.2){for(let yy=y;yy<y+h;yy++)for(let xx=x;xx<x+w;xx++)if(Math.random()<.14)set(xx,yy,TREE);continue}
-    field(x,y,w,h,'Hollow Farm field '+(fn++));
-  }
-  // hedgerows along the country road, then woods
-  for(let x=TX+1;x<W;x++)for(const y of [G.MR.p,G.MR.p+3])if(map[y*W+x]===GRASS&&map[y*W+x-1]!==ROAD&&map[y*W+x+1]!==ROAD&&Math.random()<.35)set(x,y,TREE);
-  for(let b=0;b<10;b++){const cx=ri(TX+3,W-4),cy=ri(3,H-4),r=ri(3,6);
-    for(let y=cy-r;y<=cy+r;y++)for(let x=cx-r;x<=cx+r;x++){if(x<TX||x>=W||y<0||y>=H||(x-cx)**2+(y-cy)**2>r*r)continue;
-      let ok=map[y*W+x]===GRASS;for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){const t=map[(y+dy)*W+x+dx];if(t!==GRASS&&t!==TREE)ok=false}
-      if(ok&&Math.random()<.45)set(x,y,TREE)}}
+  {const s=at(W-18);const fh=claim(s.x,s.y,10,8,2,1,10,r=>building('farmhouse',r.x0,r.y0,r.w,r.h,'farm',true,r.door),ctry);
+    claim(s.x+6,s.y,9,8,2,1,12,r=>building('barn',r.x0,r.y0,r.w,r.h,'farm',false,r.door),ctry);
+    let fn=1;for(let x=W-34;x<W-8;x+=12)for(let y=3;y<H-10;y+=9)if(free(x-1,y-1,12,9))field(x,y,10,7,'Hollow Farm field '+(fn++))}
+  for(let k=0;k<14;k++){const x=ri(TX+4,W-40),y=ri(3,H-12);if(free(x-1,y-1,13,10))field(x,y,11,8,'Field')}
+  for(const s of crS)for(const side of [-1,1]){const x=Math.round(s.x-s.dy*side*2.2),y=Math.round(s.y+s.dx*side*2.2);if(x>TX&&x<W&&y>0&&y<H&&map[y*W+x]===GRASS&&Math.random()<.3)set(x,y,TREE)}
+  for(let b=0;b<12;b++){const wx=ri(TX+3,W-4),wy=ri(3,H-4),r=ri(3,6);
+    for(let y=wy-r;y<=wy+r;y++)for(let x=wx-r;x<=wx+r;x++){if(x<TX||x>=W-1||y<1||y>=H-1||(x-wx)**2+(y-wy)**2>r*r)continue;
+      let ok2=map[y*W+x]===GRASS;for(const [dx,dy] of D4){const t=map[(y+dy)*W+x+dx];if(t!==GRASS&&t!==TREE)ok2=false}
+      if(ok2&&Math.random()<.45)set(x,y,TREE)}}
   let n=1;for(const l of G.L)if(l.kind==='house')l.name=l.base='No. '+(n++);
   computeParks();
 }
@@ -97,8 +202,8 @@ function computeParks(){
     l.park=-1;if(!src.length)continue;
     prev.fill(-2);let h=0,t=0;for(const s of src){Q[t++]=s;prev[s]=-1}
     while(h<t){const c=Q[h++];if(map[c]===ROAD||map[c]===PAVE){l.park=c;break}
-      const cx=c%W,cy=c/W|0;for(const [dx,dy] of D4){const nx=cx+dx,ny=cy+dy;if(nx<0||ny<0||nx>=W||ny>=H)continue;const nn=ny*W+nx;if(prev[nn]!==-2)continue;const tt=map[nn];if(tt===WALL||tt===TREE||tt===FENCE)continue;prev[nn]=c;Q[t++]=nn}}
+      const cx=c%W,cy=c/W|0;for(const [dx,dy] of D4){const nx=cx+dx,ny=cy+dy;if(nx<0||ny<0||nx>=W||ny>=H)continue;const nn=ny*W+nx;if(prev[nn]!==-2)continue;const tt=map[nn];if(tt===WALL||tt===TREE||tt===FENCE||tt===WATER)continue;prev[nn]=c;Q[t++]=nn}}
   }
 }
 
-export { rectFree, field, genTown, computeParks };
+export { free, rectFree, wiggle, paint, disc, field, samples, rectAt, frontPath, building, SAMP, claim, PUBS, genTown, computeParks };

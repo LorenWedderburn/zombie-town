@@ -52,8 +52,9 @@ G.onReset=()=>{$('end').classList.remove('on');$('report').hidden=true;play.text
 play.addEventListener('click',()=>{if(G.ended)return;G.running=!G.running;play.textContent=G.running?'Pause':'Play'});
 $('spd').addEventListener('click',()=>{G.spIdx=(G.spIdx+1)%SPEEDS.length;$('spd').textContent='Speed '+SPEEDS[G.spIdx]+'×'});
 $('restart').addEventListener('click',()=>{reset(false);ui()});
-$('newtown').addEventListener('click',()=>{reset(true);ui()});
-$('again').addEventListener('click',()=>{reset(true);ui()});
+function homeCam(){if(!G.MR)return;cam.z=2.2;cam.cx=G.MR.cx;cam.cy=G.MR.cy;cam.follow=false;cv.style.touchAction='none'}
+$('newtown').addEventListener('click',()=>{reset(true);homeCam();ui()});
+$('again').addEventListener('click',()=>{reset(true);homeCam();ui()});
 $('drop').addEventListener('click',()=>{G.dropMode=!G.dropMode;$('drop').textContent='Tap drops zombie: '+(G.dropMode?'on':'off');$('drop').classList.toggle('on',G.dropMode)});
 $('horde').addEventListener('click',()=>{const side=ri(0,3);let n=0;for(let i=0;i<60&&n<15;i++){const x=side===0?.5:side===1?W-.5:rnd(1,W-1),y=side===2?.5:side===3?H-.5:rnd(1,H-1);if(!solid(x,y)){G.ag.push(mk('z',x,y));n++}}log(null,`A horde of ${n} shambles in from the ${['west','east','north','south'][side]}.`,0,'horde')});
 function spark(pts,series,max,days){
@@ -103,4 +104,4 @@ cv.addEventListener('wheel',e=>{e.preventDefault();const [x,y]=toWorld(e);cam.fo
 $('zin').addEventListener('click',()=>setZoom(cam.z*1.5));
 $('zout').addEventListener('click',()=>setZoom(cam.z/1.5));
 
-export { $, status, tcol, barHTML, fileUI, rosterUI, ui, play, spark, showReport, drag, toWorld, setZoom, tap };
+export { $, status, tcol, barHTML, fileUI, rosterUI, ui, play, homeCam, spark, showReport, drag, toWorld, setZoom, tap };

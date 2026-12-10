@@ -1,9 +1,9 @@
 // Collision, spatial hash, line of sight, BFS pathfinding and steering.
 import { G } from '../state.js';
-import { CROP, DOOR, DT, FENCE, FLOOR, GRASS, H, PAVE, ROAD, TREE, W, WALL, bid, map, rnd, ti } from '../core.js';
+import { CROP, DOOR, DT, FENCE, FLOOR, GRASS, H, PAVE, ROAD, TREE, W, WALL, WATER, bid, map, rnd, ti } from '../core.js';
 import { log } from './time.js';
 
-const solid=(x,y)=>{if(x<0||y<0||x>=W||y>=H)return true;const t=map[Math.floor(y)*W+Math.floor(x)];return t===WALL||t===TREE||t===FENCE};
+const solid=(x,y)=>{if(x<0||y<0||x>=W||y>=H)return true;const t=map[Math.floor(y)*W+Math.floor(x)];return t===WALL||t===TREE||t===FENCE||t===WATER};
 const opaque=(x,y)=>{const t=map[Math.floor(y)*W+Math.floor(x)];return t===WALL||t===TREE};
 const isIn=(c,id)=>bid[c]===id&&(map[c]===FLOOR||map[c]===CROP);
 function blocked(a,x,y){
@@ -27,7 +27,7 @@ const prev=new Int32Array(W*H),Q=new Int32Array(W*H),D4=[[1,0],[-1,0],[0,1],[0,-
 function bfs(sx,sy,goal,pass){
   const s=Math.floor(sy)*W+Math.floor(sx);prev.fill(-2);let h=0,t=0;Q[t++]=s;prev[s]=-1;
   while(h<t){const c=Q[h++];if(c!==s&&goal(c)){const p=[];let k=c;while(k!==s){p.push(k);k=prev[k]}return p.reverse()}
-    const cx=c%W,cy=c/W|0;for(const [dx,dy] of D4){const nx=cx+dx,ny=cy+dy;if(nx<0||ny<0||nx>=W||ny>=H)continue;const n=ny*W+nx;if(prev[n]!==-2)continue;if(pass){if(!pass(n))continue}else{const tt=map[n];if(tt===WALL||tt===TREE||tt===FENCE)continue}prev[n]=c;Q[t++]=n}}
+    const cx=c%W,cy=c/W|0;for(const [dx,dy] of D4){const nx=cx+dx,ny=cy+dy;if(nx<0||ny<0||nx>=W||ny>=H)continue;const n=ny*W+nx;if(prev[n]!==-2)continue;if(pass){if(!pass(n))continue}else{const tt=map[n];if(tt===WALL||tt===TREE||tt===FENCE||tt===WATER)continue}prev[n]=c;Q[t++]=n}}
   return null;
 }
 const pathTo=(s,l)=>bfs(s.x,s.y,c=>isIn(c,l.id)&&Math.random()<.3)||bfs(s.x,s.y,c=>isIn(c,l.id));
