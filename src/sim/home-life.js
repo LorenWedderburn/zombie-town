@@ -1,4 +1,5 @@
 // Everyday use of rooms: beds, sofas, tables, kitchens, windows; civilians at home and at work.
+import { G } from "../state.js";
 import { FLOOR, W, bid, map, pick, shuffle } from "../core.js";
 import { asWho, bfs } from "./movement.js";
 import { hour } from "./time.js";
@@ -67,6 +68,19 @@ function furnSpot(l, kinds) {
   }
   return -1;
 }
+// a bed for someone sick: one nobody else is lying in if there is one (a hospital ward has several)
+function bedSpot(a, l) {
+  if (!l || !l.furn) return -1;
+  const beds = l.furn.filter((f) => ACT.sleep.includes(f.t));
+  if (!beds.length) return -1;
+  const taken = new Set(
+    G.ag
+      .filter((o) => o !== a && o.type === "i" && o.bedT >= 0)
+      .map((o) => o.bedT),
+  );
+  const free = beds.map((f) => f.y * W + f.x).filter((t) => !taken.has(t));
+  return free.length ? pick(free) : pick(beds.map((f) => f.y * W + f.x));
+}
 function windowSpot(l) {
   if (!l || !l.win || !l.win.length) return -1;
   for (const i of shuffle([...l.win]))
@@ -89,4 +103,14 @@ function civSpot(a, l) {
   return random() < 0.7 ? furnSpot(l, ACT.work) : -1;
 }
 
-export { ACT, ACT_ON, ACTXT, ACTH, furnSpot, windowSpot, spotPath, civSpot };
+export {
+  ACT,
+  ACT_ON,
+  ACTXT,
+  ACTH,
+  bedSpot,
+  furnSpot,
+  windowSpot,
+  spotPath,
+  civSpot,
+};

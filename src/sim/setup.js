@@ -117,6 +117,7 @@ function reset(townSeed, runSeed, replay = []) {
         aw: rnd(0, 8),
         carer: null,
         bedL: null,
+        bedT: -1,
         tell: {},
         socT: rnd(0, 1),
         shareCD: 0,

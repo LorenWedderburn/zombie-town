@@ -16,7 +16,9 @@ import {
   pathToP,
   sense,
   slide,
+  spotIn,
 } from "./movement.js";
+import { bedSpot } from "./home-life.js";
 import { alive } from "./people.js";
 import { officer } from "./police.js";
 import { infect, turn } from "./social.js";
@@ -155,17 +157,25 @@ function step() {
       a.t -= DT;
       if (a.name) {
         if (a.thT > 0) a.thT -= DT;
-        if (a.bedL && inL(a, a.bedL))
+        if (a.bedL && inL(a, a.bedL)) {
+          // once through the door, walk to a free bed and lie down there
+          if (a.bedT === -1) {
+            const t = bedSpot(a, a.bedL);
+            a.bedT = t < 0 ? -2 : t;
+            a.path = spotIn(a, t, a.bedL) || [];
+          }
+          if (a.path && a.path.length) follow(a, 0.7);
           a.status =
             (a.bedL.kind === "hospital" ? "Admitted to " : "In bed at ") +
             a.bedL.name;
-        else if (
+        } else if (
           a.carer &&
           a.carer.type === "s" &&
           a.carer.goal &&
           a.carer.goal.kind === "carry"
         ) {
           const c = a.carer;
+          a.bedT = -1;
           a.status = "Being helped by " + c.first;
           a.repT -= DT;
           if (a.repT <= 0) {
@@ -175,6 +185,7 @@ function step() {
           if (dist(a, c) > 1.3) follow(a, 1.5);
         } else {
           a.carer = null;
+          a.bedT = -1;
           const tg = a.bedL || a.home;
           if (inL(a, tg)) {
             if (!a.bedL) {
