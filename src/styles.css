@@ -55,6 +55,7 @@ aside{display:grid;gap:14px}
 .rel span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.rel em{font-style:normal;color:var(--mute)}
 .rel.dead span{text-decoration:line-through;color:var(--mute)}
 .empty{color:var(--mute)}
+.who{font-weight:600;margin-top:4px}.bio{margin:6px 0 8px;color:#d8d4c8;font-size:15px}.tdesc{font-size:13px;color:var(--mute);display:grid;gap:2px;margin:-2px 0 10px}.tdesc b{color:var(--ink);font-weight:600}
 .sl label{display:flex;justify-content:space-between;font-size:14px;font-weight:500}
 .sl output{color:var(--mute)}.sl input{width:100%;accent-color:var(--z);height:28px}
 .note{font-size:13px;color:var(--mute);margin:6px 0 0}

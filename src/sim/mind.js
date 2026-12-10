@@ -25,6 +25,7 @@ const TH={
   heal:["{p} looked hurt. I've got bandages."],
   ask:["I'm desperate. Maybe {p} will share.","{p} won't let me starve. I'll ask."],
   escort:["Sticking with {p}. Safer in pairs."],
+  work:["Off to work. Can't afford to miss a shift.","Work's work, whatever's going on."],
   home:["Home, at last."],
   evacuate:["It's not safe in town any more. {p}.","We're leaving. {p} is far from all this."],
   visit:["Might pop round to {p}.","Need to get out of the house. {p}, maybe.","Life goes on. Heading to {p}."],
@@ -32,7 +33,7 @@ const TH={
   care:["{p} looks terrible. I'm taking care of them.","Hold on, {p}. I've got you."],
   patrol:["Quiet. Too quiet.","Keeping an eye on the street.","Wonder if anyone else made it.","Thinking about the old days."]
 };
-const GL={food:'Getting food',water:'Getting water',meds:'Fetching medicine',arm:'Arming up',planks:'Collecting planks',fortify:'Boarding up home',rest:'Heading to rest',movein:'Moving in',guard:'Going on watch',help:'Rushing to help',heal:'Bringing bandages to',ask:'Asking for food from',escort:'Covering',home:'At home',evacuate:'Evacuating',patrol:'Keeping watch',visit:'Visiting',check:'Checking on a sick-looking stranger',care:'Going to look after',carry:'Helping'};
+const GL={food:'Getting food',water:'Getting water',meds:'Fetching medicine',arm:'Arming up',planks:'Collecting planks',fortify:'Boarding up home',rest:'Heading to rest',movein:'Moving in',guard:'Going on watch',help:'Rushing to help',heal:'Bringing bandages to',ask:'Asking for food from',escort:'Covering',work:'Going to work',home:'At home',evacuate:'Evacuating',patrol:'Keeping watch',visit:'Visiting',check:'Checking on a sick-looking stranger',care:'Going to look after',carry:'Helping'};
 const LOOT=['food','water','meds','arm','planks'];
 const canUse=(s,l)=>!l.owner||l===s.home||!alive(l.owner)||rel(l.owner,s).t>=65;
 const overrun=l=>zInside(l)>0||(l.bar===0&&zNear(l.cx,l.cy,5)>3);
@@ -52,6 +53,7 @@ function think(s){
   if(kn>0&&s.inv.planks>=2&&(s.home.bar<100||(kn===2&&winsToBoard)))opts.push({kind:'fortify',b:s.home,v:.6});
   // before they understand: check on 'sick' strangers, carry on with normal life, care for bitten loved ones
   if(kn===0&&(bold||has(s,'Medic'))){const z=nearest(s,7,b=>b.type==='z'&&!b.jail&&!b.held);if(z)opts.push({kind:'check',p:z[0],v:.7})}
+  if(s.job&&s.job!==s.home&&kn===0&&!night){const h=hour();if(h>=9&&h<17)opts.push({kind:'work',b:s.job,v:.24})}
   if(kn<2&&!night){const fr=G.S.filter(o=>alive(o)&&o!==s&&o.home!==s.home&&rel(s,o).t>=55);const dest=fr.length&&Math.random()<.7?pick(fr).home:G.L.find(l=>l.kind==='concourse');if(dest)opts.push({kind:'visit',b:dest,v:.14})}
   if(kn<2)for(const o of G.S){if(o.type!=='i'||o.gone||o.carer||o.cared||(o.bedL&&o.bedL.kind==='hospital')||o===s)continue;const r=rel(s,o).t;if(r>=60&&dist(s,o)<25&&zNear(o.x,o.y,5)===0)opts.push({kind:'care',p:o,v:FAMILY.includes(rel(s,o).k)?.95:.65})}
   // people: help, heal, ask
@@ -79,7 +81,7 @@ function think(s){
   const same=s.goal&&s.goal.kind===o.kind&&s.goal.b===o.b&&s.goal.p===o.p;
   if(same&&s.path&&!o.p)return;
   s.goal=o;s.sleeping=false;s.drive=null;
-  if(o.b){const t=o.kind==='home'?(o.act==='window'?windowSpot(o.b):furnSpot(o.b,ACT[o.act])):o.kind==='rest'||o.kind==='movein'?furnSpot(o.b,ACT.sleep):o.kind==='guard'?windowSpot(o.b):-1;
+  if(o.b){const t=o.kind==='home'?(o.act==='window'?windowSpot(o.b):furnSpot(o.b,ACT[o.act])):o.kind==='work'?furnSpot(o.b,ACT.work):o.kind==='rest'||o.kind==='movein'?furnSpot(o.b,ACT.sleep):o.kind==='guard'?windowSpot(o.b):-1;
     s.path=spotPath(s,t)||pathTo(s,o.b)}
   else if(o.p)s.path=pathToP(s,o.p);
   else{const gx=clamp(Math.floor(s.x+rnd(-8,8)),1,W-2),gy=clamp(Math.floor(s.y+rnd(-8,8)),1,H-2),gi=gy*W+gx;s.path=bfs(s.x,s.y,c=>c===gi)||[]}
@@ -112,6 +114,7 @@ function arrive(s){
     s.sleeping=true;s.status='Asleep at '+b.name;say(s,'Zzz…');return}
   if(g.kind==='guard'){setCurtains(b,true);s.guarding=true;s.status='On watch at '+b.name;return}
   if(g.kind==='evacuate'){s.home=b;s.evac=true;if(!b.owner)b.owner=s;log(s,`The ${s.sur} household reached ${b.name}.`,1,'evacuate');s.goal=null;s.path=null;return}
+  if(g.kind==='work'){s.actT=rnd(12,24);s.status='Working at '+b.name;return}
   if(g.kind==='home'){s.actT=rnd(6,14);s.status=ACTXT[g.act]||'At home';if(Math.random()<.35)say(s,pick(ACTH[g.act]||['Home.']));return}
   if(g.kind==='visit'){s.goal=null;s.thinkT=rnd(4,8);s.status='Spending time at '+b.name;return}
   if(g.kind==='carry'){const p=g.p2;if(p&&p.type==='i'&&!p.gone&&dist(p,s)<4){p.bedL=b;p.carer=null;p.cared=true;

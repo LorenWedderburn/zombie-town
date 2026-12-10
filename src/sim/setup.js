@@ -4,7 +4,7 @@ import { TX, pick, ri, rnd, shuffle } from '../core.js';
 import { drawTown } from '../render/town.js';
 import { P } from '../settings.js';
 import { inside, mk, outside } from './movement.js';
-import { COPS, FAMILY, FIRST, HUES, SUR, has, link, rel, traits } from './people.js';
+import { COPS, FAMILY, FIRST, HUES, SUR, has, link, profiles, rel, traits } from './people.js';
 import { log } from './time.js';
 import { spawnVehicles } from './vehicles.js';
 import { genTown } from '../world/generate.js';
@@ -43,6 +43,7 @@ function reset(nt){
   for(const a of G.S)for(const b of G.S)if(a.id<b.id&&a.hh!==b.hh&&Math.hypot(a.home.cx-b.home.cx,a.home.cy-b.home.cy)<16)link(a,b,'neighbour','neighbour',40);
   for(const a of G.S){const n=ri(1,2);for(let k=0;k<n;k++){const b=pick(G.S);if(b!==a&&b.hh!==a.hh&&!FAMILY.includes(rel(a,b).k))link(a,b,'friend','friend',65)}}
   for(let k=0;k<Math.max(1,Math.floor(N/7));k++){const a=pick(G.S),b=pick(G.S);if(a!==b&&a.hh!==b.hh&&!FAMILY.includes(rel(a,b).k)&&rel(a,b).k!=='friend')link(a,b,'rival','rival',10)}
+  profiles(house);
   G.FC=G.L.find(l=>l.kind==='foodcourt')||G.L.find(l=>l.kind==='concourse');
   G.LEIS=G.L.filter(l=>['concourse','foodcourt','church','pub','chippy','library','leisure','supermarket'].includes(l.kind));
   G.JOBS=G.L.filter(l=>!['house','concourse','park','place','flats','field'].includes(l.kind)||l.name==='Allotments');

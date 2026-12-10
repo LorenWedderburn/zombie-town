@@ -1,12 +1,50 @@
 // Names, traits, relationship kinds and trust helpers.
 import { G } from '../state.js';
-import { clamp, pick, rnd } from '../core.js';
+import { clamp, pick, ri, rnd } from '../core.js';
 
 const FIRST=['Maya','Tom','Priya','Dev','Grace','Callum','Aisha','Joe','Hannah','Marcus','Ivy','Sam','Nadia','Ollie','Rosa','Kwame','Ellie','Finn','Leah','Arjun','Bea','Theo','Zara','Owen','Mei','Luca','Esther','Ravi','Clara','Jonah'];
 const SUR=['Okafor','Patel','Hughes','Novak','Reid','Chen','Walsh','Mensah','Kowalski','Shah','Bennett','Ali','Doyle','Haddad'];
 const HUES=['#ffd34d','#ff6fa8','#6fd3ff','#c38bff','#ffffff','#ff9f6f','#7fffd4','#f0e68c','#ffb3c7','#9fb8ff','#ffe0a3','#d4a5ff','#ffcf99','#a3f7ff'];
 const TRAITS=['Brave','Cowardly','Medic','Scavenger','Night owl','Ex-cop','Athlete','Generous','Selfish','Farmer'];
 const CLASH=[['Brave','Cowardly'],['Generous','Selfish']];
+// ages, jobs, personality and a short bio for each named survivor
+const TRAITDESC={Brave:'fights rather than flees; better odds up close',Cowardly:'runs early and avoids risky trips',Medic:'heals more with bandages and helps the hurt',Scavenger:'finds more when searching',
+  'Night owl':'tires slowly and sees better at night','Ex-cop':'starts with a gun and shoots straighter',Athlete:'runs faster',Generous:'quick to share what they have',Selfish:'slow to share, may steal when desperate',Farmer:'harvests more from the fields'};
+const TRAITLINE={Brave:'Not one to back down.',Cowardly:'Tends to panic under pressure.',Medic:'First-aid trained and good in a crisis.',Scavenger:"Can make something out of whatever's lying around.",
+  'Night owl':'Has always come alive after dark.','Ex-cop':'Spent years on the force.',Athlete:'Fit and quick on their feet.',Generous:'Would give you the shirt off their back.',Selfish:'Looks after number one.',Farmer:'Has worked the land for years.'};
+const PERSONA=[['warm','reserved'],['cheerful','gloomy'],['easy-going','anxious'],['stubborn','agreeable'],['practical','dreamy'],['talkative','quiet'],['proud','modest']];
+const HOBBY=['never misses the Thursday pub quiz','plays five-a-side on Sundays','keeps an allotment','collects old vinyl','follows the cricket religiously','is learning the guitar, badly',
+  'walks along the river every morning','does the crossword in pen','bakes for the church fete','is restoring an old motorbike in the garage','runs a book club','sings in the church choir','is mad about Formula 1','goes fishing at the weekend'];
+const JOBTITLES={hospital:['Nurse','Doctor','Hospital porter'],surgery:['GP receptionist','Practice nurse'],carehome:['Care worker'],school:['Teacher','Teaching assistant','School caretaker'],
+  supermarket:['Checkout supervisor','Shelf stacker'],pub:['Bar manager','Barman'],chippy:['Chip shop owner'],library:['Librarian'],petrol:['Petrol station attendant'],leisure:['Lifeguard','Fitness instructor'],
+  station:['Ticket inspector'],church:['Vicar','Church warden'],hardware:['DIY store assistant'],grocery:['Greengrocer'],pharmacy:['Pharmacist'],foodcourt:['Café owner'],clothes:['Shop assistant'],
+  electronics:['Phone shop manager'],sports:['Sports shop assistant'],outdoor:['Outdoor shop assistant'],concourse:['Security guard'],foodwh:['Forklift driver','Warehouse manager'],timber:['Timber yard worker'],
+  depot:['Lorry driver','Mechanic'],storage:['Warehouse operative'],bottling:['Line operator'],barn:['Farmhand'],field:['Farmhand']};
+function profiles(house){
+  const work=G.L.filter(l=>JOBTITLES[l.kind]&&!(l.kind==='field'&&l.name==='Allotments'));
+  for(const m of house){
+    const fam=(a,b)=>rel(a,b).k;
+    if(m.length===1)m[0].age=ri(20,78);
+    else if(m.length===2){const a=fam(m[0],m[1])==='partner'?ri(24,70):ri(19,60);m[0].age=a;m[1].age=clamp(a+ri(-6,6),18,85)}
+    else{const a=ri(42,66);m[0].age=a;m[1].age=clamp(a+ri(-4,4),36,85);for(const c of m.slice(2))c.age=ri(18,Math.max(19,a-22))}
+  }
+  for(const s of G.S){
+    const pickJob=kinds=>{const c=work.filter(l=>kinds.includes(l.kind));return c.length?pick(c):null};
+    let place=null,title='';
+    if(has(s,'Ex-cop')){title=s.age>50?'Retired police officer':'Security guard';if(s.age<=50)place=pickJob(['concourse','supermarket'])}
+    else if(has(s,'Farmer')&&s.home.kind==='farmhouse'){title='Farmer';place=s.home}
+    else if(has(s,'Medic'))place=pickJob(['hospital','surgery','carehome']);
+    else if(s.age<=21&&Math.random()<.6)title='Student';
+    else place=pick(work);
+    if(place&&!title)title=pick(JOBTITLES[place.kind]);
+    if(!title)title='Unemployed';
+    if(s.age>=67&&title!=='Retired police officer'){title='Retired '+title.toLowerCase();place=null}
+    s.job=place;s.jobTitle=title+(place&&place!==s.home?' at '+place.name:place===s.home&&place?' at '+place.name:'');
+    s.persona=PERSONA.slice().sort(()=>Math.random()-.5).slice(0,2).map(p=>pick(p));
+    s.bio=`${s.first} is ${s.persona[0]} and ${s.persona[1]}, and ${pick(HOBBY)}. `+s.traits.map(t=>TRAITLINE[t]||'').join(' ');
+  }
+}
+
 const KL={partner:'Partner',sibling:'Sibling',parent:'Parent',child:'Child',friend:'Friend',neighbour:'Neighbour',stranger:'Stranger',met:'Acquaintance',rival:'Rival'};
 const FAMILY=['partner','sibling','parent','child'];
 
@@ -19,4 +57,4 @@ const trust=(a,b,d)=>{const r=rel(a,b);r.t=clamp(r.t+d,0,100)};
 const link=(a,b,k,kb,t)=>{G.R[a.id][b.id]={k,t:clamp(t+rnd(-5,5),0,100)};G.R[b.id][a.id]={k:kb,t:clamp(t+rnd(-5,5),0,100)}};
 function traits(){const t=[pick(TRAITS)];if(Math.random()<.55){const u=pick(TRAITS);if(u!==t[0]&&!CLASH.some(([a,b])=>(t[0]===a&&u===b)||(t[0]===b&&u===a)))t.push(u)}return t}
 
-export { FIRST, SUR, HUES, TRAITS, CLASH, KL, FAMILY, SPEEDS, COPS, has, alive, rel, trust, link, traits };
+export { FIRST, SUR, HUES, TRAITS, CLASH, TRAITDESC, TRAITLINE, PERSONA, HOBBY, JOBTITLES, profiles, KL, FAMILY, SPEEDS, COPS, has, alive, rel, trust, link, traits };

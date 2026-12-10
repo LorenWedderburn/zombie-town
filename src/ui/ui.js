@@ -4,7 +4,7 @@ import { H, W, clamp, esc, ri, rnd } from '../core.js';
 import { cam, cv, view } from '../render/renderer.js';
 import { KNOW, KNOWL } from '../sim/awareness.js';
 import { mk, solid } from '../sim/movement.js';
-import { KL, SPEEDS, alive, rel } from '../sim/people.js';
+import { KL, SPEEDS, TRAITDESC, alive, rel } from '../sim/people.js';
 import { buildReport, reportText } from '../sim/report.js';
 import { reset } from '../sim/setup.js';
 import { darkness, dayNo, log, stamp } from '../sim/time.js';
@@ -17,8 +17,11 @@ function fileUI(){
   if(!G.sel){$('file').innerHTML='<p class="empty">Tap a survivor on the map or in the list below.</p>';return}
   const s=G.sel,inv=s.inv,others=G.S.filter(o=>o!==s).sort((a,b)=>rel(s,b).t-rel(s,a).t).slice(0,8);
   $('file').innerHTML=`<h2><span class="dot" style="--k:${s.col}"></span>${esc(s.name)}</h2>
+  <div class="who">${s.age} · ${esc(s.jobTitle||'')}</div>
+  <p class="bio">${esc(s.bio||'')}</p>
   <div class="fam">${esc(s.sur)} household · home: ${esc(s.home.name)} (barricade ${Math.round(s.home.bar)}%)</div>
   <div class="traits">${s.traits.map(t=>`<span class="tag">${esc(t)}</span>`).join('')}${s.gun?'<span class="tag">Armed</span>':''}</div>
+  <div class="tdesc">${s.traits.map(t=>`<div><b>${esc(t)}:</b> ${esc(TRAITDESC[t]||'')}</div>`).join('')}</div>
   <div class="goal">${esc(status(s))}</div><div class="fam">Understanding: ${KNOWL[KNOW(s)]}${s.type==='i'?' · bitten':''}</div>
   ${s.th&&s.type==='s'?`<div class="thought">“${esc(s.th)}”</div>`:'<div style="height:10px"></div>'}
   <div class="bars">${barHTML('Knows',s.aw,'#ffd34d').replace(`<em>${Math.round(s.aw)}</em>`,`<em></em>`)}${barHTML('Health',Math.max(0,s.hp),'#e8584a')}${barHTML('Hunger',s.hunger,'#e0a94a')}${barHTML('Thirst',s.thirst,'#5aa9e6')}${barHTML('Tiredness',s.fatigue,'#9b8be0')}${barHTML('Fear',s.fear,'#d46fb0')}</div>
@@ -28,7 +31,7 @@ function fileUI(){
 }
 function rosterUI(){
   const groups={};for(const s of G.S)(groups[s.hh]=groups[s.hh]||[]).push(s);
-  $('roster').innerHTML=Object.values(groups).map(g=>`<div class="hh"><h3>${esc(g[0].sur)} household</h3><div class="roster">${g.map(s=>`<button class="card${s===G.sel?' sel':''}${s.type!=='s'?' gone':''}" data-id="${s.id}"><h4><span class="dot" style="--k:${s.col}"></span>${esc(s.first)}</h4><p>${esc(status(s))}</p>
+  $('roster').innerHTML=Object.values(groups).map(g=>`<div class="hh"><h3>${esc(g[0].sur)} household</h3><div class="roster">${g.map(s=>`<button class="card${s===G.sel?' sel':''}${s.type!=='s'?' gone':''}" data-id="${s.id}"><h4><span class="dot" style="--k:${s.col}"></span>${esc(s.first)}, ${s.age}</h4><p>${esc(status(s))}</p>
   <div class="mini"><i><b style="width:${Math.max(0,s.hp)}%;background:#e8584a"></b></i><i><b style="width:${100-s.hunger}%;background:#e0a94a"></b></i><i><b style="width:${100-s.thirst}%;background:#5aa9e6"></b></i></div></button>`).join('')}</div></div>`).join('');
 }
 function ui(){

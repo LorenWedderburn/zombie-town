@@ -17,7 +17,7 @@ function buildReport(){
   if(G.S.length&&deaths.length>=Math.ceil(G.S.length/2))push(deaths[Math.ceil(G.S.length/2)-1],'Half the survivors gone:');
   if(!al.length&&deaths.length)push(deaths[deaths.length-1],'The last survivor:');
   tl.sort((a,b)=>a.c-b.c);
-  const fates=G.S.map(s=>({name:s.name,col:s.col,alive:alive(s),fate:alive(s)?(s.type==='i'?'Alive, but bitten':'Alive'):`${cap(s.fate||'lost')}, day ${s.fateDay||'?'}`+(s.gone?', later put down':''),
+  const fates=G.S.map(s=>({name:`${s.name}, ${s.age}`,col:s.col,alive:alive(s),fate:alive(s)?(s.type==='i'?'Alive, but bitten':'Alive'):`${cap(s.fate||'lost')}, day ${s.fateDay||'?'}`+(s.gone?', later put down':''),
     kills:s.kills,helped:s.st.shared+s.st.healed,saved:s.st.saved,knew:s.learnedAt?s.learnedAt.replace(/^D(\d+)/,'Day $1'):'Never'}));
   const top=f=>{let b=null,bv=0;for(const s of G.S){const v=f(s);if(v>bv){bv=v;b=s}}return b?{s:b,v:bv}:null};
   const avgIn=s=>{const o=G.S.filter(x=>x!==s);return o.reduce((t,x)=>t+rel(x,s).t,0)/Math.max(1,o.length)};

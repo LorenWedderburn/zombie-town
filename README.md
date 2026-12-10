@@ -78,7 +78,7 @@ The `sim/` and `world/` folders don't touch the DOM (apart from the town pre-ren
 
 ## How the simulation works
 
-- **Survivors** have needs (hunger, thirst, tiredness, fear, health), traits and an inventory. Every few seconds `think()` in `sim/mind.js` scores each option (getting food, arming up, resting, helping a friend…) by need, distance and danger, and picks the best.
+- **Survivors** have an age, a job tied to a real workplace in town (they go to work while life still seems normal), two personality traits, a hobby and a short bio, plus needs (hunger, thirst, tiredness, fear, health), traits and an inventory. Every few seconds `think()` in `sim/mind.js` scores each option (getting food, arming up, resting, helping a friend…) by need, distance and danger, and picks the best.
 - **Relationships** are a trust matrix (`G.R[a][b]`). Sharing, bandaging, rescues and keeping watch raise trust; refusing and stealing lower it. Trust decides who shares, who escorts whom, and who believes a warning.
 - **Awareness** (`s.aw`, 0–100) moves people from Unaware to Uneasy to Knowing the truth through witnessing, word of mouth and up to four radio broadcasts. The authorities only learn from reports (bites, turnings, hospital admissions, arrests, officers bitten), each with a roll for whether anyone calls it in; a broadcast airs once enough reports pile up, after a random delay, at the next news slot (7:00, 12:00, 18:00 or 22:00). A quiet outbreak means a quiet radio. Most behaviour is gated on it.
 - **Civilians** follow a daily routine and drive if they own a car and the trip is long; **police** patrol by car and arrest until they know better.
