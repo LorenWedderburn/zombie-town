@@ -1,6 +1,7 @@
 // Pre-renders the static town map to an offscreen canvas.
 import { G } from '../state.js';
 import { CROP, DOOR, FENCE, FLOOR, H, PAVE, RAIL, ROAD, T, TREE, TX, W, WALL, WATER, bid, map } from '../core.js';
+import { drawFurn } from '../world/furnish.js';
 import { KIND } from '../world/locations.js';
 
 const town=document.createElement('canvas');town.width=W*T;town.height=H*T;
@@ -19,6 +20,7 @@ function drawTown(){
     if(t===FENCE){g.fillStyle='#8a6a44';g.fillRect(x*T,y*T+4,T,2);g.fillRect(x*T+4,y*T,2,T)}
     if(t===TREE){g.fillStyle='#24391c';g.beginPath();g.arc(x*T+5,y*T+6,5,0,7);g.fill();g.fillStyle='#3f6630';g.beginPath();g.arc(x*T+4,y*T+4,3.4,0,7);g.fill()}
   }
+  for(const l of G.L)if(l.furn)for(const f of l.furn)drawFurn(g,f);
   g.lineWidth=1.2;g.strokeStyle='#e0d58a77';g.setLineDash([5,6]);
   for(const rd of G.roads)if(rd.main&&!rd.lane){g.beginPath();rd.pts.forEach(([x,y],i)=>i?g.lineTo(x*T,y*T):g.moveTo(x*T,y*T));g.stroke()}
   g.setLineDash([]);

@@ -5,6 +5,7 @@ import { town } from '../render/town.js';
 import { at } from '../sim/awareness.js';
 import { D4, Q, prev } from '../sim/movement.js';
 import { step } from '../sim/step.js';
+import { furnish } from './furnish.js';
 import { loc, mall, outerDoor, rooms, set, shell } from './locations.js';
 
 // An English market town grown the way real ones are: a market square with main roads winding out of it,
@@ -194,6 +195,7 @@ function genTown(){
       if(ok2&&Math.random()<.45)set(x,y,TREE)}}
   let n=1;for(const l of G.L)if(l.kind==='house')l.name=l.base='No. '+(n++);
   computeParks();
+  furnish();
 }
 // the road tile nearest to each location's doors: where vehicles park for it
 function computeParks(){

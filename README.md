@@ -44,6 +44,8 @@ src/
     generate.js         procedural English town: river and railway, market square, main
                         roads and ring road, landmarks, side streets and estates, houses
                         facing the road, hamlet, farmsteads, Hollow Farm, woods
+    furnish.js          rooms and furniture: each room gets a purpose and furniture
+                        (decoration for now; containers come in the items session)
   sim/
     setup.js            households, relationships, civilians, police, zombies
     people.js           names, traits, relationship kinds, trust helpers
