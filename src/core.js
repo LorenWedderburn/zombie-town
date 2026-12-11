@@ -3,12 +3,12 @@ import { random } from "./rng.js";
 
 // DAY: real seconds per in-game day at 1x. TS scales anything that is paced per day (needs, sleep,
 // infection, crops) so a longer day gives people more time to act without changing the balance.
-const W = 208,
-  H = 128,
+const W = 400,
+  H = 256,
   T = 10,
   DAY = 600,
   DT = 1 / 30,
-  TX = 128,
+  TX = 300,
   TS = DAY / 60;
 const ROAD = 0,
   GRASS = 1,

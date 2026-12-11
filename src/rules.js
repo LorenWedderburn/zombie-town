@@ -948,6 +948,9 @@ const RULES = {
   // ---- A new run: who starts where, with what, knowing whom ----
   start: {
     householdSizes: [1, 2, 2, 3, 3, 4], // picked at random for each household
+    // the town has more homes than people for now: people live nearest the centre
+    survivorHomesPer: 2.5, // survivors' homes are picked from this many central homes per survivor
+    townsfolkPerHome: 3.5, // townsfolk fill the central homes at about this many to a home
     hunger: [10, 40],
     thirst: [10, 40],
     tiredness: [0, 30],

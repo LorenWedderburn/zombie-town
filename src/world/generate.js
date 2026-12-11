@@ -241,7 +241,15 @@ const PUBS = [
   "The White Hart",
   "The Royal Oak",
   "The Wheatsheaf",
+  "The George",
+  "The Swan",
+  "The Black Horse",
+  "The Bell",
+  "The Rose and Crown",
+  "The Fox and Hounds",
 ];
+// the town is grown in proportion to the map: these counts were tuned on a 128 x 128 town
+const SCALE = (TX * H) / (128 * 128);
 function genTown() {
   FLOW.clear();
   map.fill(GRASS);
@@ -249,6 +257,7 @@ function genTown() {
   G.L = [];
   G.roads = [];
   SAMP = [];
+  G.MR2 = null;
   const cx = Math.round(TX * 0.45),
     cy = Math.round(H * 0.43);
   G.MR = { cx, cy };
@@ -286,8 +295,8 @@ function genTown() {
   add(wiggle(cx, cy - 6, cx + rnd(-14, 14), -2, 6, 0.15), 1.5, { main: 1 });
   add(wiggle(cx, cy + 6, cx + rnd(-14, 14), H + 2, 6, 0.15), 1.5, { main: 1 });
   // partial ring road with roundabouts where it meets the main roads
-  const rx = 46,
-    rr = 33,
+  const rx = 58,
+    rr = 42,
     t0 = -Math.PI * 0.55,
     t1 = Math.PI * 1.15,
     ring = [];
@@ -471,6 +480,22 @@ function genTown() {
     (r) => building("flats", r.x0, r.y0, r.w, r.h, "res", true, r.door),
     town,
   );
+  for (const [fx, fy] of [
+    [cx + 60, cy - 45],
+    [cx - 60, cy - 40],
+    [cx + 50, cy + 60],
+  ])
+    claim(
+      fx,
+      fy,
+      14,
+      10,
+      2,
+      1,
+      30,
+      (r) => building("flats", r.x0, r.y0, r.w, r.h, "res", true, r.door),
+      town,
+    );
   claim(
     TX - 10,
     hsY,
@@ -555,6 +580,8 @@ function genTown() {
   for (const [px, py] of [
     [cx + 2, cy - 8],
     [cx - 30, cy - 4],
+    [cx + 40, cy - 30],
+    [cx - 50, cy + 40],
   ]) {
     const l = claim(
       px,
@@ -591,10 +618,105 @@ function genTown() {
     (r) => field(r.x0, r.y0, r.w, r.h, "Allotments"),
     town,
   );
+  // a second shopping area: a little square on a main road out on the edge of town, with a parade
+  function secondCentre() {
+    const far = SAMP.filter(
+      (q) =>
+        q.rd.main &&
+        !q.rd.ring &&
+        !q.rd.country &&
+        town(q) &&
+        q.x > 12 &&
+        q.y > 12 &&
+        q.y < H - 12 &&
+        Math.abs(Math.hypot(q.x - cx, q.y - cy) - 85) < 12,
+    );
+    if (!far.length) return;
+    const q = pick(far);
+    for (let y = Math.round(q.y) - 4; y <= Math.round(q.y) + 4; y++)
+      for (let x = Math.round(q.x) - 6; x <= Math.round(q.x) + 6; x++)
+        if (map[y * W + x] === GRASS) set(x, y, PAVE);
+    const sq = loc(
+      "place",
+      Math.round(q.x) - 2,
+      Math.round(q.y) - 2,
+      4,
+      4,
+      "civic",
+    );
+    sq.name = sq.base =
+      pick(["Northgate", "Eastfield", "Westbrook", "Southend"]) + " parade";
+    G.MR2 = { cx: q.x, cy: q.y };
+    const near = (s2) => town(s2) && Math.hypot(s2.x - q.x, s2.y - q.y) < 22;
+    for (const [kind, w, h] of [
+      ["grocery", 8, 6],
+      ["pharmacy", 7, 6],
+      ["chippy", 6, 5],
+      ["pub", 8, 6],
+      ["surgery", 8, 6],
+    ]) {
+      const l = claim(
+        q.x,
+        q.y,
+        w,
+        h,
+        1,
+        1,
+        20,
+        (r) => building(kind, r.x0, r.y0, r.w, r.h, "civic", true, r.door),
+        near,
+      );
+      if (l && kind === "pub") l.name = l.base = pubs.pop();
+      if (l && kind === "grocery")
+        l.name = l.base = sq.base.split(" ")[0] + " Stores";
+      if (l && kind === "surgery")
+        l.name = l.base = sq.base.split(" ")[0] + " Health Centre";
+    }
+  }
+  // corner shops on the side streets, away from the shopping areas and from each other
+  function cornerShops() {
+    SAMP = G.roads.flatMap(samples);
+    const shops = [],
+      streets = G.roads
+        .filter((r) => r.side)
+        .flatMap(samples)
+        .filter(town);
+    const names = shuffle([
+      "Corner shop",
+      "Mini-mart",
+      "Newsagent",
+      "Late shop",
+      "Village stores",
+    ]);
+    for (let k = 0; k < 40 && shops.length < Math.round(SCALE); k++) {
+      const q = pick(streets);
+      if (!q) return;
+      const away = (x, y) =>
+        Math.hypot(x - cx, y - cy) > 30 &&
+        (!G.MR2 || Math.hypot(x - G.MR2.cx, y - G.MR2.cy) > 25) &&
+        shops.every((o) => Math.hypot(x - o.x0, y - o.y0) > 30);
+      if (!away(q.x, q.y)) continue;
+      const l = claim(
+        q.x,
+        q.y,
+        7,
+        6,
+        1,
+        1,
+        8,
+        (r) => building("grocery", r.x0, r.y0, r.w, r.h, "civic", true, r.door),
+        (q2) => q2.rd === q.rd,
+      );
+      if (l) {
+        l.name = l.base = names[shops.length % names.length];
+        shops.push(l);
+      }
+    }
+  }
   // side streets grow off any existing street, keeping room for houses on both sides
   // a new street needs open grass, and no other road within SP tiles ahead or beside it (the road it
   // branches from, behind its start, doesn't count)
-  const SP = 10;
+  const SP = 22;
   const clear = (x, y, sx, sy, dx, dy) => {
     if (x < 3 || y < 3 || x > TX - 4 || y > H - 4) return false;
     for (let yy = Math.floor(y - 2); yy <= y + 2; yy++)
@@ -638,7 +760,9 @@ function genTown() {
     return rd;
   };
   let grown = SAMP.filter((s) => town(s) && !s.rd.country);
-  for (let it = 0; it < 800; it++) {
+  // a second shopping area out on the edge of town, with a parade of shops round a little square
+  secondCentre();
+  for (let it = 0; it < 800 * SCALE; it++) {
     const s = pick(grown);
     const rd = grow(s, random() < 0.5 ? 1 : -1);
     if (rd) grown = grown.concat(samples(rd));
@@ -678,10 +802,12 @@ function genTown() {
     }
     return null;
   };
-  for (let it = 0; it < 500; it++) {
+  // corner shops dotted about the side streets
+  cornerShops();
+  for (let it = 0; it < 500 * SCALE; it++) {
     const horiz = random() < 0.55,
-      cw = horiz ? ri(20, 32) : 20,
-      ch = horiz ? 20 : ri(20, 32),
+      cw = horiz ? ri(28, 40) : 28,
+      ch = horiz ? 28 : ri(28, 40),
       ex = ri(3, TX - 4 - cw),
       ey = ri(3, H - 4 - ch);
     let g = 0;
@@ -690,25 +816,26 @@ function genTown() {
     if (g < 0.85 * cw * ch) continue;
     const pts = horiz
       ? [
-          [ex + 2, ey + 10.5],
-          [ex + cw - 2, ey + 10.5 + rnd(-1.5, 1.5)],
+          [ex + 2, ey + 14.5],
+          [ex + cw - 2, ey + 14.5 + rnd(-1.5, 1.5)],
         ]
       : [
-          [ex + 10.5, ey + 2],
-          [ex + 10.5 + rnd(-1.5, 1.5), ey + ch - 2],
+          [ex + 14.5, ey + 2],
+          [ex + 14.5 + rnd(-1.5, 1.5), ey + ch - 2],
         ];
     let okLine = true;
     for (let k = 0; k <= 12; k++) {
       const x = Math.floor(pts[0][0] + ((pts[1][0] - pts[0][0]) * k) / 12),
         y = Math.floor(pts[0][1] + ((pts[1][1] - pts[0][1]) * k) / 12);
-      for (const [dx, dy] of [
-        [0, 0],
-        [0, 2],
-        [0, -2],
-        [2, 0],
-        [-2, 0],
-      ])
-        if (map[(y + dy) * W + x + dx] !== GRASS) okLine = false;
+      // keep clear of other roads for a house's depth on both sides
+      for (const o of [0, 2, -2, 6, -6, 11, -11]) {
+        const [dx, dy] = horiz ? [0, o] : [o, 0],
+          yy = y + dy,
+          xx = x + dx;
+        if (yy < 0 || yy >= H || xx < 0 || xx >= W) continue;
+        const t = map[yy * W + xx];
+        if (Math.abs(o) <= 2 ? t !== GRASS : t === ROAD) okLine = false;
+      }
     }
     if (!okLine) continue;
     const ends = random() < 0.5 ? [pts[0], pts[1]] : [pts[1], pts[0]],
@@ -738,7 +865,7 @@ function genTown() {
       if (map[y0 * W + x0] !== GRASS) continue;
       const d = Math.hypot(x0 - cx, y0 - cy),
         // frontage a, depth b2 (see floorplan.js): narrow terraces, then semis, then detached
-        [a, b2, m] = d < 30 ? [6, 10, 0] : d < 48 ? [9, 9, 0] : [10, 10, 1];
+        [a, b2, m] = d < 40 ? [6, 10, 0] : d < 75 ? [9, 9, 0] : [10, 10, 0];
       for (const [w, h] of shuffle([
         [a, b2],
         [b2, a],
@@ -746,10 +873,10 @@ function genTown() {
         if (!free(x0 - m, y0 - m, w + 2 * m, h + 2 * m)) continue;
         // the front faces the road, along the frontage side
         const sides = [
-          ["n", w === a ? roadIn(x0, y0 - 3, x0 + w - 1, y0 - 1 - m) : 0],
-          ["s", w === a ? roadIn(x0, y0 + h + m, x0 + w - 1, y0 + h + 2) : 0],
-          ["w", h === a ? roadIn(x0 - 3, y0, x0 - 1 - m, y0 + h - 1) : 0],
-          ["e", h === a ? roadIn(x0 + w + m, y0, x0 + w + 2, y0 + h - 1) : 0],
+          ["n", w === a ? roadIn(x0, y0 - 4, x0 + w - 1, y0 - 1 - m) : 0],
+          ["s", w === a ? roadIn(x0, y0 + h + m, x0 + w - 1, y0 + h + 3) : 0],
+          ["w", h === a ? roadIn(x0 - 4, y0, x0 - 1 - m, y0 + h - 1) : 0],
+          ["e", h === a ? roadIn(x0 + w + m, y0, x0 + w + 3, y0 + h - 1) : 0],
         ].sort((p, q) => q[1] - p[1]);
         if (sides[0][1] < 2) continue;
         building("house", x0, y0, w, h, "res", w * h > 40, sides[0][0]);
@@ -776,19 +903,23 @@ function genTown() {
         crS[0],
       );
   const ctry = (s) => s.rd.country;
-  {
-    const h = at(TX + 30);
+  // villages along the country road: a few houses round a green, a pub, and a church in the bigger one
+  for (const [vx, vname, nh, pub, church] of [
+    [TX + 25, "Little Ashby", 6, "The Plough", false],
+    [TX + 68, "Upper Hensley", 10, "The Green Man", true],
+  ]) {
+    const h = at(vx);
     const place = loc("place", h.x - 2, h.y - 2, 4, 4, "farm");
-    place.name = place.base = "Little Ashby";
-    for (let k = 0; k < 6; k++)
+    place.name = place.base = vname;
+    for (let k = 0; k < nh; k++)
       claim(
-        h.x + rnd(-8, 8),
+        h.x + rnd(-10, 10),
         h.y,
         9,
         9,
         2,
         1,
-        14,
+        16,
         (r) => building("house", r.x0, r.y0, r.w, r.h, "res", false, r.door),
         ctry,
       );
@@ -799,14 +930,34 @@ function genTown() {
       6,
       2,
       1,
-      14,
+      16,
       (r) => building("pub", r.x0, r.y0, r.w, r.h, "civic", true, r.door),
       ctry,
     );
-    if (p) p.name = p.base = "The Plough";
+    if (p) p.name = p.base = pub;
+    if (church) {
+      const c = claim(
+        h.x,
+        h.y,
+        10,
+        9,
+        2,
+        1,
+        18,
+        (r) => building("church", r.x0, r.y0, r.w, r.h, "civic", false, r.door),
+        ctry,
+      );
+      if (c) c.name = c.base = "St Michael's, " + vname;
+    }
   }
-  const FS = shuffle(["Ashby Farm", "Mill Lane Farm", "Brook End Farm"]);
-  [TX + 14, TX + 50].forEach((fx, f) => {
+  const FS = shuffle([
+    "Ashby Farm",
+    "Mill Lane Farm",
+    "Brook End Farm",
+    "Hensley Farm",
+    "Coldharbour Farm",
+  ]);
+  [TX + 12, TX + 40, TX + 55, TX + 82].forEach((fx, f) => {
     const s = at(fx),
       north = random() < 0.5,
       len = ri(14, 20);
@@ -833,7 +984,7 @@ function genTown() {
       9,
       1,
       1,
-      8,
+      14,
       (r) => building("farmhouse", r.x0, r.y0, r.w, r.h, "farm", true, r.door),
       (q) => q.rd === lane,
     );
@@ -886,7 +1037,7 @@ function genTown() {
         if (free(x - 1, y - 1, 12, 9))
           field(x, y, 10, 7, "Hollow Farm field " + fn++);
   }
-  for (let k = 0; k < 14; k++) {
+  for (let k = 0; k < 14 * SCALE * 0.4; k++) {
     const x = ri(TX + 4, W - 40),
       y = ri(3, H - 12);
     if (free(x - 1, y - 1, 13, 10)) field(x, y, 11, 8, "Field");
@@ -905,7 +1056,7 @@ function genTown() {
       )
         set(x, y, TREE);
     }
-  for (let b = 0; b < 12; b++) {
+  for (let b = 0; b < 12 * SCALE * 0.4; b++) {
     const wx = ri(TX + 3, W - 4),
       wy = ri(3, H - 4),
       r = ri(3, 6);

@@ -157,14 +157,20 @@ const mk = (type, x, y) => ({
 const CS = 4,
   GW = Math.ceil(W / CS),
   GH = Math.ceil(H / CS);
+// only the cells filled last tick are emptied, so a big map with few people costs little
+let used = [];
 function hash() {
-  if (G.grid.length !== GW * GH)
+  if (G.grid.length !== GW * GH) {
     G.grid = Array.from({ length: GW * GH }, () => []);
-  else for (const c of G.grid) c.length = 0;
-  for (const a of G.ag)
-    G.grid[
-      Math.min(GH - 1, (a.y / CS) | 0) * GW + Math.min(GW - 1, (a.x / CS) | 0)
-    ].push(a);
+    used = [];
+  } else for (const k of used) G.grid[k].length = 0;
+  used = [];
+  for (const a of G.ag) {
+    const k =
+      Math.min(GH - 1, (a.y / CS) | 0) * GW + Math.min(GW - 1, (a.x / CS) | 0);
+    if (!G.grid[k].length) used.push(k);
+    G.grid[k].push(a);
+  }
 }
 function los(a, b) {
   const d = Math.hypot(b.x - a.x, b.y - a.y),
@@ -328,34 +334,59 @@ const pathTo = (s, l) =>
 // flow fields: one shared route map per destination, built on first use; anyone anywhere just walks downhill
 const FLOW = new Map(),
   FNONE = 65535;
+// Homes are too many for one map each (Session 6), so they share a map per district: every home in a
+// DIST x DIST block of the town. People walk downhill on the district map until they're close, then
+// do a short search for the house itself (flowStep below).
+const DIST = 32,
+  NEARHOME = 10; // tiles: from here they search for the house itself
+const district = (l) =>
+  "d" +
+  Math.floor((l.x0 + l.w / 2) / DIST) +
+  "," +
+  Math.floor((l.y0 + l.h / 2) / DIST);
 function flowTo(l) {
-  let f = FLOW.get(l.id);
+  const home = RESK.has(l.kind),
+    key = home ? district(l) : l.id;
+  let f = FLOW.get(key);
   if (f) return f;
   f = new Uint16Array(W * H).fill(FNONE);
   let h = 0,
     t = 0;
-  for (
-    let y = Math.max(0, l.y0 | 0);
-    y < Math.min(H, (l.y0 + l.h + 1) | 0);
-    y++
-  )
+  if (home) {
+    // the front and back doors of every home in the district
+    for (const o of G.L)
+      if (RESK.has(o.kind) && district(o) === key)
+        for (const [x, y] of o.doors) {
+          const i = y * W + x;
+          if (f[i] === FNONE) {
+            f[i] = 0;
+            Q[t++] = i;
+          }
+        }
+  } else {
     for (
-      let x = Math.max(0, l.x0 | 0);
-      x < Math.min(W, (l.x0 + l.w + 1) | 0);
-      x++
-    ) {
-      const i = y * W + x;
-      if (isIn(i, l.id)) {
-        f[i] = 0;
-        Q[t++] = i;
+      let y = Math.max(0, l.y0 | 0);
+      y < Math.min(H, (l.y0 + l.h + 1) | 0);
+      y++
+    )
+      for (
+        let x = Math.max(0, l.x0 | 0);
+        x < Math.min(W, (l.x0 + l.w + 1) | 0);
+        x++
+      ) {
+        const i = y * W + x;
+        if (isIn(i, l.id)) {
+          f[i] = 0;
+          Q[t++] = i;
+        }
       }
-    }
-  if (!t)
-    for (let i = 0; i < W * H; i++)
-      if (isIn(i, l.id)) {
-        f[i] = 0;
-        Q[t++] = i;
-      }
+    if (!t)
+      for (let i = 0; i < W * H; i++)
+        if (isIn(i, l.id)) {
+          f[i] = 0;
+          Q[t++] = i;
+        }
+  }
   while (h < t) {
     const c = Q[h++],
       v = f[c] + 1,
@@ -371,12 +402,12 @@ function flowTo(l) {
       if (tt === WALL || tt === TREE || tt === FENCE || tt === WATER) continue;
       if (tt === WINDOW && !winOpen(G.WIN.get(n))) continue;
       const b = bid[n];
-      if (b >= 0 && b !== l.id && RESK.has(G.L[b].kind)) continue;
+      if (b >= 0 && (home || b !== l.id) && RESK.has(G.L[b].kind)) continue;
       f[n] = v;
       Q[t++] = n;
     }
   }
-  FLOW.set(l.id, f);
+  FLOW.set(key, f);
   return f;
 }
 const passNow = (n) => {
@@ -401,6 +432,19 @@ function flowStep(a, l, sp) {
       c = ti(a);
     let best = -1,
       bv = f[c];
+    // nearly at a home's district doors, or close to the house: search the last stretch
+    if (
+      RESK.has(l.kind) &&
+      ((bv !== FNONE && bv <= NEARHOME) ||
+        Math.hypot(l.x0 + l.w / 2 - a.x, l.y0 + l.h / 2 - a.y) < NEARHOME)
+    ) {
+      const p = pathTo(a, l);
+      if (!p || !p.length) return false;
+      a.path = p;
+      a.fl = null;
+      follow(a, sp);
+      return true;
+    }
     // still inside a home (theirs, or one they were let into): find the way out to where the route map starts
     if (bv === FNONE) {
       const b = bid[c];

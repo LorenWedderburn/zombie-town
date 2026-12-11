@@ -58,7 +58,23 @@ function reset(townSeed, runSeed, replay = []) {
   G.ended = false;
   G.running = true;
   G.sel = null;
-  const homes = shuffle(G.L.filter((l) => l.kind === "house")),
+  // the town is bigger than its population for now (Session 6): people live in the homes nearest
+  // the centre, and the outskirts stand empty until there are more people
+  const central = (ls, n) =>
+    ls
+      .slice()
+      .sort(
+        (a, b) =>
+          Math.hypot(a.cx - G.MR.cx, a.cy - G.MR.cy) -
+          Math.hypot(b.cx - G.MR.cx, b.cy - G.MR.cy),
+      )
+      .slice(0, n);
+  const homes = shuffle(
+      central(
+        G.L.filter((l) => l.kind === "house"),
+        Math.ceil(P.surv * RULES.start.survivorHomesPer),
+      ),
+    ),
     farms = G.L.filter((l) => l.kind === "farmhouse"),
     firsts = shuffle([...FIRST]),
     surs = shuffle([...SUR]),
@@ -254,8 +270,9 @@ function reset(townSeed, runSeed, replay = []) {
         "farmhouse",
       ].includes(l.kind) || l.name === "Allotments",
   );
-  const chomes = G.L.filter(
-    (l) => (l.kind === "house" || l.kind === "flats") && !l.owner,
+  const chomes = central(
+    G.L.filter((l) => (l.kind === "house" || l.kind === "flats") && !l.owner),
+    Math.ceil(P.civ / RULES.start.townsfolkPerHome),
   );
   G.R0 = G.R.map((r) => r.map((x) => x.t));
   const byNear = (ls, h, n) =>
