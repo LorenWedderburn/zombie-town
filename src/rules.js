@@ -78,7 +78,7 @@ const RULES = {
     panicShotRange: 2.5, // tiles
     panicShotGap: 0.9, // seconds between panicked shots
     panicShotHit: 0.5, // chance a panicked shot drops the zombie
-    panicKillLearn: 20, // awareness gained from putting one down
+    panicKillLearn: { nopain: 60, head: 80, violent: 30 }, // belief gained from putting one down
     // someone who knows the truth shoots properly
     shotGap: 0.85, // seconds between shots
     shotHitDay: 0.65, // chance a shot drops a zombie by day
@@ -199,6 +199,113 @@ const RULES = {
     giveUpAfter: 3, // runs near home before giving up on getting back for now
   },
 
+  // ---- Knowledge: what people believe about the outbreak, one fact at a time ----
+  // See src/sim/knowledge.js. Belief in each fact runs from 0 to 100.
+  knowledge: {
+    believeAt: 60, // belief from which someone acts on a fact (and it counts fully towards understanding)
+    // the facts. weight: how much each counts towards understanding (they add up to 100)
+    facts: {
+      // without "the dead get back up", the practical rules alone add up to knowing how to survive (70)
+      violent: { weight: 25, txt: "the sick are attacking people" },
+      bite: { weight: 25, txt: "a bite makes you sick" },
+      nopain: { weight: 10, txt: "they don't feel pain" },
+      head: { weight: 10, txt: "only a blow to the head stops them" },
+      rise: { weight: 30, txt: "the dead get back up" },
+    },
+    // garbled versions a rattled teller can pass on instead. of: the fact they garble
+    wrong: {
+      // appeal: comforting ideas are easier to believe than the truth (belief gained is times this)
+      fever: {
+        of: "bite",
+        appeal: 1.6,
+        txt: "it's just a nasty fever, and the bitten only need rest and looking after",
+      },
+      body: {
+        of: "head",
+        appeal: 1.2,
+        txt: "a few good blows anywhere will put them down",
+      },
+      drugs: {
+        of: "rise",
+        appeal: 1.6,
+        txt: "it's some bad drug going round, not the dead getting up",
+      },
+    },
+    // what someone says when passing each one on
+    lines: {
+      violent: [
+        "They're attacking people. Biting them.",
+        "Stay away from the sick ones. I mean it.",
+      ],
+      bite: [
+        "Don't let them bite you. That's how it spreads.",
+        "Anyone bitten gets the fever.",
+      ],
+      nopain: [
+        "You can hit them and they don't even flinch.",
+        "They don't feel a thing.",
+      ],
+      head: [
+        "Go for the head. Nothing else works.",
+        "It's the head. Only the head.",
+      ],
+      rise: [
+        "They don't stay dead. I watched one get up.",
+        "The dead are getting up. I'm not mad.",
+      ],
+      fever: [
+        "It's a fever. Keep the bitten warm and they'll pull through.",
+        "They just need rest. It's a fever.",
+      ],
+      body: [
+        "Hit them hard enough and they go down.",
+        "Just keep hitting. They drop eventually.",
+      ],
+      drugs: [
+        "It's drugs. Some bad batch going round.",
+        "They're off their heads on something.",
+      ],
+    },
+    // speaking up: chance someone mentions it when chatting (trust in the listener raises it)
+    speakBase: 0.25,
+    speakTrust: 0.6, // added, times trust in the listener / 100
+    speakBold: 0.15, // Brave people speak up more
+    speakScared: 0.2, // added, times fear / 100: frightened people blurt it out
+    // how it lands: belief gained = talkGain x how sure the teller is x credibility x the bits below
+    talkGain: 65,
+    credBase: 0.35, // even a stranger gets this much hearing
+    credTrust: 0.65, // added, times the listener's trust in the teller / 100
+    officerTrust: 60, // how much people trust a police officer they don't know
+    proBonus: 0.4, // a medic, ex-copper or police officer is believed this much more
+    proSceptic: 0.5, // professionals only take an ordinary person's word this much
+    sharpEyed: 8, // people with perception this high...
+    sharpEyedSceptic: 0.8, // ...need more convincing by hearsay
+    sawItBonus: 1.4, // "I saw it myself" carries this much more weight
+    moreVoices: 0.5, // each different person who has told them the same adds this much more
+    sameVoiceAgain: 0.35, // the same person repeating themselves counts this much
+    wrongBlocks: 0.5, // believing the garbled version makes the truth land this much
+    wonderAt: 0.5, // past this share of believeAt, the listener "is starting to wonder"
+    tipAfterStories: 1.5, // seeing it after hearing the stories lands this much harder
+    // garbling: chance = 1 - (composure + garbleBase); composure falls with fear
+    fearGarbles: 1, // composure lost at full fear
+    hearsayGarbles: 0.15, // composure lost passing on something you only heard about
+    steadyBonus: 0.15, // Brave, ex-coppers and medics keep their composure better (Cowardly worse)
+    leastComposure: 0.2,
+    garbleBase: 0.35, // so a calm teller never garbles and a frightened one sometimes does
+    evidenceClears: 1, // seeing the truth wipes out the garbled version by this times what was learned
+    // setting someone straight about a wrong idea
+    correctGain: 50, // belief in the wrong idea lost, times credibility
+    correctTeaches: 0.5, // ...and they gain this share of it in the true fact
+    fixAgain: 60, // seconds before trying to correct the same person about the same thing
+    // putting one of the dead down, or watching it done: the pattern shows after a few
+    seeKill: { head: 10, nopain: 8 },
+    // what the facts change
+    headShot: 0.1, // added to shot hit chance for someone who believes it's the head
+    headPunch: 1.5, // bare-handed kill chance times this
+    bodyPunch: 0.6, // ...or this for someone who thinks any blow will do
+    feverCare: 1.4, // looking after a bitten loved one weighs this much more for fever believers
+  },
+
   // ---- Holing up: staying put wherever you are once getting home looks too dangerous ----
   // See src/sim/holing-up.js. "Things are bad" means: at least uneasy, and either saw one of the dead
   // in the last few hours or badly frightened.
@@ -280,31 +387,28 @@ const RULES = {
     stealVictimFood: 2, // ...who has at least this much food
     stealChance: 0.25, // chance they do it (Selfish people always do)
     stealGap: 30, // seconds before trying anything else after stealing
-    // warning people about what's going on
-    warnAwareness: 40, // awareness you need before warning others
-    warnGap: 15, // the other person must be at least this much less aware than you
-    warnAgain: 30, // seconds before warning the same person again
-    warnBase: 0.2, // share of the awareness gap passed on even to someone who doesn't trust you
-    warnTrusted: 0.6, // extra share passed on, scaled by how much they trust you
-    warnBelieved: 12, // awareness gained at which the listener believes it
+    // passing on what you know: see RULES.knowledge
+    warnAgain: 30, // seconds before talking to the same person about the outbreak again
   },
 
   // ---- Awareness: what people understand (0 to 100) ----
+  // Worked out from what they believe (see RULES.knowledge): each fact counts for its weight.
+  // Below, what people learn from each thing they see is given as fact: belief gained (0-100).
   awareness: {
     uneasy: 30, // from here people think something is very wrong
     knows: 70, // from here they know the dead are walking
-    startMax: 8, // survivors start with awareness between 0 and this
+    startMax: 8, // survivors start with a background unease between 0 and this
     witnessRange: 7, // tiles: how far away people can witness something
     civilianWitness: 0.8, // chance a civilian who sees it starts hiding
     officerWitness: 0.5, // chance an officer who sees it realises the truth
-    // awareness a survivor gains from seeing...
-    seeBite: 20, // someone get bitten
-    seeTurn: 40, // a named survivor die and get up again
-    seeCivilianTurn: 35, // a stranger get up after dying
-    seePoliceShoot: 8, // police shooting someone who won't go down
-    checkOnSick: 45, // gained by walking up to a "sick" stranger and finding out the hard way
-    bitten: 30, // gained by being bitten yourself
-    windowSmash: 10, // gained by everyone inside when a window gets smashed
+    // what a survivor comes to believe from seeing...
+    seeBite: { violent: 50, bite: 40 }, // someone get bitten
+    seeTurn: { rise: 100, violent: 25 }, // a named survivor die and get up again
+    seeCivilianTurn: { rise: 100 }, // a stranger get up after dying
+    seePoliceShoot: { nopain: 80 }, // police shooting someone who won't go down
+    checkOnSick: { violent: 100, bite: 100 }, // walking up to a "sick" stranger and finding out the hard way
+    bitten: { violent: 75, bite: 60 }, // being bitten yourself
+    windowSmash: { violent: 50 }, // everyone inside when a window gets smashed
   },
 
   // ---- The radio: driven by reports reaching the authorities ----
@@ -332,26 +436,26 @@ const RULES = {
       {
         need: 16,
         txt: "Local news: police report a spate of violent assaults across town. Residents are urged to stay indoors.",
-        learn: 10,
+        learn: { violent: 50 }, // belief each survivor indoors gains
         civilians: 0.15,
       },
       {
         need: 45,
         txt: "Health officials warn of a fever spreading through bites. Do not approach anyone acting aggressively.",
-        learn: 25,
+        learn: { bite: 80, violent: 25 },
         civilians: 0.35,
       },
       {
         need: 100,
         txt: "Emergency broadcast: the infected do not respond to injury. Police are authorised to use lethal force.",
-        learn: 30,
+        learn: { nopain: 100, violent: 50, head: 50, bite: 20 },
         civilians: 0.6,
         police: true,
       },
       {
         need: 180,
         txt: "Emergency broadcast: the dead are rising. A bite is fatal. Destroy the brain. Barricade your homes.",
-        learn: 60,
+        learn: { rise: 100, bite: 100, head: 100, violent: 50 },
         civilians: 0.9,
         police: true,
       },
@@ -445,7 +549,7 @@ const RULES = {
     nightSlower: 1.6, // ...this many times longer in the dark
     closeUp: 1.6, // tiles: it sinks in at once if the patient is moving and this close
     heardWithin: 12, // tiles: named survivors outside the building this close hear the shouting
-    learn: 30, // awareness gained by named survivors who hear the alarm
+    learn: { rise: 70, violent: 25 }, // what named survivors who hear the alarm come to believe
     fright: 60, // their fear jumps to at least this (and some of it lingers as dread)
     report: { weight: 6, chance: 1 }, // the staff phone it in: counts towards the radio broadcasts
   },
@@ -592,7 +696,13 @@ const RULES = {
     fearUnawareAlone: 0.35, // ...at this share for someone unaware facing a lone figure (or two)...
     fearUneasyAlone: 0.6, // ...and this share for someone uneasy
     // realising: awareness gained and the fear it brings, by who it was
-    learn: { family: 50, friend: 40, known: 32, rival: 30, stranger: 25 },
+    learn: {
+      family: { rise: 100, violent: 75 },
+      friend: { rise: 90, violent: 50 },
+      known: { rise: 80, violent: 30 },
+      rival: { rise: 75, violent: 30 },
+      stranger: { rise: 60, violent: 25 },
+    },
     fearOnRealising: {
       family: 100,
       friend: 85,

@@ -12,6 +12,7 @@ import { actedOn, remember, remembers } from "./memories.js";
 import { turnedAway } from "./encounters.js";
 import { biteSpot, hideBite, willHide } from "./secrets.js";
 import { killNote, note } from "./journal.js";
+import { officersTalk, sawKill, talk } from "./knowledge.js";
 
 function willing(s, o, key) {
   const need = key === "food" ? s.hunger : s.thirst;
@@ -85,6 +86,7 @@ function bandage(s, o) {
   say(o, "You might have just saved me.");
 }
 function social(s) {
+  officersTalk(s);
   for (const o of G.S) {
     if (o === s || !alive(o) || o.sleeping) continue;
     if (dist(s, o) > RULES.social.range || !los(s, o)) continue;
@@ -96,38 +98,10 @@ function social(s) {
       trust(o, s, RULES.trust.meet);
       log(s, `${s.first} met ${o.first} ${o.sur} for the first time.`, 1);
     }
-    if (
-      s.aw >= RULES.social.warnAwareness &&
-      o.aw < s.aw - RULES.social.warnGap &&
-      G.clock - (s.tell[o.id] || -99) > RULES.social.warnAgain
-    ) {
+    // passing on what they believe about the outbreak, one thing at a time (see knowledge.js)
+    if (G.clock - (s.tell[o.id] || -99) > RULES.social.warnAgain) {
       s.tell[o.id] = G.clock;
-      s.st.warned++;
-      const gain =
-          (s.aw - o.aw) *
-          (RULES.social.warnBase +
-            (RULES.social.warnTrusted * rel(o, s).t) / 100) *
-          (has(o, "Cowardly") ? RULES.traits.Cowardly.warnedBelief : 1),
-        bel = gain >= RULES.social.warnBelieved;
-      log(
-        s,
-        `${s.first} warned ${o.first} about what's happening. ${bel ? `${o.first} believes it.` : `${o.first} thinks it's nonsense.`}`,
-        1,
-        "warn",
-      );
-      note(s, "warned", { o, bel });
-      remember(o, s, "warned");
-      note(o, "warnedBy", { o: s, bel });
-      say(
-        s,
-        pick([
-          "You have to listen. They don't stay down.",
-          "Stay away from anyone who's been bitten.",
-          "It's spreading through bites. I've seen it.",
-        ]),
-      );
-      say(o, bel ? "God help us." : "You sound crazy.");
-      learn(o, gain);
+      talk(s, o);
     }
     if (s.shareCD > 0) continue;
     if (
@@ -223,6 +197,7 @@ function credit(s, z) {
     }
   }
   killNote(s);
+  sawKill(z.x, z.y);
 }
 function infect(v) {
   if (v.hidBite) return; // already carrying a bite they're hiding
@@ -240,7 +215,7 @@ function infect(v) {
   v.guarding = false;
   release(v);
   v.status = "Feverish";
-  v.aw = Math.min(100, v.aw + RULES.awareness.bitten);
+  learn(v, RULES.awareness.bitten, { how: "bitten" });
   say(v, "I've been bitten…");
   log(v, `${v.first} was bitten on the ${v.biteSpot}.`, 0, "bite");
   note(v, "bitten", { spot: v.biteSpot });

@@ -73,7 +73,7 @@ function hideBite(v, t) {
   v.t = t;
   v.t0 = t;
   v.secret = { at: stamp(), day: dayNo(), outcome: null, spot: v.biteSpot };
-  v.aw = Math.min(100, v.aw + RULES.awareness.bitten);
+  learn(v, RULES.awareness.bitten, { how: "bitten" });
   log(
     v,
     `${v.first} was bitten on the ${v.biteSpot}, and decided to tell no one.`,

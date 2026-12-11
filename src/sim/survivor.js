@@ -27,6 +27,7 @@ import { boardS, carFree } from "./vehicles.js";
 import { noise, setCurtains } from "./windows.js";
 import { random } from "../rng.js";
 import { RULES } from "../rules.js";
+import { believes } from "./knowledge.js";
 import { remember } from "./memories.js";
 
 function survivor(s, night) {
@@ -190,7 +191,7 @@ function survivor(s, night) {
   if (n && kn === 2) {
     const z = n[0],
       d = n[1];
-    if (s.guarding) {
+    if (s.guarding && s.goal && s.goal.b) {
       let woke = 0;
       for (const o of G.S)
         if (alive(o) && o.sleeping && inL(o, s.goal.b)) {
@@ -222,7 +223,8 @@ function survivor(s, night) {
       if (
         random() <
         (night ? RULES.combat.shotHitNight : RULES.combat.shotHitDay) +
-          (has(s, "Ex-cop") ? RULES.traits["Ex-cop"].shotHit : 0)
+          (has(s, "Ex-cop") ? RULES.traits["Ex-cop"].shotHit : 0) +
+          (believes(s, "head") ? RULES.knowledge.headShot : 0)
       ) {
         z.dead = true;
         G.kills++;
@@ -240,7 +242,12 @@ function survivor(s, night) {
         random() <
         (has(s, "Brave")
           ? RULES.traits.Brave.punchKill
-          : RULES.combat.punchKill)
+          : RULES.combat.punchKill) *
+          (believes(s, "head")
+            ? RULES.knowledge.headPunch
+            : believes(s, "body")
+              ? RULES.knowledge.bodyPunch
+              : 1)
       ) {
         z.dead = true;
         G.kills++;

@@ -1,4 +1,5 @@
 // Side panel, survivor file, households roster, event log and controls.
+import { beliefLine } from "../sim/knowledge.js";
 import { G } from "../state.js";
 import { W, clamp, esc } from "../core.js";
 import { cam, cv, view } from "../render/renderer.js";
@@ -80,7 +81,7 @@ function fileUI() {
   <div class="fam">${esc(s.sur)} household · home: ${esc(s.home.name)} (barricade ${Math.round(s.home.bar)}%)</div>
   <div class="traits">${s.traits.map((t) => `<span class="tag">${esc(t)}</span>`).join("")}${s.gun ? '<span class="tag">Armed</span>' : ""}</div>
   <div class="tdesc">${s.traits.map((t) => `<div><b>${esc(t)}:</b> ${esc(TRAITDESC[t] || "")}</div>`).join("")}</div>
-  <div class="goal">${esc(status(s))}</div><div class="fam">Understanding: ${KNOWL[KNOW(s)]}${s.type === "i" ? " · bitten" : ""}${s.hidBite ? " · hiding a bite" : ""}${s.haven ? ` · holed up at ${esc(s.haven.name)}` : ""}</div>
+  <div class="goal">${esc(status(s))}</div><div class="fam">Understanding: ${KNOWL[KNOW(s)]}${s.type === "i" ? " · bitten" : ""}${s.hidBite ? " · hiding a bite" : ""}${s.haven ? ` · holed up at ${esc(s.haven.name)}` : ""}</div><div class="fam">${esc(beliefLine(s))}</div>
   <div class="fam">${character(s)}</div>
   ${s.clothes ? `<div class="fam">Wearing ${s.clothes.sleeves === "long" ? "long sleeves" : "short sleeves"} and ${s.clothes.legs}${s.hidBite ? ` · bite on the ${s.biteSpot}, ${covered(s, s.biteSpot) ? "covered" : "on show"}` : ""}</div>` : ""}
   ${s.th && s.type === "s" ? `<div class="thought">“${esc(s.th)}”</div>` : '<div style="height:10px"></div>'}
@@ -283,6 +284,7 @@ function showReport() {
     <div><h3>Awards</h3><div class="awards">${r.awards.map((a) => `<div><b>${esc(a.title)}</b>: ${esc(a.name)}<p>${esc(a.why)}</p></div>`).join("") || '<p class="empty">No standouts yet.</p>'}</div></div></div>
   <div class="cols"><div><h3>Strongest bonds</h3><ul class="pairs">${r.bonds.map((b) => `<li><span>${esc(b.txt)} <em>${esc(b.k)}</em></span><b class="up">+${b.d}</b></li>`).join("") || '<li class="empty">None yet.</li>'}</ul></div>
     <div><h3>Worst fallings-out</h3><ul class="pairs">${r.rifts.map((b) => `<li><span>${esc(b.txt)} <em>${esc(b.k)}</em></span><b class="down">${b.d}</b></li>`).join("") || '<li class="empty">None yet.</li>'}</ul></div></div>
+  <div><h3>What people came to believe</h3><ul class="tl">${r.beliefs.map((t) => `<li><span>${esc(t)}</span></li>`).join("")}</ul></div>
   <div><h3>Notable moments</h3><ul class="tl">${r.stories.map((e) => `<li><time>${esc(e.t)}</time><span>${esc(e.txt)}</span></li>`).join("") || '<li class="empty">Nothing yet.</li>'}</ul></div>
   <div><h3>Your interventions</h3><ul class="tl">${r.actions.map((a) => `<li><span>${esc(a)}</span></li>`).join("") || '<li class="empty">None: this run can be replayed from its two seeds alone.</li>'}</ul></div>
   <div><h3>What happened to everyone</h3><div class="scroll"><table class="fates stack"><thead><tr><th>Survivor</th><th>Fate</th><th>Understood</th><th>Kills</th><th>Helped</th><th>Saved</th></tr></thead><tbody>

@@ -1,4 +1,5 @@
 // Builds the end-of-run report: outcome, timeline, fates, awards, bonds and notable moments.
+import { knowledgeReport } from "./knowledge.js";
 import { G } from "../state.js";
 import { FAMILY, KL, alive, rel } from "./people.js";
 import { actionText } from "./actions.js";
@@ -237,6 +238,7 @@ function buildReport() {
     secrets,
     told,
     ...grudgesAndDebts(),
+    beliefs: knowledgeReport(),
     stats,
     timeline: tl.slice(0, 18),
     fates,
@@ -341,6 +343,9 @@ function reportText(r) {
     ...(r.memActs.length
       ? ["Decisions memories changed:", ...r.memActs]
       : ["No decisions changed by a memory yet"]),
+    "",
+    "WHAT PEOPLE CAME TO BELIEVE",
+    ...r.beliefs,
     "",
     "SECRETS",
     `Bites owned up to straight away: ${r.told}. Bites kept secret: ${r.secrets.length}.`,

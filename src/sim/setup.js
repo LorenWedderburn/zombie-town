@@ -125,7 +125,8 @@ function reset(townSeed, runSeed, replay = []) {
         fate: null,
         fateAt: null,
         fateDay: null,
-        aw: rnd(0, RULES.awareness.startMax),
+        awBase: rnd(0, RULES.awareness.startMax), // background unease (see knowledge.js)
+        aw: 0,
         carer: null,
         bedL: null,
         bedT: -1,
@@ -155,9 +156,10 @@ function reset(townSeed, runSeed, replay = []) {
       if (has(s, "Ex-cop")) {
         s.gun = true;
         s.inv.ammo = RULES.traits["Ex-cop"].startAmmo;
-        s.aw += RULES.traits["Ex-cop"].startAwareness;
+        s.awBase += RULES.traits["Ex-cop"].startAwareness;
       }
       if (has(s, "Medic")) s.inv.meds = RULES.traits.Medic.startMeds;
+      s.aw = s.awBase;
       G.S.push(s);
       G.ag.push(s);
       mem.push(s);

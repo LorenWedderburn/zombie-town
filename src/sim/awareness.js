@@ -8,14 +8,28 @@ import { note } from "./journal.js";
 import { random } from "../rng.js";
 import { RULES } from "../rules.js";
 import { radioJolt } from "./dread.js";
+import { believes, gain, textOf } from "./knowledge.js";
 
 // 0 = unaware (thinks they're sick or violent people), 1 = uneasy, 2 = knows the truth
 const KNOW = (s) =>
   s.aw < RULES.awareness.uneasy ? 0 : s.aw < RULES.awareness.knows ? 1 : 2;
 const KNOWL = ["Unaware", "Uneasy", "Knows the truth"];
-function learn(s, amt) {
+const listOf = (a) =>
+  a.length < 2
+    ? a.join("")
+    : a.slice(0, -1).join(", ") + " and " + a[a.length - 1];
+// s comes to believe more about what's happening. `facts` maps fact to belief gained (see
+// knowledge.js); `src` says how ({ how: "saw" | "told" | "radio", by }).
+function learn(s, facts, src = { how: "saw" }) {
   const b = KNOW(s);
-  s.aw = Math.min(100, s.aw + amt);
+  const tipped = gain(s, facts, src);
+  if (src.how === "saw" && tipped.length)
+    log(
+      s,
+      `${s.first} has seen enough to believe ${listOf(tipped.map(textOf))}.`,
+      1,
+      "fact",
+    );
   const a = KNOW(s);
   if (a > b) {
     if (a === 1) s.uneasyAt = s.uneasyAt || stamp();
@@ -30,13 +44,24 @@ function learn(s, amt) {
       note(s, "uneasy");
       say(s, "That wasn't normal. None of this is normal.");
     } else {
-      log(s, `${s.first} now understands: the dead are walking.`, 1, "learn");
-      note(s, "learn");
-      say(s, "They're not sick. They're dead. They're all dead.");
+      if (believes(s, "rise")) {
+        log(s, `${s.first} now understands: the dead are walking.`, 1, "learn");
+        note(s, "learn");
+        say(s, "They're not sick. They're dead. They're all dead.");
+      } else {
+        log(
+          s,
+          `${s.first} doesn't understand what they are, but knows the rules now: don't get bitten, go for the head.`,
+          1,
+          "learn",
+        );
+        note(s, "learnRules");
+        say(s, "I don't know what they are. I know how to stop them.");
+      }
     }
   }
 }
-function witness(x, y, amt) {
+function witness(x, y, facts) {
   const r = RULES.awareness.witnessRange;
   each(x, y, r, (b) => {
     if (b.dead || (b.x - x) ** 2 + (b.y - y) ** 2 > r * r) return;
@@ -44,7 +69,8 @@ function witness(x, y, amt) {
       if (random() < RULES.awareness.civilianWitness) b.aw = true;
     } else if (b.type === "p") {
       if (random() < RULES.awareness.officerWitness) b.aware = true;
-    } else if (b.type === "s" && !b.sleeping && los(b, { x, y })) learn(b, amt);
+    } else if (b.type === "s" && !b.sleeping && los(b, { x, y }))
+      learn(b, facts);
   });
 }
 const at = (d, h) => (((d - 1) * 24 + h - 6) / 24) * DAY;
@@ -83,7 +109,7 @@ function broadcast(b) {
       const c = ti(s);
       if (bid[c] >= 0 && map[c] !== CROP) {
         note(s, "radio", { txt: b.txt, key: false });
-        learn(s, b.learn);
+        learn(s, b.learn, { how: "radio" });
         radioJolt(s);
         if (s.thT <= 0) say(s, "Did you hear the radio?");
       }

@@ -126,8 +126,8 @@ const BOOK = {
     ["Might have saved my life.", "Stings like anything. Grateful, though."],
   ],
   // warnings
-  warned: (s, t, { o, bel }) => [
-    `Warned ${o.first} about the dead. ${bel ? `${o.first} believed me.` : `${o.first} laughed it off.`}`,
+  warned: (s, t, { o, bel, fact }) => [
+    `Told ${o.first} ${fact || "about the dead"}. ${bel ? `${o.first} believed me.` : `${o.first} laughed it off.`}`,
     bel ? "resolve" : "anger",
     bel ? 0 : -1,
     bel
@@ -137,10 +137,10 @@ const BOOK = {
           "Why won't anyone listen?",
         ],
   ],
-  warnedBy: (s, t, { o, bel }) =>
+  warnedBy: (s, t, { o, bel, fact }) =>
     bel
       ? [
-          `${o.first} told me the dead are getting back up.`,
+          `${o.first} told me ${fact || "the dead are getting back up"}.`,
           "fear",
           -1,
           [
@@ -149,7 +149,7 @@ const BOOK = {
           ],
         ]
       : [
-          `${o.first} told me the dead are getting back up.`,
+          `${o.first} told me ${fact || "the dead are getting back up"}.`,
           "resolve",
           0,
           ["Nonsense. Too many films.", `${o.first} has lost it. Poor thing.`],
@@ -415,6 +415,15 @@ const BOOK = {
     [
       "People don't act like that. Not normal people.",
       "Kept the curtains shut today.",
+    ],
+  ],
+  learnRules: () => [
+    "Worked out the rules. Don't get bitten. Go for the head.",
+    "resolve",
+    -1,
+    [
+      "I don't know what they are. I don't need to.",
+      "Rules. Rules I can follow.",
     ],
   ],
   learn: (s, t) => [

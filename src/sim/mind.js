@@ -30,6 +30,7 @@ import { pickCar } from "./vehicles.js";
 import { noise, setCurtains } from "./windows.js";
 import { random } from "../rng.js";
 import { RULES } from "../rules.js";
+import { believes } from "./knowledge.js";
 import { actedOn, remembers } from "./memories.js";
 import {
   caution,
@@ -249,7 +250,7 @@ function think(s) {
   )
     opts.push({ kind: "fortify", b: hv, v: RULES.decisions.fortify });
   // before they understand: check on 'sick' strangers, carry on with normal life, care for bitten loved ones
-  if (kn === 0 && (bold || has(s, "Medic"))) {
+  if (kn === 0 && (bold || has(s, "Medic")) && !believes(s, "bite")) {
     const z = nearest(
       s,
       RULES.decisions.checkRange,
@@ -297,9 +298,13 @@ function think(s) {
         opts.push({
           kind: "care",
           p: o,
-          v: FAMILY.includes(rel(s, o).k)
-            ? RULES.decisions.careFamily
-            : RULES.decisions.careFriend,
+          v:
+            (FAMILY.includes(rel(s, o).k)
+              ? RULES.decisions.careFamily
+              : RULES.decisions.careFriend) *
+            (believes(s, "fever") && !believes(s, "bite")
+              ? RULES.knowledge.feverCare
+              : 1),
         });
     }
   // people: help, heal, ask
