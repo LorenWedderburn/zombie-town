@@ -13,6 +13,7 @@ import { actedOn, remember, remembers } from "./memories.js";
 import { turnedAway } from "./encounters.js";
 import { biteSpot, hideBite, willHide } from "./secrets.js";
 import { consider, turnedAnyway } from "./amputation.js";
+import { sound } from "./sounds.js";
 import { killNote, note } from "./journal.js";
 import { officersTalk, sawKill, talk } from "./knowledge.js";
 import {
@@ -122,6 +123,11 @@ function social(s) {
     if (G.clock - (s.tell[o.id] || -99) > RULES.social.warnAgain) {
       s.tell[o.id] = G.clock;
       talk(s, o);
+      // chatting makes a little noise (sounds.js)
+      if (G.clock - (s.talkT || -99) > RULES.sounds.talkGap) {
+        s.talkT = G.clock;
+        sound(s.x, s.y, "talk", s);
+      }
     }
     grudgeTalk(s, o);
     diaryChat(s, o);

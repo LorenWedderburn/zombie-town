@@ -147,7 +147,7 @@ function survivor(s, night) {
     ) {
       s.cd = RULES.combat.panicShotGap;
       s.inv.ammo--;
-      noise(s.x, s.y, RULES.combat.gunNoise);
+      noise(s.x, s.y, "gun", s);
       G.shots.push({ x1: s.x, y1: s.y, x2: z.x, y2: z.y, l: 0.2 });
       if (random() < RULES.combat.panicShotHit * shotMul(s)) {
         z.dead = true;
@@ -221,7 +221,7 @@ function survivor(s, night) {
         ? RULES.traits.Brave.shotGap
         : RULES.combat.shotGap;
       s.inv.ammo--;
-      noise(s.x, s.y, RULES.combat.gunNoise);
+      noise(s.x, s.y, "gun", s);
       G.shots.push({ x1: s.x, y1: s.y, x2: z.x, y2: z.y, l: 0.2 });
       if (
         random() <

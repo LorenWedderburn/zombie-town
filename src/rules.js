@@ -73,7 +73,6 @@ const RULES = {
     sightOnWatch: 6, // tiles someone keeping watch can see at night
     wakeUnawareWithin: 3, // a sleeper who doesn't know the truth wakes if a zombie gets this close
     wakeAwareWithin: 4, // a sleeper who knows the truth wakes if a zombie gets this close
-    gunNoise: 14, // tiles away that zombies hear a gunshot
     // someone uneasy (half-aware) with a gun fires in a panic when a zombie gets close
     panicShotRange: 2.5, // tiles
     panicShotGap: 0.9, // seconds between panicked shots
@@ -362,7 +361,6 @@ const RULES = {
     doorBoard: 50, // barricade strength added to the doors per job (100 is fully boarded)
     windowPlanksMax: 3, // planks that fit over a window (3 blocks the view)
     windowPlankHp: 34, // strength of each plank on a window
-    breakInNoise: 12, // tiles away zombies hear someone breaking into a home
   },
 
   // ---- Trust: how much each social act changes it (trust runs from 0 to 100) ----
@@ -509,7 +507,6 @@ const RULES = {
     // windows and doors
     windowBreakIn: 1.5, // seconds of battering to smash a window
     windowIdleBattering: 0.04, // battering rate when not chasing anyone (chasing is 1)
-    windowNoise: 12, // tiles away other zombies hear smashing glass
     plankDamage: 3, // window plank strength lost per second of battering
     doorDamage: 2.5, // door barricade lost per second of battering
     glassCutChance: 0.02, // chance per tick of cutting yourself climbing through broken glass
@@ -745,6 +742,35 @@ const RULES = {
 
   // ---- Falling ill: what someone with the fever does about it (src/sim/sickness.js) ----
   // A plan is picked by weight: each weight below, plus the character-based extra.
+  // ---- Sounds and hordes (see src/sim/sounds.js) ----
+  sounds: {
+    // how far each sound carries, in tiles: the dead inside it head for where it came from
+    reach: {
+      talk: 4, // people chatting
+      scream: 9, // someone running for their life
+      breakIn: 12, // breaking into a home
+      smash: 12, // smashing glass
+      gun: 14, // a gunshot
+      moan: 6, // one of the dead that has seen someone: the dead close by follow it
+    },
+    followFor: 40, // seconds the dead keep heading for a sound before losing interest
+    talkGap: 20, // seconds between one person's chats counting as a sound
+    screamGap: 15, // seconds between one person's screams counting as a sound
+    moanGap: 4, // seconds between moans from the same zombie
+    // hordes
+    loners: 0.15, // share of the dead that never join a horde
+    join: 0.8, // chance a herding zombie heads for the others when it shuffles on, times its pull (0 to 1)
+    herdSight: 14, // tiles: how far away it notices others of its kind
+    herdClose: 2, // ...closer than this they're already together
+    // survivors hearing survivors
+    carries: { talk: true, scream: true, gun: true }, // sounds that tell you someone's alive in there
+    heardAs: { talk: "voices", scream: "a scream", gun: "a gunshot" },
+    heardFor: 300, // seconds a survivor remembers hearing someone
+    aloneRange: 8, // tiles: nobody else alive this close counts as alone
+    regroupRange: 30, // tiles: won't cross half the town for it
+    regroup: 0.9, // how much they want to find whoever it was (compare RULES.holeUp.seekShelter)
+  },
+
   // ---- Amputation: cutting off a bitten arm or leg (see src/sim/amputation.js) ----
   amputation: {
     windowHours: 2, // in-game hours after the bite in which it still works

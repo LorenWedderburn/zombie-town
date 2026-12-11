@@ -246,6 +246,8 @@ const prev = new Int32Array(W * H),
     [0, -1],
   ];
 function bfs(sx, sy, goal, pass) {
+  // someone nudged off the edge of the map has no route from where they stand
+  if (!(sx >= 0 && sy >= 0 && sx < W && sy < H)) return null;
   const s = Math.floor(sy) * W + Math.floor(sx),
     b0 = bid[s];
   prev.fill(-2);
@@ -258,7 +260,7 @@ function bfs(sx, sy, goal, pass) {
     if (c !== s && goal(c)) {
       const p = [];
       let k = c;
-      while (k !== s) {
+      while (k !== s && k >= 0) {
         p.push(k);
         k = prev[k];
       }

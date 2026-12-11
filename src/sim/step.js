@@ -7,6 +7,7 @@ import { diaryTick } from "./diary.js";
 import { arrived, sickTarget } from "./sickness.js";
 import { hiddenTick, secretTurn, secretsHour } from "./secrets.js";
 import { ampHour } from "./amputation.js";
+import { herdTurn, moan, zombieDrift } from "./sounds.js";
 import { applyActions } from "./actions.js";
 import { radioTick, report, witness } from "./awareness.js";
 import { civRoutine } from "./civilians.js";
@@ -133,6 +134,7 @@ function step() {
       } else a.chaseMv = false;
       if (n) {
         const v = n[0];
+        moan(a); // the dead close by follow (sounds.js)
         a.a = Math.atan2(v.y - a.y, v.x - a.x) + rnd(-0.25, 0.25);
         if (n[1] < RULES.zombies.reach && a.cd <= 0) {
           a.cd = rnd(...RULES.zombies.attackGap);
@@ -177,6 +179,10 @@ function step() {
       if (n || a.chaseMv) {
         a.idle = false;
         bounce(a, n ? zsp : zsp * RULES.zombies.shamble);
+      } else if (zombieDrift(a)) {
+        // heading for something it heard (sounds.js)
+        a.idle = false;
+        bounce(a, zsp * RULES.zombies.shamble);
       } else {
         a.idleT = (a.idleT || 0) - DT;
         if (a.idleT <= 0) {
@@ -184,6 +190,7 @@ function step() {
           a.idleT = a.idle
             ? rnd(...RULES.zombies.idleFor)
             : rnd(...RULES.zombies.wanderFor);
+          if (!a.idle) herdTurn(a); // towards others of its kind, or off alone
         }
         if (!a.idle) bounce(a, zsp * RULES.zombies.shamble);
       }

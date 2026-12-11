@@ -53,6 +53,7 @@ function reset(townSeed, runSeed, replay = []) {
   G.hist = [];
   G.peakZ = 0;
   G.shots = [];
+  G.amps = []; // amputation attempts this run (amputation.js)
   G.clock = 0;
   G.kills = 0;
   G.ended = false;

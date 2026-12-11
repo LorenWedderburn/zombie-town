@@ -18,6 +18,7 @@ import { log } from "./time.js";
 import { FURN_COL } from "../world/furnish.js";
 import { random } from "../rng.js";
 import { RULES } from "../rules.js";
+import { sound } from "./sounds.js";
 
 // Windows sit in outside walls. Glass can be seen through both ways; a closed curtain or three planks
 // blocks the view. Zombies smash glass to get at people they've seen (the noise draws others), broken
@@ -82,23 +83,13 @@ function placeWindows() {
 const winOpen = (w) => w.broken && w.planks === 0;
 const winOpaque = (w) => (w.curtain && w.closed) || w.planks >= 3;
 // zombies within r turn towards a noise
-function noise(x, y, r) {
-  each(x, y, r, (z) => {
-    if (
-      z.type === "z" &&
-      !z.dead &&
-      !z.held &&
-      !z.jail &&
-      (z.x - x) ** 2 + (z.y - y) ** 2 < r * r
-    )
-      z.a = Math.atan2(y - z.y, x - z.x) + rnd(-0.3, 0.3);
-  });
-}
+// a loud noise: see sounds.js
+const noise = (x, y, kind, by) => sound(x, y, kind, by);
 function smash(w, who) {
   w.broken = true;
   w.shards = true;
   w.closed = false;
-  noise((w.i % W) + 0.5, Math.floor(w.i / W) + 0.5, RULES.zombies.windowNoise);
+  noise((w.i % W) + 0.5, Math.floor(w.i / W) + 0.5, "smash", who);
   const l = w.l;
   if (G.clock - (l.smashLog || -99) > 30) {
     l.smashLog = G.clock;

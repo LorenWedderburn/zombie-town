@@ -1,4 +1,5 @@
 // Utility AI: how a survivor scores options and picks a goal, and what happens on arrival.
+import { regroup, sound } from "./sounds.js";
 import { G } from "../state.js";
 import { H, W, clamp, dist, pick, rnd, ti } from "../core.js";
 import { P } from "../settings.js";
@@ -434,6 +435,10 @@ function think(s) {
     if (near && near !== shelter)
       opts.push({ kind: "shelter", b: near, v: RULES.holeUp.seekShelter });
   }
+  // alone, and heard other survivors somewhere close: go and find them (sounds.js)
+  const heardL = regroup(s);
+  if (heardL && canUse(s, heardL))
+    opts.push({ kind: "shelter", b: heardL, v: RULES.sounds.regroup });
   const fat = has(s, "Night owl") ? RULES.traits["Night owl"].rest : 1,
     restV =
       ((s.fatigue / 100) ** 2 * RULES.decisions.rest * fat +
@@ -654,6 +659,11 @@ function fled(s, z) {
   s.dz = { x: z.x, y: z.y, t: G.clock, n: near ? s.dz.n + 1 : 1 };
   s.fleeT = RULES.combat.keepRunningFor;
   diaryRan(s);
+  // running for your life is loud (sounds.js)
+  if (G.clock - (s.screamT || -99) > RULES.sounds.screamGap) {
+    s.screamT = G.clock;
+    sound(s.x, s.y, "scream", s);
+  }
   if (
     s.dz.n === RULES.decisions.giveUpAfter &&
     Math.hypot(s.home.cx - z.x, s.home.cy - z.y) <
@@ -836,7 +846,7 @@ function finish(s) {
     access(s, b) === "break"
   ) {
     b.broken = true;
-    noise(s.x, s.y, RULES.searching.breakInNoise);
+    noise(s.x, s.y, "breakIn", s);
     log(s, `${s.first} broke into ${b.name}.`, 0, "breakin");
     note(s, "brokeIn", { place: b.name });
     say(

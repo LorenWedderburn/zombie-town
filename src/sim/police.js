@@ -94,7 +94,7 @@ function officer(o, night) {
     if (o.aware) {
       if (o.cd <= 0) {
         o.cd = RULES.police.shotGap;
-        noise(o.x, o.y, RULES.combat.gunNoise);
+        noise(o.x, o.y, "gun");
         G.shots.push({ x1: o.x, y1: o.y, x2: z.x, y2: z.y, l: 0.2 });
         if (random() < RULES.police.shotHit) {
           z.dead = true;
