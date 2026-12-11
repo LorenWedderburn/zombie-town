@@ -40,6 +40,7 @@ import {
   spooked,
   tripRisk,
 } from "./holing-up.js";
+import { grudge, knock, leaveBehind, tookLast } from "./grudges.js";
 
 const TH = {
   food: [
@@ -179,7 +180,7 @@ function think(s) {
               ? RULES.traits.Farmer.field
               : 1) *
             (l === hv ? RULES.decisions.homeBonus : 1) *
-            caution(s, l) *
+            caution(s, l, key) *
             (avoided(s, l.cx, l.cy) ? RULES.decisions.avoidedPenalty : 1)) /
           (1 + d / RULES.decisions.distanceScale) /
           (1 + dz * fk);
@@ -315,6 +316,7 @@ function think(s) {
     if (
       d < RULES.decisions.helpRange &&
       (r >= RULES.decisions.helpTrust || remembers(s, o, "saved")) &&
+      !leaveBehind(s, o, "help") &&
       ((s.gun && s.inv.ammo > 0) ||
         has(s, "Brave") ||
         remembers(s, o, "saved")) &&
@@ -406,8 +408,10 @@ function think(s) {
     tripRisk(s, shelter) >= RULES.holeUp.stayRisk
   ) {
     let bd = 1e9,
-      near = null;
+      near = knock(s);
+    if (near) bd = -1; // let in at a door: go there
     for (const l of G.L) {
+      if (bd < 0) break;
       if (["field", "park", "place"].includes(l.kind) || !canUse(s, l))
         continue;
       if (s.noPath && s.noPath[l.id] > G.clock) continue;
@@ -606,6 +610,7 @@ function think(s) {
         !q.guarding &&
         !q.busy &&
         (!q.goal || ["patrol", "rest"].includes(q.goal.kind)) &&
+        !grudge(q, s) &&
         q.fatigue < RULES.decisions.escortTired &&
         dist(q, s) < RULES.decisions.escortRange &&
         rel(q, s).t > bt
@@ -808,6 +813,7 @@ function finish(s) {
     st[k] -= q;
     s.inv[k] += q;
     if (q) item = item || k;
+    if (q && k === "food" && st.food === 0) tookLast(s, b);
     return q;
   };
   if (

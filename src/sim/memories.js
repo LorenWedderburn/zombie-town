@@ -25,8 +25,11 @@ const MEMTXT = {
   warned: "warned me",
   patched: "patched me up",
   abandoned: "abandoned me",
+  shutOut: "shut the door on me",
+  tookLast: "took the last of the food",
+  letIn: "let me in",
 };
-const GRUDGES = ["refused", "stole", "abandoned"];
+const GRUDGES = ["refused", "stole", "abandoned", "shutOut", "tookLast"];
 
 // s remembers that o did something to them today.
 function remember(s, o, kind) {

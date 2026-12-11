@@ -704,6 +704,61 @@ const BOOK = {
       "Everything I own is in there.",
     ],
   ],
+  // grudges (grudges.js)
+  letThemIn: (s, t, { o }) => [
+    `${o.first} was hammering on the door. I let them in.`,
+    "warmth",
+    1,
+    t.hard
+      ? ["One more mouth. We'll see."]
+      : ["Couldn't leave them out there."],
+  ],
+  wasLetIn: (s, t, { o, place }) => [
+    `${o.first} opened the door at ${place} and let me in.`,
+    "relief",
+    3,
+    ["I won't forget that.", `I owe ${o.first} my life.`],
+  ],
+  keptShut: (s, t, { o }) => [
+    `${o.first} was at the door, begging. I kept it shut.`,
+    t.hard ? "resolve" : "guilt",
+    t.hard ? 0 : -3,
+    t.hard
+      ? ["We can't feed everyone.", "It was them or us."]
+      : [
+          "I can still hear the knocking.",
+          "What kind of person have I become?",
+        ],
+  ],
+  shutOut: (s, t, { o, place }) => [
+    `Hammered on the door at ${place}. ${o.first} wouldn't open it.`,
+    "anger",
+    -4,
+    [
+      `I saw ${o.first} at the window. I saw them.`,
+      "Remember this. Remember who they are.",
+    ],
+  ],
+  tookLastMe: (s, t, { o, place }) => [
+    `${o.first} took the last of the food at ${place}. I watched them do it.`,
+    "anger",
+    -2,
+    t.soft
+      ? ["They must have been desperate. Still."]
+      : ["Not a word. Just took it.", "Noted."],
+  ],
+  recall: (s, t, { o, what }) => [
+    `Saw ${o.first} again. They ${what}.`,
+    "anger",
+    -1,
+    ["I haven't forgotten.", "Some things you don't forgive."],
+  ],
+  warnedOff: (s, t, { o, x }) => [
+    `${o.first} warned me about ${x.first}.`,
+    "fear",
+    0,
+    [`I'll keep an eye on ${x.first}.`, "Good to know who to watch."],
+  ],
   holedUp: (s, t, { place, home, o, alone }) => [
     `Couldn't risk the way back to ${home}. Staying at ${place}${o ? ` with ${o.first}` : ""}.`,
     "fear",

@@ -324,6 +324,7 @@ const RULES = {
     settleHours: 12, // in-game hours after holing up somewhere before moving to another bolt hole (unless it's overrun)
     togetherTrust: 6, // trust gained in each named survivor you hole up with
     seekShelter: 1.0, // weight of getting indoors nearby when caught outside and the way back is risky
+    goOutHungry: 60, // while things are bad, nobody goes out for food (or water) until hunger (or thirst) reaches this
     runDistanceScale: 25, // while things are bad, a supply run this far from the haven scores half as much
     homeAfterQuietHours: 8, // in-game hours without seeing the dead before thinking about going home
     homeRisk: 0.8, // ...and the trip home must look less risky than this (in daylight)
@@ -790,13 +791,47 @@ const RULES = {
     weight: {
       saved: 5,
       abandoned: 5,
+      shutOut: 5,
       stole: 4,
+      tookLast: 3,
+      letIn: 4,
       patched: 3,
       shared: 2,
       watched: 2,
       refused: 2,
       warned: 1,
     },
+  },
+
+  // ---- Grudges: scarcity, unforgivable moments, and what people do about them (src/sim/grudges.js) ----
+  grudges: {
+    // scarcity: once things are bad, people hoard
+    scaredHoard: 0.15, // taken off willingness to share once things are bad
+    fearHoard: 0.25, // ...and this much more at full fear
+    stealHungerScared: 65, // once things are bad, hunger at which someone with no food may steal (85 otherwise)
+    stealScared: 1.6, // ...and the chance to steal is this many times higher
+    sleepNotice: 0.6, // chance someone robbed in their sleep works out who did it
+    stealFromTrustScared: 45, // ...and they'll steal from anyone they trust less than this (25 otherwise)
+    selfPreservationScale: 5, // steal chance is times self-preservation / this (so 5 is average)
+    // knocking on doors when caught outside
+    knockRange: 14, // tiles: how far away a survivor home with someone in can be to go and knock
+    knockAgain: 150, // seconds before knocking at the same door again
+    openBase: 0.55, // chance the door opens for someone they don't trust enough to just let in...
+    openTrust: 0.4, // ...plus this times trust / 100...
+    openFear: 0.35, // ...minus this times their fear / 100...
+    openShortOfFood: 0.25, // ...minus this if the house is short of food...
+    openLowFood: 3, // ("short" is fewer than this in the stores)
+    openSelfPreservation: 0.3, // ...minus this times self-preservation / 10
+    letInTrust: 15, // trust gained in whoever let you in
+    shutOutTrust: -20, // trust lost in whoever kept the door shut
+    witnessCaresAt: 50, // others inside who trust the knocker this much think less of whoever kept it shut
+    // taking the last of the food
+    lastHunger: 45, // others there notice if their hunger is at least this
+    tookLastTrust: -15, // trust they lose in whoever took it
+    // warning others off
+    warnOffTrust: 50, // only warn people who trust you at least this much
+    warnOffChance: 0.5, // chance of mentioning it each time you chat
+    warnOffDrop: 25, // trust the listener loses in the person they were warned about (times their trust in you / 100)
   },
 
   // ---- The personal log: each named survivor's own story (src/sim/journal.js) ----

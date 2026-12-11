@@ -13,6 +13,13 @@ import { turnedAway } from "./encounters.js";
 import { biteSpot, hideBite, willHide } from "./secrets.js";
 import { killNote, note } from "./journal.js";
 import { officersTalk, sawKill, talk } from "./knowledge.js";
+import {
+  grudgeTalk,
+  hoarding,
+  stealChance,
+  stealFromTrust,
+  stealHunger,
+} from "./grudges.js";
 
 function willing(s, o, key) {
   const need = key === "food" ? s.hunger : s.thirst;
@@ -21,7 +28,8 @@ function willing(s, o, key) {
       (has(s, "Generous") ? RULES.traits.Generous.share : 0) -
       (has(s, "Selfish") ? RULES.traits.Selfish.share : 0) +
       (s.inv[key] >= RULES.social.shareSpareAt ? RULES.social.shareSpare : 0) -
-      (need > RULES.social.shareNeedyAt ? RULES.social.shareNeedy : 0) >
+      (need > RULES.social.shareNeedyAt ? RULES.social.shareNeedy : 0) -
+      hoarding(s) >
     RULES.social.shareThreshold
   );
 }
@@ -88,10 +96,14 @@ function bandage(s, o) {
 function social(s) {
   officersTalk(s);
   for (const o of G.S) {
-    if (o === s || !alive(o) || o.sleeping) continue;
+    if (o === s || !alive(o)) continue;
     if (dist(s, o) > RULES.social.range || !los(s, o)) continue;
     const r = rel(s, o),
       ro = rel(o, s);
+    if (o.sleeping) {
+      if (s.shareCD <= 0) trySteal(s, o, r);
+      continue;
+    }
     if (r.k === "stranger") {
       r.k = ro.k = "met";
       trust(s, o, RULES.trust.meet);
@@ -103,6 +115,7 @@ function social(s) {
       s.tell[o.id] = G.clock;
       talk(s, o);
     }
+    grudgeTalk(s, o);
     if (s.shareCD > 0) continue;
     if (
       o.hunger > RULES.social.offerWhenHungry &&
@@ -143,41 +156,68 @@ function social(s) {
         "fear",
       );
     }
-    if (
-      s.hunger > RULES.social.stealHunger &&
-      s.inv.food === 0 &&
-      o.inv.food >= RULES.social.stealVictimFood &&
-      r.t < RULES.social.stealFromTrust &&
-      (has(s, "Selfish") || random() < RULES.social.stealChance)
-    ) {
-      if (remembers(o, s, "stole")) {
-        // the victim is watching this time
-        trust(o, s, RULES.trust.stealThief);
-        s.shareCD = RULES.social.stealGap;
-        actedOn(
-          o,
-          s,
-          "caught",
-          `${s.first} went for ${o.first}'s food again, but ${o.first} was watching this time.`,
-          `Caught ${s.first} reaching for my food again. Not this time.`,
-        );
-        say(o, "Don't even think about it.");
-        continue;
-      }
-      s.st.stole++;
-      remember(o, s, "stole");
-      o.inv.food--;
-      s.inv.food++;
-      trust(o, s, RULES.trust.stealVictim);
-      trust(s, o, RULES.trust.stealThief);
-      s.shareCD = RULES.social.stealGap;
-      log(s, `${s.first} stole food from ${o.first}!`, 1, "betrayal");
-      note(s, "stole", { o });
-      note(o, "robbed", { o: s });
-      say(o, "Hey! Thief!");
-      say(s, "I'm not dying for your manners.");
-    }
+    trySteal(s, o, r);
   }
+}
+// A hungry survivor with no food may take some from someone they don't trust much: more likely
+// once things are bad (see grudges.js), and easier while the other person is asleep.
+function trySteal(s, o, r) {
+  if (!(
+    s.hunger > stealHunger(s) &&
+    s.inv.food === 0 &&
+    o.inv.food >= RULES.social.stealVictimFood &&
+    r.t < stealFromTrust(s) &&
+    (has(s, "Selfish") || random() < stealChance(s))
+  ))
+    return;
+  if (o.sleeping) {
+    s.st.stole++;
+    o.inv.food--;
+    s.inv.food++;
+    s.shareCD = RULES.social.stealGap;
+    trust(s, o, RULES.trust.stealThief);
+    // they may notice when they wake, or not
+    const found = random() < RULES.grudges.sleepNotice;
+    if (found) {
+      remember(o, s, "stole");
+      trust(o, s, RULES.trust.stealVictim);
+      note(o, "robbed", { o: s });
+    }
+    log(
+      s,
+      `${s.first} took food from ${o.first}'s bag while they slept.${found ? ` ${o.first} worked out who.` : " Nobody saw."}`,
+      1,
+      "betrayal",
+    );
+    note(s, "stole", { o });
+    return;
+  }
+  if (remembers(o, s, "stole")) {
+    // the victim is watching this time
+    trust(o, s, RULES.trust.stealThief);
+    s.shareCD = RULES.social.stealGap;
+    actedOn(
+      o,
+      s,
+      "caught",
+      `${s.first} went for ${o.first}'s food again, but ${o.first} was watching this time.`,
+      `Caught ${s.first} reaching for my food again. Not this time.`,
+    );
+    say(o, "Don't even think about it.");
+    return;
+  }
+  s.st.stole++;
+  remember(o, s, "stole");
+  o.inv.food--;
+  s.inv.food++;
+  trust(o, s, RULES.trust.stealVictim);
+  trust(s, o, RULES.trust.stealThief);
+  s.shareCD = RULES.social.stealGap;
+  log(s, `${s.first} stole food from ${o.first}!`, 1, "betrayal");
+  note(s, "stole", { o });
+  note(o, "robbed", { o: s });
+  say(o, "Hey! Thief!");
+  say(s, "I'm not dying for your manners.");
 }
 function credit(s, z) {
   for (const o of G.S) {

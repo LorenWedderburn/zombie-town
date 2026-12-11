@@ -292,6 +292,7 @@ function countHomes() {
 function access(a, l) {
   if (!RESK.has(l.kind) || a.home === l || a.type === "p") return "key";
   if (a.type !== "s") return null;
+  if (a.guestAt === l) return "letin"; // they knocked and were let in (see grudges.js)
   const res = G.S.filter((o) => o !== a && alive(o) && o.home === l);
   if (res.length)
     return res.some((o) => rel(o, a).t >= RULES.trust.letIn) ? "letin" : null;

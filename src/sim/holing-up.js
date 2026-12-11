@@ -142,11 +142,17 @@ function holeUp(s) {
 }
 
 // How much a supply run to place l is worth, given the risk, while things are bad.
+// Supplies at the haven itself are always fine.
 // 1 = no change; smaller = less tempting.
-function caution(s, l) {
+// Food and water: they make do with what they have, and only go out once hunger or thirst bites.
+function caution(s, l, key) {
+  const h = haven(s);
+  if (l === h || KNOW(s) < 1) return 1;
+  // once they know it's bad out there, they ration rather than pop out for more
+  if (key === "food" && s.hunger < R.goOutHungry) return 0;
+  if (key === "water" && s.thirst < R.goOutHungry) return 0;
   if (!spooked(s)) return 1;
-  const h = haven(s),
-    d = Math.hypot(l.cx - h.cx, l.cy - h.cy);
+  const d = Math.hypot(l.cx - h.cx, l.cy - h.cy);
   return 1 / (1 + d / R.runDistanceScale);
 }
 
