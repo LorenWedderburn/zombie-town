@@ -3,6 +3,7 @@ import { G } from "../state.js";
 import { DAY, DT, TS, dist, pick, rnd } from "../core.js";
 import { P } from "../settings.js";
 import { RULES } from "../rules.js";
+import { arrived, sickTarget } from "./sickness.js";
 import { hiddenTick, secretTurn, secretsHour } from "./secrets.js";
 import { applyActions } from "./actions.js";
 import { radioTick, report, witness } from "./awareness.js";
@@ -215,20 +216,26 @@ function step() {
         } else {
           a.carer = null;
           a.bedT = -1;
-          const tg = a.bedL || a.home;
+          // home to bed, the GP surgery or A&E, depending on who they are (sickness.js)
+          const tg = sickTarget(a);
           if (inL(a, tg)) {
-            if (!a.bedL) {
+            if (!a.bedL && arrived(a, tg)) {
               a.bedL = tg;
-              log(
-                a,
-                `${a.first} went to lie down at ${tg.name}, feverish.`,
-                0,
-                "care",
-              );
-              note(a, "wentToBed", { place: tg.name });
+              if (tg.kind !== "hospital") {
+                log(
+                  a,
+                  `${a.first} went to lie down at ${tg.name}, feverish.`,
+                  0,
+                  "care",
+                );
+                note(a, "wentToBed", { place: tg.name });
+              }
             }
           } else {
-            a.status = "Stumbling home, feverish";
+            a.status =
+              tg === a.home
+                ? "Stumbling home, feverish"
+                : `Stumbling to the ${tg.kind === "hospital" ? "hospital" : "GP surgery"}, feverish`;
             if (!flowStep(a, tg, RULES.infection.stumble)) {
               a.repT -= DT;
               if (a.repT <= 0 || !a.path) {

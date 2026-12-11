@@ -721,6 +721,31 @@ const RULES = {
     honesty: [1, 10], // how readily they tell the truth when it costs them
     selfPreservation: [1, 10], // how much they put their own survival first
     perception: [1, 10], // how much they notice about the people around them
+    stubbornness: [1, 10], // how hard they dig their heels in once they've made up their mind
+    persuasion: [1, 10], // how good they are at talking people round
+  },
+
+  // ---- Falling ill: what someone with the fever does about it (src/sim/sickness.js) ----
+  // A plan is picked by weight: each weight below, plus the character-based extra.
+  sickness: {
+    home: 1, // weight of going to bed at home...
+    homeStubborn: 1.5, // ...plus this times stubbornness / 10
+    gp: 0.5, // weight of going to see the GP (only while it's open)...
+    gpNotStubborn: 0.8, // ...plus this times (10 - stubbornness) / 10
+    hospital: 0.2, // weight of taking themselves to A&E...
+    hospitalSelfPreservation: 0.6, // ...plus this times self-preservation / 10
+    gpFrom: 5, // hours: from this early, a feverish person may plan to see the GP when it opens
+    gpOpens: 8, // hours: the GP surgery is open from...
+    gpCloses: 18, // ...to
+    gpWaitHours: 1.5, // in-game hours waiting to be seen
+    gpRefers: 0.45, // chance the GP sends them on to the hospital
+    refusesReferralAt: 7, // stubbornness from which a patient refuses the referral and goes home
+    gpReports: 0.35, // chance the GP rings it in to the authorities (counts towards radio broadcasts)
+    gpReportWeight: 2, // how much a GP's report counts
+    // talking a feverish patient into going to hospital
+    stubbornFrom: 6, // patients less stubborn than this just go
+    persuadeBase: 0.7, // otherwise: chance = this + (persuasion - stubbornness) x persuadeStep
+    persuadeStep: 0.15, // so stubbornness 9 needs persuasion 8 or so for an even chance
   },
 
   // ---- Clothing: what each survivor wears, and which bites it covers ----

@@ -141,6 +141,8 @@ function reset(townSeed, runSeed, replay = []) {
         honesty: ri(...RULES.character.honesty),
         selfPreservation: ri(...RULES.character.selfPreservation),
         perception: ri(...RULES.character.perception),
+        stubbornness: ri(...RULES.character.stubbornness),
+        persuasion: ri(...RULES.character.persuasion),
         // a bite they're keeping to themselves, and how that story went
         hidBite: false,
         secret: null,

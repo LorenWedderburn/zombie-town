@@ -41,6 +41,7 @@ import {
   tripRisk,
 } from "./holing-up.js";
 import { grudge, knock, leaveBehind, tookLast } from "./grudges.js";
+import { persuade } from "./sickness.js";
 
 const TH = {
   food: [
@@ -960,13 +961,15 @@ function arrivePerson(s) {
   if (g.kind === "care" && o.type === "i" && !o.gone && !o.carer) {
     const hosp = G.L.find((l) => l.kind === "hospital"),
       fam = FAMILY.includes(rel(s, o).k);
-    const home = o.bedL || s.home,
-      dest =
-        (fam && random() < RULES.decisions.careTakeHomeChance) ||
-        !hosp ||
-        overrun(hosp)
-          ? home
-          : hosp;
+    const home = o.bedL && o.bedL.kind !== "hospital" ? o.bedL : s.home;
+    let dest =
+      (fam && random() < RULES.decisions.careTakeHomeChance) ||
+      !hosp ||
+      overrun(hosp)
+        ? home
+        : hosp;
+    // a stubborn patient takes some talking round (sickness.js)
+    if (dest === hosp && !persuade(s, o)) dest = home;
     if (dest === o.bedL && inL(o, dest)) {
       o.cared = true;
       log(

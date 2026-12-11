@@ -8,13 +8,15 @@ import { board, carFree } from "./vehicles.js";
 import { handoverLine, onShift } from "./shifts.js";
 import { random } from "../rng.js";
 import { RULES } from "../rules.js";
+import { civSick } from "./sickness.js";
 
 // home overnight, work in the day, lunch at the food court, an evening out, then home; once they know, they hide at home
 
 function civWhere(a) {
   const h = (hour() + a.off + 24) % 24,
     d = dayNo();
-  if (a.hide || a.type === "i") return a.home;
+  if (a.hide) return a.home;
+  if (a.type === "i") return civSick(a); // home, the GP or A&E (sickness.js)
   if (a.shift) {
     // shift workers keep the rota's hours, not their own body clock
     // they set off early enough to get there for the start, and leave when it ends

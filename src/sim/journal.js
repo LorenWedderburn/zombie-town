@@ -759,6 +759,16 @@ const BOOK = {
     0,
     [`I'll keep an eye on ${x.first}.`, "Good to know who to watch."],
   ],
+  sickPlan: (s, t, { plan }) => [
+    plan === "home"
+      ? "Feel awful. Going to bed. It's just a bug."
+      : plan === "gp"
+        ? "Feel awful. Going to get the GP to look at me."
+        : "Feel awful. Something's really wrong. Going to A&E.",
+    "fear",
+    -1,
+    ["Probably nothing.", "I never get ill. Never."],
+  ],
   holedUp: (s, t, { place, home, o, alone }) => [
     `Couldn't risk the way back to ${home}. Staying at ${place}${o ? ` with ${o.first}` : ""}.`,
     "fear",
