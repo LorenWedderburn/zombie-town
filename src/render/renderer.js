@@ -195,7 +195,7 @@ function render() {
     ctx.beginPath();
     const rr = t === "z" ? r * 1.2 : r;
     for (const a of G.ag)
-      if (a.type === t && !a.name && !a.inCar) {
+      if (a.type === t && !a.name && !a.inCar && !a.away) {
         ctx.moveTo(X(a.x) + rr, Y(a.y));
         ctx.arc(X(a.x), Y(a.y), rr, 0, 6.283);
       }

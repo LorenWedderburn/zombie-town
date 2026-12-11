@@ -23,6 +23,7 @@ import { log, say } from "./time.js";
 import { spawnVehicles } from "./vehicles.js";
 import { genTown } from "../world/generate.js";
 import { KIND } from "../world/locations.js";
+import { resetDetail } from "./detail.js";
 
 // Starts a run from two seeds (see rng.js). The town is rebuilt from its seed every time, so a run
 // never inherits anything (smashed windows, path caches) from the one before. Pass a list of
@@ -54,6 +55,8 @@ function reset(townSeed, runSeed, replay = []) {
   G.peakZ = 0;
   G.shots = [];
   G.amps = [];
+  G.lightCount = 0; // townsfolk in light detail right now (detail.js)
+  resetDetail();
   G.maulings = []; // people dragged down by the dead (mauling.js) // amputation attempts this run (amputation.js)
   G.clock = 0;
   G.kills = 0;

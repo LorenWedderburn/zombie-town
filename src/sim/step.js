@@ -1,5 +1,6 @@
 // One simulation tick for the whole world.
 import { G } from "../state.js";
+import { detailTick, lightTick } from "./detail.js";
 import { DAY, DT, TS, dist, pick, rnd } from "../core.js";
 import { P } from "../settings.js";
 import { RULES } from "../rules.js";
@@ -43,6 +44,7 @@ function step() {
   applyActions();
   G.clock += DT;
   hash();
+  detailTick();
   G.radioT -= DT;
   if (
     Math.floor(G.clock / (DAY / 24)) !== Math.floor((G.clock - DT) / (DAY / 24))
@@ -94,6 +96,10 @@ function step() {
   for (const a of G.ag) {
     if (a.dead) continue;
     if (a.inCar && !a.name) continue;
+    if (a.light) {
+      lightTick(a); // far from anything that matters: a timetable, not a walk (detail.js)
+      continue;
+    }
     if (a.type === "s") {
       if (a.hidBite) hiddenTick(a);
       if (a.type === "s") {

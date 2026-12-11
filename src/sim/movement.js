@@ -166,6 +166,8 @@ function hash() {
   } else for (const k of used) G.grid[k].length = 0;
   used = [];
   for (const a of G.ag) {
+    // light-detail townsfolk are out of everyone's reach by definition (detail.js), so leave them out
+    if (a.light) continue;
     const k =
       Math.min(GH - 1, (a.y / CS) | 0) * GW + Math.min(GW - 1, (a.x / CS) | 0);
     if (!G.grid[k].length) used.push(k);
