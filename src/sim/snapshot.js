@@ -3,6 +3,7 @@
 // snapshot: positions every frame, slower-changing things (windows, the selected survivor's file)
 // less often, and the town itself once per run. Nothing here changes the simulation or draws on its
 // random numbers, so taking snapshots never affects a run.
+import { bodyLine, load, room } from "./body.js";
 import { G } from "../state.js";
 import { DAY, bid, map } from "../core.js";
 import { KNOW, KNOWL } from "./awareness.js";
@@ -187,6 +188,12 @@ function fileView(s) {
     fatigue: s.fatigue,
     dread: s.dread || 0,
     inv: { ...s.inv },
+    ageGroup: s.ageGroup,
+    body: s.body ? { ...s.body } : null,
+    bodyLine: bodyLine(s),
+    backpack: !!s.backpack,
+    load: load(s),
+    room: room(s),
     kills: s.kills,
     memories: (s.memories || [])
       .slice(-RULES.memories.fileShows)

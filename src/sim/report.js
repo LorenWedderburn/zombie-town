@@ -1,4 +1,5 @@
 // Builds the end-of-run report: outcome, timeline, fates, awards, bonds and notable moments.
+import { capacity } from "./body.js";
 import { knowledgeReport } from "./knowledge.js";
 import { ampReport } from "./amputation.js";
 import { maulingReport } from "./mauling.js";
@@ -52,6 +53,9 @@ function buildReport() {
   tl.sort((a, b) => a.c - b.c);
   const fates = G.S.map((s) => ({
     name: `${s.name}, ${s.age}`,
+    body: s.body
+      ? `${s.ageGroup}: speed ${s.body.speed}, strength ${s.body.strength}, stamina ${s.body.stamina}, health ${s.body.health}, carries ${capacity(s).toFixed(1)} kg`
+      : "",
     col: s.col,
     alive: alive(s) || (s.type === "i" && !s.gone),
     fate:
@@ -326,7 +330,7 @@ function reportText(r) {
     "WHAT HAPPENED TO EVERYONE",
     ...r.fates.map(
       (f) =>
-        `${f.name}: ${f.fate}. Kills ${f.kills}, helped others ${f.helped} times, saved ${f.saved}. Understood: ${f.knew}`,
+        `${f.name}: ${f.fate}. Kills ${f.kills}, helped others ${f.helped} times, saved ${f.saved}. Understood: ${f.knew}. Body: ${f.body}`,
     ),
     "",
     "AWARDS",

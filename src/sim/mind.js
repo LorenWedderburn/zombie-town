@@ -25,7 +25,7 @@ import {
 } from "./movement.js";
 import { FAMILY, alive, has, rel, trust } from "./people.js";
 import { bandage, infect, offer } from "./social.js";
-import { darkness, hour, log, say } from "./time.js";
+import { darkness, dayNo, hour, log, say } from "./time.js";
 import { note } from "./journal.js";
 import { pickCar } from "./vehicles.js";
 import { noise, setCurtains } from "./windows.js";
@@ -50,6 +50,7 @@ import {
 } from "./holing-up.js";
 import { grudge, knock, leaveBehind, tookLast } from "./grudges.js";
 import { persuade } from "./sickness.js";
+import { canTake, isChild, tooFar } from "./body.js";
 
 const TH = {
   food: [
@@ -159,6 +160,7 @@ const canUse = (s, l) =>
       rel(l.owner, s).t >= RULES.trust.letIn;
 const overrun = (l) =>
   zInside(l) > 0 || (l.bar === 0 && zNear(l.cx, l.cy, 5) > 3);
+const SUPPLY = new Set(["food", "water", "meds", "planks", "arm"]);
 function think(s) {
   const night = darkness() > 0.5,
     fk = has(s, "Cowardly")
@@ -170,19 +172,30 @@ function think(s) {
     opts = [];
   holeUp(s);
   const hv = haven(s),
-    scared = spooked(s);
+    scared = spooked(s),
+    child = isChild(s);
+  let far = null; // the best place they didn't go, because it's too far from someone they look after
   const best = (key, w) => {
+    if (key !== "guns" && !canTake(s, key, 1)) return null; // no room to carry any
     let bb = null,
       bs = 0;
     for (const l of G.L) {
       if (
         !(l.stock[key] > 0) ||
         !canUse(s, l) ||
-        (s.noPath && s.noPath[l.id] > G.clock)
+        (s.noPath && s.noPath[l.id] > G.clock) ||
+        (child && l !== hv && l !== s.home) // children only fetch from home
       )
         continue;
-      const d = Math.hypot(l.cx - s.x, l.cy - s.y),
-        dz = zNear(l.cx, l.cy, RULES.decisions.zombiesNearPlace),
+      const d = Math.hypot(l.cx - s.x, l.cy - s.y);
+      if (l !== hv && l !== s.home) {
+        const dep = tooFar(s, d);
+        if (dep) {
+          if (!far || d < far.d) far = { l, d, dep };
+          continue;
+        }
+      }
+      const dz = zNear(l.cx, l.cy, RULES.decisions.zombiesNearPlace),
         v =
           (w *
             (l.kind === "field" && has(s, "Farmer")
@@ -223,7 +236,7 @@ function think(s) {
     add("meds", best("meds", (1 - s.hp / 100) * RULES.decisions.meds));
   const kn = KNOW(s),
     bold = has(s, "Brave") || has(s, "Ex-cop");
-  if (kn === 2 || (kn === 1 && bold)) {
+  if (!child && (kn === 2 || (kn === 1 && bold))) {
     if (!s.gun && !has(s, "Cowardly"))
       add(
         "arm",
@@ -240,6 +253,7 @@ function think(s) {
     hv.win &&
     hv.win.some((i) => G.WIN.get(i).planks < RULES.searching.planksPerJob);
   if (
+    !child &&
     kn > 0 &&
     (hv.bar < 100 || (kn === 2 && winsToBoard)) &&
     s.inv.planks < RULES.decisions.planksBelow
@@ -254,13 +268,14 @@ function think(s) {
       ),
     );
   if (
+    !child &&
     kn > 0 &&
     s.inv.planks >= RULES.searching.planksPerJob &&
     (hv.bar < 100 || (kn === 2 && winsToBoard))
   )
     opts.push({ kind: "fortify", b: hv, v: RULES.decisions.fortify });
   // before they understand: check on 'sick' strangers, carry on with normal life, care for bitten loved ones
-  if (kn === 0 && (bold || has(s, "Medic")) && !believes(s, "bite")) {
+  if (!child && kn === 0 && (bold || has(s, "Medic")) && !believes(s, "bite")) {
     const z = nearest(
       s,
       RULES.decisions.checkRange,
@@ -520,6 +535,20 @@ function think(s) {
   else opts.push({ kind: "patrol", v: RULES.decisions.patrol });
   opts.sort((a, b) => b.v - a.v);
   const o = opts[0];
+  // a family decision shaped by a child or elderly relative: not going that far from them
+  if (
+    far &&
+    !SUPPLY.has(o.kind) &&
+    !(dayNo() < (s.farDay ?? -99) + RULES.body.farLogDays)
+  ) {
+    s.farDay = dayNo();
+    log(
+      s,
+      `${s.first} won't walk all the way to ${far.l.name}, not with ${far.dep.first} at home.`,
+      0,
+      "family",
+    );
+  }
   if (s.goal && s.goal.kind === "carry") return;
   const same =
     s.goal && s.goal.kind === o.kind && s.goal.b === o.b && s.goal.p === o.p;
@@ -820,6 +849,23 @@ function arrive(s) {
   s.status =
     g.kind === "fortify" ? "Boarding up the doors" : "Searching " + b.name;
 }
+// left something behind because they couldn't carry any more
+const LEFTWORD = {
+  food: "food",
+  water: "water",
+  meds: "bandages",
+  ammo: "ammunition",
+  planks: "planks",
+};
+function carried(s, b, k) {
+  log(
+    s,
+    `${s.first} had to leave ${LEFTWORD[k]} behind at ${b.name}: couldn't carry any more.`,
+    0,
+    "carry",
+  );
+  say(s, pick(["Can't carry any more.", "My arms are full.", "No room left."]));
+}
 function finish(s) {
   const g = s.goal,
     b = g.b,
@@ -830,9 +876,12 @@ function finish(s) {
         ? RULES.traits.Farmer.harvest
         : 1;
   let got = "",
-    item = null;
+    item = null,
+    left = null;
   const take = (k, n) => {
-    const q = Math.min(st[k], Math.round(n * m));
+    const want = Math.min(st[k], Math.round(n * m)),
+      q = canTake(s, k, want);
+    if (q < want) left = left || k;
     st[k] -= q;
     s.inv[k] += q;
     if (q) item = item || k;
@@ -917,7 +966,9 @@ function finish(s) {
       `${s.first} ${b.kind === "field" ? "harvested" : "found"} ${got} at ${b.name}.`,
     );
     say(s, `Got ${got}.`);
-  } else {
+    if (left) carried(s, b, left);
+  } else if (left) carried(s, b, left);
+  else {
     say(s, `Nothing left at ${b.name}.`);
     diaryPickedClean(s, b);
     log(s, `${s.first} found ${b.name} picked clean.`);

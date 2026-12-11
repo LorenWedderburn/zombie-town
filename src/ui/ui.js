@@ -110,17 +110,19 @@ function fileUI() {
       .slice(0, 8);
   $("fTop").innerHTML =
     `<h2><span class="dot" style="--k:${s.col}"></span>${esc(s.name)}</h2>
-  <div class="who">${s.age} · ${esc(f.jobTitle || "")}</div>
+  <div class="who">${s.age} (${f.ageGroup || "adult"}) · ${esc(f.jobTitle || "")}</div>
   <p class="bio">${esc(f.bio || "")}</p>
   <div class="fam">${esc(s.sur)} household · home: ${esc(f.home.name)} (barricade ${Math.round(f.home.bar)}%)</div>
   <div class="traits">${f.traits.map((t) => `<span class="tag">${esc(t)}</span>`).join("")}${f.gun ? '<span class="tag">Armed</span>' : ""}</div>
   <div class="tdesc">${f.traits.map((t) => `<div><b>${esc(t)}:</b> ${esc(TRAITDESC[t] || "")}</div>`).join("")}</div>
   <div class="goal">${esc(status(s))}</div><div class="fam">Understanding: ${f.know}${s.type === "i" ? " · bitten" : ""}${f.hidBite ? " · hiding a bite" : ""}${f.amp ? ` · lost ${f.amp === "arm" ? "an arm" : "a leg"} (amputated day ${f.ampDay})` : ""}${f.haven ? ` · holed up at ${esc(f.haven)}` : ""}</div><div class="fam">${esc(f.belief)}</div>
   <div class="fam">${character(f)}</div>
+  ${bodyHTML(f)}
   ${f.clothes ? `<div class="fam">Wearing ${f.clothes.sleeves === "long" ? "long sleeves" : "short sleeves"} and ${f.clothes.legs}${f.hidBite ? ` · bite on the ${f.biteSpot}, ${f.biteCovered ? "covered" : "on show"}` : ""}</div>` : ""}
   ${s.th && s.type === "s" ? `<div class="thought">“${esc(s.th)}”</div>` : '<div style="height:10px"></div>'}
   <div class="bars">${barHTML("Knows", f.aw, "#ffd34d").replace(`<em>${Math.round(f.aw)}</em>`, `<em></em>`)}${barHTML("Health", Math.max(0, s.hp), "#e8584a")}${barHTML("Hunger", s.hunger, "#e0a94a")}${barHTML("Thirst", s.thirst, "#5aa9e6")}${barHTML("Tiredness", f.fatigue, "#9b8be0")}${barHTML("Fear", f.fear, "#d46fb0")}${barHTML("Dread", f.dread, "#8a5f9e")}</div>
   <div class="inv"><span class="tag">Food ${inv.food}</span><span class="tag">Water ${inv.water}</span><span class="tag">Bandages ${inv.meds}</span><span class="tag">Ammo ${inv.ammo}</span><span class="tag">Planks ${inv.planks}</span><span class="tag">Kills ${f.kills}</span></div>
+  ${carryHTML(f)}
   <h3>Memories</h3>${memoriesHTML(f)}`;
   $("fRel").innerHTML = `<h3>Relationships</h3><div class="rels">${others
     .map((r) => {
@@ -130,6 +132,28 @@ function fileUI() {
     .join("")}</div>
   <p class="note">Bars show how much ${esc(s.first)} trusts each person.</p>`;
   journalUI(s);
+}
+// age group, body in words, and every stat as a small bar behind a toggle
+function bodyHTML(f) {
+  if (!f.body) return "";
+  const bars = Object.entries(f.body)
+    .map(([k, v]) =>
+      barHTML(k[0].toUpperCase() + k.slice(1), v * 10, "#7fbf7f").replace(
+        `<em>${v * 10}</em>`,
+        `<em>${v}</em>`,
+      ),
+    )
+    .join("");
+  return `<div class="fam">${esc(f.bodyLine || "Nothing unusual about their health.")} <a href="#" class="statsTog" onclick="this.parentNode.nextElementSibling.hidden=!(window.__ztStats=!window.__ztStats);return false">stats</a></div><div class="bars"${window.__ztStats ? "" : " hidden"}>${bars}</div>`;
+}
+function carryHTML(f) {
+  if (!f.room) return "";
+  const r = f.room,
+    cap = r.pockets + r.backpack + r.arms,
+    parts = ["pockets", f.backpack ? "backpack" : "", "arms"]
+      .filter(Boolean)
+      .join(", ");
+  return `<div class="fam">Carrying ${f.load.toFixed(1)} of ${cap.toFixed(1)} kg (${parts}${f.backpack ? "" : "; no backpack"})</div>`;
 }
 // The event log: new lines go on top without rebuilding the rest, so you can scroll back and
 // read older entries while the run carries on (rebuilding it every line made that impossible).

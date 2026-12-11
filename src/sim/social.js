@@ -14,6 +14,7 @@ import { turnedAway } from "./encounters.js";
 import { biteSpot, hideBite, willHide } from "./secrets.js";
 import { consider, turnedAnyway } from "./amputation.js";
 import { sound } from "./sounds.js";
+import { healMul } from "./body.js";
 import { killNote, note } from "./journal.js";
 import { officersTalk, sawKill, talk } from "./knowledge.js";
 import {
@@ -87,7 +88,8 @@ function bandage(s, o) {
   o.hp = Math.min(
     100,
     o.hp +
-      (has(s, "Medic") ? RULES.traits.Medic.bandage : RULES.healing.bandage),
+      (has(s, "Medic") ? RULES.traits.Medic.bandage : RULES.healing.bandage) *
+        healMul(o),
   );
   trust(o, s, RULES.trust.bandageReceiver);
   trust(s, o, RULES.trust.bandageGiver);

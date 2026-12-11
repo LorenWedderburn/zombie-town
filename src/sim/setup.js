@@ -23,6 +23,7 @@ import { spawnVehicles } from "./vehicles.js";
 import { genTown } from "../world/generate.js";
 import { KIND } from "../world/locations.js";
 import { resetDetail } from "./detail.js";
+import { townBody } from "./body.js";
 
 // Starts a run from two seeds (see rng.js). The town is rebuilt from its seed every time, so a run
 // never inherits anything (smashed windows, path caches) from the one before. Pass a list of
@@ -289,6 +290,7 @@ function reset(townSeed, runSeed, replay = []) {
           Math.hypot(b.cx - h.cx, b.cy - h.cy),
       )
       .slice(0, n);
+  const school = G.L.find((l) => l.kind === "school");
   for (let i = 0; i < P.civ; i++) {
     const home = pick(
         chomes.length ? chomes : G.L.filter((l) => l.kind === "house"),
@@ -314,9 +316,11 @@ function reset(townSeed, runSeed, replay = []) {
       eveD: 0,
       eve: null,
     });
+    townBody(c);
+    if (c.ageGroup === "child" && school) c.job = school;
     G.ag.push(c);
   }
-  staffHospital(G.ag.filter((a) => a.type === "c"));
+  staffHospital(G.ag.filter((a) => a.type === "c" && a.ageGroup === "adult"));
   const st = G.L.find((l) => l.kind === "police");
   if (st)
     for (const n of COPS) {

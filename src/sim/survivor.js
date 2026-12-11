@@ -29,6 +29,14 @@ import { random } from "../rng.js";
 import { RULES } from "../rules.js";
 import { diaryEat } from "./diary.js";
 import { fleeMul, shotMul, walkMul } from "./amputation.js";
+import {
+  fightMul,
+  healMul,
+  runPace,
+  starveMul,
+  tireMul,
+  walkPace,
+} from "./body.js";
 import { sleepTick, stirs } from "./sleep.js";
 import { pinnedTick, rescueTick } from "./mauling.js";
 import { believes } from "./knowledge.js";
@@ -56,10 +64,11 @@ function survivor(s, night) {
               ? RULES.traits["Night owl"].tire
               : s.guarding
                 ? RULES.needs.tireOnWatch
-                : RULES.needs.tire),
+                : RULES.needs.tire) *
+            tireMul(s),
       );
   if (s.hunger >= 100 || s.thirst >= 100) {
-    s.hp -= dd * RULES.needs.starveDamage;
+    s.hp -= dd * RULES.needs.starveDamage * starveMul(s);
     if (s.hp <= 0) {
       turn(s, "starved and rose again");
       return;
@@ -88,7 +97,8 @@ function survivor(s, night) {
     s.hp = Math.min(
       100,
       s.hp +
-        (has(s, "Medic") ? RULES.traits.Medic.bandage : RULES.healing.bandage),
+        (has(s, "Medic") ? RULES.traits.Medic.bandage : RULES.healing.bandage) *
+          healMul(s),
     );
     say(s, "Patched myself up.");
   }
@@ -173,7 +183,9 @@ function survivor(s, night) {
         s,
         (has(s, "Athlete")
           ? RULES.traits.Athlete.fleeSpeed
-          : RULES.combat.fleeSpeed) * fleeMul(s),
+          : RULES.combat.fleeSpeed) *
+          fleeMul(s) *
+          runPace(s),
       );
       dropGoal(s);
       fled(s, z);
@@ -256,6 +268,7 @@ function survivor(s, night) {
         (has(s, "Brave")
           ? RULES.traits.Brave.punchKill
           : RULES.combat.punchKill) *
+          fightMul(s) *
           (believes(s, "head")
             ? RULES.knowledge.headPunch
             : believes(s, "body")
@@ -285,7 +298,9 @@ function survivor(s, night) {
         s,
         (has(s, "Athlete")
           ? RULES.traits.Athlete.fleeSpeed
-          : RULES.combat.fleeSpeed) * fleeMul(s),
+          : RULES.combat.fleeSpeed) *
+          fleeMul(s) *
+          runPace(s),
       );
       fled(s, z);
       if (s.goal && s.goal.kind !== "escort") dropGoal(s);
@@ -302,9 +317,9 @@ function survivor(s, night) {
     s.fleeT -= DT;
     slide(
       s,
-      has(s, "Athlete")
+      (has(s, "Athlete")
         ? RULES.traits.Athlete.keepRunningSpeed
-        : RULES.combat.keepRunningSpeed,
+        : RULES.combat.keepRunningSpeed) * runPace(s),
     );
     s.status = "Running!";
     return;
@@ -458,7 +473,8 @@ function survivor(s, night) {
           ? RULES.traits.Athlete.walk
           : RULES.walking.survivor) *
         (night ? RULES.walking.nightSlowdown : 1) *
-        walkMul(s),
+        walkMul(s) *
+        walkPace(s),
     );
     if (done && s.goal.b && inL(s, s.goal.b)) arrive(s);
     else if (done && s.goal.p) s.thinkT = 0.4;

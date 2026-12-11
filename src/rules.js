@@ -755,6 +755,63 @@ const RULES = {
     persuasion: [1, 10], // how good they are at talking people round
   },
 
+  // ---- Bodies: age groups and physical stats (src/sim/body.js) ----
+  // Everyone is a child, an adult or elderly. Age sets the range each stat is rolled from (1 to
+  // 10); 5 or 6 is ordinary. Each stat nudges things by a few per cent a point either side of that.
+  body: {
+    childUnder: 16, // younger than this is a child
+    elderlyFrom: 67, // this age and older is elderly
+    mid: 5.5, // the ordinary value of a stat: no effect either way
+    ranges: {
+      child: {
+        speed: [6, 9],
+        strength: [1, 3],
+        stamina: [5, 8],
+        health: [5, 8],
+      },
+      adult: {
+        speed: [4, 8],
+        strength: [4, 8],
+        stamina: [4, 8],
+        health: [5, 9],
+      },
+      elderly: {
+        speed: [2, 5],
+        strength: [2, 5],
+        stamina: [2, 5],
+        health: [2, 6],
+      },
+    },
+    walkPer: 0.05, // walking speed per point of speed (speed 9 walks about 17% faster than speed 5.5)
+    runPer: 0.06, // running speed per point of speed...
+    runStaminaPer: 0.03, // ...and per point of stamina
+    fightPer: 0.12, // chance of putting a zombie down bare-handed, per point of strength
+    tirePer: 0.06, // tiredness gained, per point of stamina below ordinary (more stamina, slower)
+    healPer: 0.06, // health back from a bandage, per point of health
+    starvePer: 0.08, // damage from starving, per point of health below ordinary
+    // townsfolk: share of each age group, and how much their walking speed changes
+    townAges: { child: 0.18, adult: 0.62, elderly: 0.2 },
+    townPace: { child: 1.1, adult: 1, elderly: 0.8 },
+    // families with a child or an elderly member at home don't go far for supplies
+    familyRange: 70, // tiles: the furthest a parent or carer walks for supplies...
+    desperateAt: 80, // ...unless hunger or thirst is past this
+    farLogDays: 3, // the log mentions it at most once every this many days per person
+    // ages: parents of a 3+ household, and how old their children can be
+    parentAge: [28, 66],
+    childAgeGap: [20, 42], // children are this many years younger than the older parent
+  },
+
+  // ---- Carrying: weight limits, set by strength (src/sim/body.js) ----
+  // Everything carried has a weight in kilograms. Room comes from pockets, a backpack (if they have
+  // one) and their arms. Session 10 turns the stock counts into real items with their own weights.
+  carry: {
+    weight: { food: 0.5, water: 1, meds: 0.1, ammo: 0.02, planks: 2 }, // kg each
+    pockets: 1.5, // kg anyone fits in their pockets
+    backpackPerStrength: 1.2, // kg a backpack holds, per point of strength
+    armsPerStrength: 0.8, // kg they can carry in their arms, per point of strength
+    backpackChance: { child: 0.6, adult: 0.7, elderly: 0.35 }, // chance they own a backpack
+  },
+
   // ---- Falling ill: what someone with the fever does about it (src/sim/sickness.js) ----
   // A plan is picked by weight: each weight below, plus the character-based extra.
   // ---- Mauling: grabbed by several of the dead at once (see src/sim/mauling.js) ----

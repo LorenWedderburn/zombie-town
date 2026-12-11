@@ -3,6 +3,7 @@ import { G } from "../state.js";
 import { clamp, pick, ri, rnd } from "../core.js";
 import { random } from "../rng.js";
 import { RULES } from "../rules.js";
+import { giveBody } from "./body.js";
 
 const FIRST = [
   "Maya",
@@ -195,12 +196,15 @@ function profiles(house) {
       m[0].age = a;
       m[1].age = clamp(a + ri(-6, 6), 18, 85);
     } else {
-      const a = ri(42, 66);
+      const a = ri(...RULES.body.parentAge),
+        [g0, g1] = RULES.body.childAgeGap;
       m[0].age = a;
-      m[1].age = clamp(a + ri(-4, 4), 36, 85);
-      for (const c of m.slice(2)) c.age = ri(18, Math.max(19, a - 22));
+      m[1].age = clamp(a + ri(-4, 4), 24, 85);
+      for (const c of m.slice(2)) c.age = ri(Math.max(3, a - g1), a - g0);
     }
+    for (const s of m) giveBody(s);
   }
+  const school = G.L.find((l) => l.kind === "school");
   for (const s of G.S) {
     const pickJob = (kinds) => {
       const c = work.filter((l) => kinds.includes(l.kind));
@@ -208,7 +212,10 @@ function profiles(house) {
     };
     let place = null,
       title = "";
-    if (has(s, "Ex-cop")) {
+    if (s.ageGroup === "child") {
+      title = s.age < 5 ? "Too young for school" : "Pupil";
+      if (s.age >= 5) place = school || null;
+    } else if (has(s, "Ex-cop")) {
       title = s.age > 50 ? "Retired police officer" : "Security guard";
       if (s.age <= 50) place = pickJob(["concourse", "supermarket"]);
     } else if (has(s, "Farmer") && s.home.kind === "farmhouse") {
