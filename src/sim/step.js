@@ -8,6 +8,7 @@ import { arrived, sickTarget } from "./sickness.js";
 import { hiddenTick, secretTurn, secretsHour } from "./secrets.js";
 import { ampHour } from "./amputation.js";
 import { herdTurn, moan, zombieDrift } from "./sounds.js";
+import { wake } from "./sleep.js";
 import { applyActions } from "./actions.js";
 import { radioTick, report, witness } from "./awareness.js";
 import { civRoutine } from "./civilians.js";
@@ -111,6 +112,13 @@ function step() {
       continue;
     }
     // being marched to the station in handcuffs, or locked in the cells there: they can't move or bite
+    // (a survivor holding them down lets go if they're no longer able to: see encounters.js)
+    if (
+      a.held &&
+      a.held.held !== a &&
+      !(a.held.holding === a && a.held.type === "s" && !a.held.gone)
+    )
+      a.held = null;
     if (a.type === "z" && (a.held || inCells(a))) continue;
     if (a.type === "z") {
       const n = sense(
@@ -138,6 +146,7 @@ function step() {
         a.a = Math.atan2(v.y - a.y, v.x - a.x) + rnd(-0.25, 0.25);
         if (n[1] < RULES.zombies.reach && a.cd <= 0) {
           a.cd = rnd(...RULES.zombies.attackGap);
+          if (v.name) wake(v, "bitten"); // nobody sleeps through that (sleep.js)
           if (random() < P.bite / 100) {
             a.p0 = false;
             // bitten while still trying to reach someone they loved

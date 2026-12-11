@@ -73,12 +73,20 @@ const TRAITS = [
   "Cowardly",
   "Medic",
   "Scavenger",
-  "Night owl",
   "Ex-cop",
   "Athlete",
   "Generous",
   "Selfish",
   "Farmer",
+];
+// everyone also has one sleep habit (see sleep.js), shown with their traits
+const SLEEP = [
+  "Sleeps well",
+  "Light sleeper",
+  "Heavy sleeper",
+  "Night owl",
+  "Early riser",
+  "Up in the night",
 ];
 const CLASH = [
   ["Brave", "Cowardly"],
@@ -96,6 +104,11 @@ const TRAITDESC = {
   Generous: "quick to share what they have",
   Selfish: "slow to share, may steal when desperate",
   Farmer: "harvests more from the fields",
+  "Light sleeper": "wakes at the slightest sound",
+  "Heavy sleeper": "sleeps through almost anything",
+  "Sleeps well": "wakes if something comes close",
+  "Early riser": "up at first light, whatever happened in the night",
+  "Up in the night": "gets up in the small hours for the loo",
 };
 const TRAITLINE = {
   Brave: "Not one to back down.",
@@ -108,6 +121,11 @@ const TRAITLINE = {
   Generous: "Would give you the shirt off their back.",
   Selfish: "Looks after number one.",
   Farmer: "Has worked the land for years.",
+  "Light sleeper": "Wakes if a floorboard creaks.",
+  "Heavy sleeper": "Could sleep through a thunderstorm.",
+  "Sleeps well": "",
+  "Early riser": "Up with the lark.",
+  "Up in the night": "Never sleeps through the night.",
 };
 const PERSONA = [
   ["warm", "reserved"],
@@ -220,7 +238,10 @@ function profiles(house) {
       .map((p) => pick(p));
     s.bio =
       `${s.first} is ${s.persona[0]} and ${s.persona[1]}, and ${pick(HOBBY)}. ` +
-      s.traits.map((t) => TRAITLINE[t] || "").join(" ");
+      s.traits
+        .map((t) => TRAITLINE[t])
+        .filter(Boolean)
+        .join(" ");
   }
 }
 
@@ -268,6 +289,16 @@ function traits() {
       )
     )
       t.push(u);
+  }
+  // and a sleep habit
+  const w = RULES.sleep.habits;
+  let r = random() * SLEEP.reduce((a, k) => a + w[k], 0);
+  for (const k of SLEEP) {
+    r -= w[k];
+    if (r < 0) {
+      t.push(k);
+      break;
+    }
   }
   return t;
 }

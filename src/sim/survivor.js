@@ -29,6 +29,7 @@ import { random } from "../rng.js";
 import { RULES } from "../rules.js";
 import { diaryEat } from "./diary.js";
 import { fleeMul, shotMul, walkMul } from "./amputation.js";
+import { sleepTick, stirs } from "./sleep.js";
 import { believes } from "./knowledge.js";
 import { remember } from "./memories.js";
 
@@ -100,6 +101,7 @@ function survivor(s, night) {
     return;
   }
   if (s.thT > 0) s.thT -= DT;
+  sleepTick(s, DT); // habits that get them up in the night (sleep.js)
   s.cd -= DT;
   s.shareCD -= DT;
   s.askCD -= DT;
@@ -115,7 +117,9 @@ function survivor(s, night) {
           ? RULES.combat.sightOnWatch
           : RULES.combat.sightNight
       : RULES.combat.sightDay,
-    n = nearest(s, sight, (b) => b.type === "z");
+    seen = nearest(s, sight, (b) => b.type === "z"),
+    // asleep, they only notice it if they wake (sleep.js)
+    n = seen && s.sleeping && !stirs(s, seen[1], DT) ? null : seen;
   const kn = KNOW(s);
   if (n) s.zSeenT = G.clock; // when they last saw one of the dead (see holing-up.js)
   // how many of the dead are in sight: a lone figure is confusing, a group is alarming

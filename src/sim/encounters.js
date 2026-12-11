@@ -20,12 +20,14 @@
 // Townsfolk (civilians) are untouched for now: they already just stare until grabbed or warned.
 import { G } from "../state.js";
 import { DAY, DT, clamp, dist, pick } from "../core.js";
-import { KNOW, learn } from "./awareness.js";
+import { KNOW, learn, report } from "./awareness.js";
+import { infect } from "./social.js";
+import { bid, ti } from "../core.js";
 import { dropGoal } from "./mind.js";
 import { each, los, slide } from "./movement.js";
 import { FAMILY, alive, has, rel } from "./people.js";
 import { log, say } from "./time.js";
-import { note } from "./journal.js";
+import { BOOK, note } from "./journal.js";
 import { random } from "../rng.js";
 import { RULES } from "../rules.js";
 
@@ -105,12 +107,15 @@ const nameOf = (z) => (z.first ? z.first : null);
 
 function start(s, z, kn, b) {
   const help = goesToHelp(s, b);
+  const close = b === "family" || b === "friend";
   s.conf = {
     z,
     b,
     help,
-    t: kn === 2 ? E.knowsLongest : E.longest,
+    // family and friends take far longer to accept it
+    t: kn === 2 ? E.knowsLongest : close ? E.familyLongest : E.longest,
     hp: s.hp,
+    act: close && kn < 2 ? tryWhat(s, z) : null,
   };
   if (s.sleeping) s.sleeping = false;
   dropGoal(s);
@@ -159,7 +164,24 @@ function start(s, z, kn, b) {
 // The moment it lands. `how` is "saw" (worked it out), "hurt" (it attacked them) or "first"
 // (no confusion at all: they saw what someone they knew had become straight away).
 function realise(s, z, b, how) {
+  const c = s.conf;
   s.conf = null;
+  letGo(s);
+  // they meant to shut them in: get out and wedge the door behind them
+  if (c && c.act === "lock" && how !== "hurt" && z.type === "z" && !z.jail) {
+    const l = G.L[bid[ti(z)]];
+    if (l && l.kind !== "field" && bid[ti(s)] === l.id) {
+      z.jail = l;
+      log(
+        s,
+        `${s.first} got out of ${l.name} and wedged the door shut on ${nameOf(z) || "it"}.`,
+        1,
+        "shutIn",
+      );
+      note(s, "shutIn", { o: z, place: l.name });
+      say(s, "Stay in there. I'm sorry. I'm so sorry.");
+    }
+  }
   const nm = nameOf(z);
   learn(s, E.learn[b]);
   s.fear = Math.max(s.fear, E.fearOnRealising[b]);
@@ -236,14 +258,16 @@ function confusedTick(s, z, d) {
   c.t -= DT;
   const per = 1 + ((s.perception ?? 5) - 5) * E.perceptionSpeedsUp;
   const rate =
+    (c.b === "family" || c.b === "friend" ? E.denial : 1) *
     E.realisePerSecond *
     (1 + (1 - looks(z)) * E.rotSpeedsUp) *
     (d < E.closeUp ? E.closeUpBoost : 1) *
     Math.max(0.2, per);
-  if (s.hp < c.hp) {
+  if (s.hp < c.hp || s.type !== "s") {
     realise(s, z, c.b, "hurt");
     return false;
   }
+  if (c.act && act(s, z, d, c)) return true;
   if (c.t <= 0 || random() < rate * DT) {
     realise(s, z, c.b, "saw");
     return false;
@@ -288,6 +312,97 @@ function missingTick(s) {
       x.noted = true;
       note(s, "missing", { o: x.z });
     }
+}
+
+// What a confused family member or friend tries, by who they are: hold them down (the brave and the
+// trained), shut them in (anyone indoors with them), ring 999 (the frightened most of all), or just
+// plead with them. Returns "hold", "lock", "call" or "plead".
+function tryWhat(s, z) {
+  const T = E.tries,
+    indoors = bid[ti(z)] >= 0 && bid[ti(z)] === bid[ti(s)];
+  const w = {
+    hold: has(s, "Cowardly")
+      ? 0
+      : T.hold +
+        (has(s, "Brave") ? T.holdBrave : 0) +
+        (has(s, "Ex-cop") || has(s, "Medic") ? T.holdTrained : 0),
+    lock: indoors ? T.lock : 0,
+    call: T.call + (has(s, "Cowardly") ? T.callCowardly : 0),
+    plead: T.plead,
+  };
+  let r = random() * (w.hold + w.lock + w.call + w.plead);
+  for (const k of ["hold", "lock", "call", "plead"]) {
+    r -= w[k];
+    if (r < 0) return k;
+  }
+  return "plead";
+}
+
+// Doing it, each tick while confused. Returns true if it steered them this tick.
+function act(s, z, d, c) {
+  const nm = nameOf(z) || "them";
+  if (c.act === "call" && !c.done) {
+    c.done = true;
+    report(E.callReport.weight, E.callReport.chance);
+    log(
+      s,
+      `${s.first} rang 999: "It's ${nm}. Something's wrong, they're not themselves. Please hurry."`,
+      1,
+      "call999",
+    );
+    note(s, "rang999", { o: z });
+    say(s, "Ambulance, please. Please hurry.");
+    return false;
+  }
+  if (c.act === "hold") {
+    if (s.holding !== z) {
+      if (d > E.reachOutAt || z.held || z.jail) return false; // walk up first (the usual approach)
+      s.holding = z;
+      z.held = s;
+      log(
+        s,
+        `${s.first} got hold of ${nm} and held them down, begging them to stop.`,
+        1,
+        "hold",
+      );
+      note(s, "heldDown", { o: z });
+      say(s, `${nm}! Stop it! It's me!`);
+    }
+    s.status = `Holding ${nm} down`;
+    if (random() < E.holdBite * DT) {
+      letGo(s);
+      log(s, `${nm} bit ${s.first} through their arm.`, 0, "bite");
+      infect(s);
+    }
+    return true;
+  }
+  return false;
+}
+Object.assign(BOOK, {
+  shutIn: (s, t, { o, place }) => [
+    `Shut ${o.first || "it"} in at ${place}. Wedged the door.`,
+    "despair",
+    4,
+    ["I can hear them in there.", "What else could I do?"],
+  ],
+  rang999: (s, t, { o }) => [
+    `Rang 999 about ${o.first || "them"}.`,
+    "fear",
+    3,
+    ["They said someone would come.", "Nobody's coming, are they?"],
+  ],
+  heldDown: (s, t, { o }) => [
+    `Held ${o.first || "them"} down. They wouldn't stop.`,
+    "fear",
+    4,
+    ["They didn't know me.", "Their skin was so cold."],
+  ],
+});
+function letGo(s) {
+  if (s.holding) {
+    if (s.holding.held === s) s.holding.held = null;
+    s.holding = null;
+  }
 }
 
 export {

@@ -698,6 +698,20 @@ const RULES = {
     most: 0.95, // the chance never goes above this
     // while confused
     longest: 9, // seconds (an in-game hour is 25) before it sinks in, at the latest
+    familyLongest: 25, // ...for family and friends (about an in-game hour)
+    denial: 0.35, // family and friends realise this much more slowly
+    // what a confused family member or friend tries (weights, picked by who they are)
+    tries: {
+      hold: 0.6, // hold them down (never the Cowardly)...
+      holdBrave: 1.5, // ...more likely if Brave
+      holdTrained: 1, // ...or an Ex-cop or a Medic
+      lock: 1, // shut them in and wedge the door, if indoors with them
+      call: 0.8, // ring 999...
+      callCowardly: 1, // ...more likely if Cowardly
+      plead: 1, // just plead with them
+    },
+    holdBite: 0.12, // chance per second of being bitten while holding them down
+    callReport: { weight: 2, chance: 1 }, // a 999 call counts towards the radio like this
     knowsLongest: 3, // ...for someone who already knows the truth
     realisePerSecond: 0.12, // chance each second that it sinks in...
     rotSpeedsUp: 3, // ...up to 1 + this times faster the deader they look
@@ -742,6 +756,41 @@ const RULES = {
 
   // ---- Falling ill: what someone with the fever does about it (src/sim/sickness.js) ----
   // A plan is picked by weight: each weight below, plus the character-based extra.
+  // ---- Sleep: how hard it is to wake someone (see src/sim/sleep.js) ----
+  sleep: {
+    range: 5, // tiles: one of the dead closer than this can wake a sleeper
+    perSecond: 0.008, // chance per second of waking with it at the edge of that range...
+    closeBoost: 5, // ...rising to 1 + this times as likely right beside the bed
+    light: 5, // a Light sleeper is this many times as likely to wake
+    heavy: 0.25, // a Heavy sleeper this many times
+    exhaustedAt: 70, // tiredness from which they sleep like a log...
+    exhausted: 0.4, // ...this many times as likely to wake
+    restedAt: 25, // tiredness below which they've slept enough...
+    rested: 2, // ...and wake this many times as easily
+    knows: 1.5, // people who know what's out there sleep lighter
+    wokeBy: {
+      something: "with a start, sure something was in the room",
+      bitten: "to teeth in their arm",
+      scream: "to a scream",
+      gun: "to a gunshot",
+      smash: "to breaking glass",
+      breakIn: "to someone breaking in",
+    },
+    // how common each sleep habit is (everyone has one)
+    habits: {
+      "Sleeps well": 3,
+      "Light sleeper": 1.5,
+      "Heavy sleeper": 1.5,
+      "Night owl": 1,
+      "Early riser": 1,
+      "Up in the night": 1,
+    },
+    upInTheNight: 0.35, // chance per hour, midnight to 5am, that someone who's "Up in the night" gets up
+    earlyRiserAt: 5, // hour an Early riser wakes, if they're not worn out
+    earlyRiserTired: 60, // ...unless their tiredness is above this
+    wokenBy: { scream: true, gun: true, smash: true, breakIn: true }, // sounds that always wake sleepers in reach
+  },
+
   // ---- Sounds and hordes (see src/sim/sounds.js) ----
   sounds: {
     // how far each sound carries, in tiles: the dead inside it head for where it came from

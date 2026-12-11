@@ -24,6 +24,7 @@ import { log } from "./time.js";
 import { BOOK, note } from "./journal.js";
 import { random } from "../rng.js";
 import { RULES } from "../rules.js";
+import { wake } from "./sleep.js";
 
 const R = RULES.sounds;
 
@@ -37,6 +38,8 @@ function sound(x, y, kind, by = null) {
       z.a = Math.atan2(y - z.y, x - z.x) + rnd(-0.3, 0.3);
       z.heardAt = { x, y, until: G.clock + R.followFor };
       z.idle = false;
+    } else if (z.type === "s" && z.sleeping && RULES.sleep.wokenBy[kind]) {
+      wake(z, kind); // a scream, a gunshot or breaking glass wakes anyone in reach (sleep.js)
     } else if (
       by &&
       by !== z &&
