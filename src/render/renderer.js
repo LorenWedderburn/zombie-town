@@ -2,6 +2,7 @@
 import { V, lerp } from "../ui/client.js";
 import { H, T, W, clamp } from "../core.js";
 import { town } from "./town.js";
+import { gpu, gpuDraw } from "./gpu.js";
 import { alive } from "../sim/people.js";
 import { darkAt } from "../sim/time.js";
 import { VK } from "../sim/vehicles.js";
@@ -91,24 +92,8 @@ function drawVehicle(v, X, Y, k, dark) {
   }
   ctx.restore();
 }
-function render() {
-  const dpr = Math.min(2, devicePixelRatio || 1),
-    w = Math.round(cv.clientWidth * dpr),
-    h = Math.round(cv.clientHeight * dpr);
-  if (cv.width !== w || cv.height !== h) {
-    cv.width = w;
-    cv.height = h;
-  }
-  for (const s of V.S) [s.dx, s.dy] = lerp(s.px, s.py, s.x, s.y);
-  const sel = V.S[V.sel];
-  if (cam.follow && sel && !sel.gone) {
-    cam.cx = sel.dx;
-    cam.cy = sel.dy;
-  }
-  const { ox, oy, vw, vh } = view(),
-    k = w / vw,
-    X = (x) => (x - ox) * k,
-    Y = (y) => (y - oy) * k;
+// the town, barricades and windows on this canvas (when the graphics card isn't drawing them)
+function drawBase(ox, oy, vw, vh, k, w, h, X, Y) {
   ctx.imageSmoothingEnabled = false;
   ctx.drawImage(town, ox * T, oy * T, vw * T, (vw * T * h) / w, 0, 0, w, h);
   for (const l of V.L)
@@ -121,7 +106,6 @@ function render() {
       }
     }
   ctx.globalAlpha = 1;
-  const d = darkAt(V.clock);
   for (const wi of V.WIN) {
     const x = wi.i % W,
       y = Math.floor(wi.i / W);
@@ -152,10 +136,38 @@ function render() {
         ctx.fillRect(px, py + k * (0.12 + p * 0.28), k, k * 0.17);
     }
   }
+}
+function render() {
+  const dpr = Math.min(2, devicePixelRatio || 1),
+    w = Math.round(cv.clientWidth * dpr),
+    h = Math.round(cv.clientHeight * dpr);
+  if (cv.width !== w || cv.height !== h) {
+    cv.width = w;
+    cv.height = h;
+  }
+  for (const s of V.S) [s.dx, s.dy] = lerp(s.px, s.py, s.x, s.y);
+  const sel = V.S[V.sel];
+  if (cam.follow && sel && !sel.gone) {
+    cam.cx = sel.dx;
+    cam.cy = sel.dy;
+  }
+  const { ox, oy, vw, vh } = view(),
+    k = w / vw,
+    X = (x) => (x - ox) * k,
+    Y = (y) => (y - oy) * k;
+  const d = darkAt(V.clock),
+    r = Math.max(1.6, k * 0.28);
+  // the town, windows, night and everyone's dots: on the graphics card when we can (gpu.js)
+  if (gpu.ready) {
+    gpuDraw(ox, oy, k, w, h, d, r);
+    ctx.clearRect(0, 0, w, h);
+  } else drawBase(ox, oy, vw, vh, k, w, h, X, Y);
   for (const v of V.cars) drawVehicle(v, X, Y, k, 0);
   if (d > 0) {
-    ctx.fillStyle = `rgba(8,14,40,${d * 0.5})`;
-    ctx.fillRect(0, 0, w, h);
+    if (!gpu.ready) {
+      ctx.fillStyle = `rgba(8,14,40,${d * 0.5})`;
+      ctx.fillRect(0, 0, w, h);
+    }
     ctx.fillStyle = `rgba(255,200,110,${d * 0.3})`;
     for (const s of V.S)
       if (alive(s) && (s.sleeping || s.guarding) && !s.inCar) {
@@ -189,13 +201,14 @@ function render() {
     ctx.stroke();
   }
   ctx.globalAlpha = 1;
-  const r = Math.max(1.6, k * 0.28);
-  for (const [t, c] of [
-    ["c", "#8fb3d9"],
-    ["p", "#3d6bff"],
-    ["i", "#ff8a3d"],
-    ["z", "#9be04a"],
-  ]) {
+  for (const [t, c] of gpu.ready
+    ? []
+    : [
+        ["c", "#8fb3d9"],
+        ["p", "#3d6bff"],
+        ["i", "#ff8a3d"],
+        ["z", "#9be04a"],
+      ]) {
     ctx.fillStyle = c;
     ctx.beginPath();
     const rr = t === "z" ? r * 1.2 : r;

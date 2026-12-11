@@ -92,7 +92,8 @@ src/
     worker.js           the Web Worker the simulation runs in
   render/
     town.js             pre-renders the static map
-    renderer.js         draws agents, barricades, night, labels, bubbles
+    gpu.js              PixiJS: town, windows, night and everyone's dots on the graphics card
+    renderer.js         survivors, cars, labels, bubbles on top (and everything, without WebGL)
   ui/
     client.js           the screen's side: talks to the worker and keeps V, its picture of the run
     ui.js               side panel, survivor file, households, log, controls
@@ -106,6 +107,8 @@ scripts/
 The `sim/` and `world/` folders don't touch the DOM, so you can run and test the simulation in Node.
 
 In the browser the simulation runs in a Web Worker (`src/host/worker.js`), so a slow batch of ticks never freezes the screen. The screen never reads `G`: after each batch the worker sends a snapshot (`src/sim/snapshot.js`) with positions, the event log and the selected survivor's file, and the renderer and side panel draw from `V` in `src/ui/client.js`. Anything you do (hordes, dropped zombies, new towns, the report) is a message to the worker; hordes and dropped zombies are still queued as recorded actions, so replays stay exact. If a browser won't start the worker, the same host runs on the main thread instead. A new screen feature needs its data added to the snapshot.
+
+Drawing uses PixiJS (`src/render/gpu.js`) on the graphics card for the heavy parts: the town picture, windows and barricades, the night, and every townsperson and zombie dot. The few named survivors, cars, street labels and speech bubbles are drawn on the ordinary canvas laid on top (`renderer.js`). If a browser can't start WebGL, `renderer.js` draws everything itself as before. With drawing on the graphics card, the limit on population is now the simulation, not the screen.
 
 ## How the simulation works
 

@@ -4,10 +4,12 @@
 // batch at high speed never makes the screen stutter.
 import "./ui/settings-ui.js";
 import { render } from "./render/renderer.js";
+import { initGPU } from "./render/gpu.js";
 import { SPEEDS } from "./sim/people.js";
 import { firstRun, ui } from "./ui/ui.js";
 import { V, pump, start } from "./ui/client.js";
 
+initGPU(document.getElementById("cv"));
 start();
 firstRun();
 let f = 0;

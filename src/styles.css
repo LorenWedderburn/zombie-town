@@ -108,6 +108,9 @@ header p {
   touch-action: pan-y;
   cursor: pointer;
 }
+.map canvas.gpu {
+  pointer-events: none;
+}
 .hud {
   position: absolute;
   left: 10px;

@@ -28,6 +28,7 @@ const town = document.createElement("canvas");
 town.width = W * T;
 town.height = H * T;
 function drawTown() {
+  town.ver = (town.ver || 0) + 1; // lets gpu.js know to re-upload the picture
   // the speckle on the ground has its own generator, seeded from the town seed: the same town
   // always looks the same, and drawing never touches the simulation's generators
   const rand = mulberry32(V.townSeed ^ 0x5bd1e995);
