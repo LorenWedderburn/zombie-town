@@ -48,33 +48,63 @@ function memoriesHTML(s) {
     .join("")}</ol>`;
 }
 // The personal log, newest first: what happened, then how they felt about it.
-function journalHTML(s) {
-  const j = s.journal || [];
-  if (!j.length) return `<p class="empty">Nothing worth writing down yet.</p>`;
-  return `<ol class="journal">${j
-    .slice()
-    .reverse()
-    .map(
-      (e) =>
-        `<li class="f-${e.feel}"><time>${esc(e.t)}</time><span>${esc(e.txt)}${e.thought ? `<em>“${esc(e.thought)}”</em>` : ""}</span></li>`,
-    )
-    .join("")}</ol>`;
+const entryHTML = (e) =>
+  `<li class="f-${e.feel}"><time>${esc(e.t)}</time><span>${esc(e.txt)}${e.thought ? `<em>“${esc(e.thought)}”</em>` : ""}</span></li>`;
+// The survivor file is redrawn several times a second, but the personal log isn't: rebuilding it
+// under the mouse broke scrolling on a PC (the wheel and the scrollbar kept being reset). It lives
+// in its own box, rebuilt only when you pick someone else, and new entries are added at the top
+// without moving what you're reading.
+let jFor = null,
+  jLast = null;
+function journalUI(s) {
+  const box = $("fLog");
+  if (!box) return;
+  const j = (s && s.journal) || [];
+  if (s !== jFor) {
+    jFor = s;
+    box.innerHTML = j.length
+      ? `<ol class="journal">${j.slice().reverse().map(entryHTML).join("")}</ol>`
+      : `<p class="empty">Nothing worth writing down yet.</p>`;
+    jLast = j[j.length - 1] || null;
+    return;
+  }
+  const last = j[j.length - 1] || null;
+  if (last === jLast) return;
+  let ol = box.querySelector("ol.journal");
+  if (!ol) {
+    box.innerHTML = `<ol class="journal"></ol>`;
+    ol = box.querySelector("ol.journal");
+  }
+  // the entries added since last time: everything after the one we last showed
+  const from = jLast ? j.lastIndexOf(jLast) + 1 : 0,
+    fresh = j.slice(from > 0 ? from : 0);
+  const before = ol.scrollHeight,
+    top = ol.scrollTop;
+  ol.insertAdjacentHTML("afterbegin", fresh.reverse().map(entryHTML).join(""));
+  // old entries that dropped off the end of their log
+  while (ol.children.length > j.length) ol.lastElementChild.remove();
+  // reading further down? stay on the same entries
+  if (top > 0) ol.scrollTop = top + (ol.scrollHeight - before);
+  jLast = last;
 }
-// The survivor file is redrawn several times a second; keep the log's scroll position across redraws.
 function fileUI() {
-  const prev = document.querySelector("#file .journal:not(.mems)"),
-    keep = prev ? [prev.dataset.id, prev.scrollTop] : null;
   if (!G.sel) {
+    jFor = null;
     $("file").innerHTML =
       '<p class="empty">Tap a survivor on the map or in the list below.</p>';
     return;
+  }
+  if (!$("fTop")) {
+    $("file").innerHTML =
+      `<div id="fTop"></div><h3>Personal log</h3><div id="fLog"></div><div id="fRel"></div>`;
+    jFor = null;
   }
   const s = G.sel,
     inv = s.inv,
     others = G.S.filter((o) => o !== s)
       .sort((a, b) => rel(s, b).t - rel(s, a).t)
       .slice(0, 8);
-  $("file").innerHTML =
+  $("fTop").innerHTML =
     `<h2><span class="dot" style="--k:${s.col}"></span>${esc(s.name)}</h2>
   <div class="who">${s.age} · ${esc(s.jobTitle || "")}</div>
   <p class="bio">${esc(s.bio || "")}</p>
@@ -87,20 +117,40 @@ function fileUI() {
   ${s.th && s.type === "s" ? `<div class="thought">“${esc(s.th)}”</div>` : '<div style="height:10px"></div>'}
   <div class="bars">${barHTML("Knows", s.aw, "#ffd34d").replace(`<em>${Math.round(s.aw)}</em>`, `<em></em>`)}${barHTML("Health", Math.max(0, s.hp), "#e8584a")}${barHTML("Hunger", s.hunger, "#e0a94a")}${barHTML("Thirst", s.thirst, "#5aa9e6")}${barHTML("Tiredness", s.fatigue, "#9b8be0")}${barHTML("Fear", s.fear, "#d46fb0")}${barHTML("Dread", s.dread || 0, "#8a5f9e")}</div>
   <div class="inv"><span class="tag">Food ${inv.food}</span><span class="tag">Water ${inv.water}</span><span class="tag">Bandages ${inv.meds}</span><span class="tag">Ammo ${inv.ammo}</span><span class="tag">Planks ${inv.planks}</span><span class="tag">Kills ${s.kills}</span></div>
-  <h3>Memories</h3>${memoriesHTML(s)}
-  <h3>Personal log</h3>${journalHTML(s)}
-  <h3>Relationships</h3><div class="rels">${others
+  <h3>Memories</h3>${memoriesHTML(s)}`;
+  $("fRel").innerHTML = `<h3>Relationships</h3><div class="rels">${others
     .map((o) => {
       const r = rel(s, o);
       return `<div class="rel${alive(o) ? "" : " dead"}"><span>${esc(o.name)}</span><em>${KL[r.k]}</em><i><b style="width:${Math.round(r.t)}%;background:${tcol(r.t)}"></b></i></div>`;
     })
     .join("")}</div>
   <p class="note">Bars show how much ${esc(s.first)} trusts each person.</p>`;
-  const jl = document.querySelector("#file .journal:not(.mems)");
-  if (jl) {
-    jl.dataset.id = s.id;
-    if (keep && keep[0] === String(s.id)) jl.scrollTop = keep[1];
+  journalUI(s);
+}
+// The event log: new lines go on top without rebuilding the rest, so you can scroll back and
+// read older entries while the run carries on (rebuilding it every line made that impossible).
+const logLine = (l) =>
+  `<li><time>${esc(l.t)}</time><span class="${l.soc === "radio" ? "radio-l" : l.soc ? "soc" : ""}" style="color:${l.c}">${esc(l.txt)}</span></li>`;
+let logSeen = 0,
+  logRun = null;
+function logUI() {
+  const ul = $("log"),
+    seq = G.logSeq || 0;
+  if (logRun !== G.logs || seq < logSeen) {
+    // a new run: start again
+    logRun = G.logs;
+    ul.innerHTML = G.logs.map(logLine).join("");
+    logSeen = seq;
+    return;
   }
+  const n = Math.min(seq - logSeen, G.logs.length);
+  if (n <= 0) return;
+  const before = ul.scrollHeight,
+    top = ul.scrollTop;
+  ul.insertAdjacentHTML("afterbegin", G.logs.slice(0, n).map(logLine).join(""));
+  while (ul.children.length > G.logs.length) ul.lastElementChild.remove();
+  if (top > 0) ul.scrollTop = top + (ul.scrollHeight - before);
+  logSeen = seq;
 }
 // The roster's buttons are built once per run and then updated in place. Rebuilding them
 // several times a second meant a click often landed on a button that had already been
@@ -164,12 +214,7 @@ function ui() {
   fileUI();
   rosterUI();
   if (G.logDirty) {
-    $("log").innerHTML = G.logs
-      .map(
-        (l) =>
-          `<li><time>${esc(l.t)}</time><span class="${l.soc === "radio" ? "radio-l" : l.soc ? "soc" : ""}" style="color:${l.c}">${esc(l.txt)}</span></li>`,
-      )
-      .join("");
+    logUI();
     G.logDirty = false;
   }
   if (!G.ended && (al === 0 || z + i === 0)) {

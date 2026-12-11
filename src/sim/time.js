@@ -15,7 +15,8 @@ const stamp = () => {
 function log(s, txt, soc, kind) {
   const t = stamp();
   G.logs.unshift({ t, txt, c: s ? s.col : "#9ba191", soc });
-  if (G.logs.length > 80) G.logs.pop();
+  G.logSeq = (G.logSeq || 0) + 1; // lets the event log add only what's new
+  if (G.logs.length > 1000) G.logs.pop();
   G.logDirty = true;
   G.events.push({
     t,
