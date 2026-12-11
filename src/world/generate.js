@@ -23,7 +23,6 @@ import {
   rnd,
   shuffle,
 } from "../core.js";
-import { town } from "../render/town.js";
 import { at } from "../sim/awareness.js";
 import { D4, FLOW, Q, prev } from "../sim/movement.js";
 import { step } from "../sim/step.js";

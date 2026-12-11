@@ -1,20 +1,20 @@
-// Entry point: starts a run and drives the animation loop.
+// Entry point: starts the simulation in its Web Worker, asks it for the first run and drives the
+// animation loop. Each frame it asks the worker for the next batch of ticks (as many as the speed
+// says) once the last batch has come back, and draws whatever the latest snapshot shows, so a slow
+// batch at high speed never makes the screen stutter.
 import "./ui/settings-ui.js";
-import { G } from "./state.js";
 import { render } from "./render/renderer.js";
 import { SPEEDS } from "./sim/people.js";
 import { newSeed } from "./rng.js";
-import { reset } from "./sim/setup.js";
-import { step } from "./sim/step.js";
-import { homeCam, ui } from "./ui/ui.js";
+import { ui } from "./ui/ui.js";
+import { V, newRun, pump, start } from "./ui/client.js";
 
-reset(newSeed(), newSeed());
-homeCam();
-ui();
+start();
+newRun(newSeed(), newSeed());
 let f = 0;
 function loop() {
-  if (G.running) for (let s = 0; s < SPEEDS[G.spIdx]; s++) step();
-  render();
+  pump(V.running && !V.ended ? SPEEDS[V.spIdx] : 0, f % 4 === 0);
+  if (V.ready) render();
   if (f % 8 === 0) ui();
   f++;
   requestAnimationFrame(loop);

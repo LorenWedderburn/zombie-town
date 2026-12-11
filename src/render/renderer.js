@@ -1,9 +1,9 @@
 // Draws the live map: agents, barricades, night, labels, thought bubbles.
-import { G } from "../state.js";
+import { V } from "../ui/client.js";
 import { H, T, W, clamp } from "../core.js";
 import { town } from "./town.js";
-import { alive, rel } from "../sim/people.js";
-import { darkness } from "../sim/time.js";
+import { alive } from "../sim/people.js";
+import { darkAt } from "../sim/time.js";
 import { VK } from "../sim/vehicles.js";
 
 const cv = document.getElementById("cv"),
@@ -77,7 +77,7 @@ function drawVehicle(v, X, Y, k, dark) {
     h * 0.72,
   );
   if (v.kind === "police") {
-    ctx.fillStyle = v.driver && ((G.clock * 4) | 0) % 2 ? "#3d6bff" : "#ff3b3b";
+    ctx.fillStyle = v.driver && ((V.clock * 4) | 0) % 2 ? "#3d6bff" : "#ff3b3b";
     ctx.fillRect(-w * 0.08, -h / 2, w * 0.14, h);
   }
   if (v.wreck) {
@@ -96,9 +96,10 @@ function render() {
     cv.width = w;
     cv.height = h;
   }
-  if (cam.follow && G.sel && !G.sel.gone) {
-    cam.cx = G.sel.x;
-    cam.cy = G.sel.y;
+  const sel = V.S[V.sel];
+  if (cam.follow && sel && !sel.gone) {
+    cam.cx = sel.x;
+    cam.cy = sel.y;
   }
   const { ox, oy, vw, vh } = view(),
     k = w / vw,
@@ -106,7 +107,7 @@ function render() {
     Y = (y) => (y - oy) * k;
   ctx.imageSmoothingEnabled = false;
   ctx.drawImage(town, ox * T, oy * T, vw * T, (vw * T * h) / w, 0, 0, w, h);
-  for (const l of G.L)
+  for (const l of V.L)
     if (l.bar > 0) {
       ctx.globalAlpha = 0.4 + l.bar / 170;
       ctx.fillStyle = "#7a5530";
@@ -116,8 +117,8 @@ function render() {
       }
     }
   ctx.globalAlpha = 1;
-  const d = darkness();
-  for (const wi of G.WIN.values()) {
+  const d = darkAt(V.clock);
+  for (const wi of V.WIN) {
     const x = wi.i % W,
       y = Math.floor(wi.i / W);
     if (x < ox - 1 || y < oy - 1 || x > ox + vw + 1 || y > oy + vh + 1)
@@ -147,36 +148,36 @@ function render() {
         ctx.fillRect(px, py + k * (0.12 + p * 0.28), k, k * 0.17);
     }
   }
-  for (const v of G.V) drawVehicle(v, X, Y, k, 0);
+  for (const v of V.cars) drawVehicle(v, X, Y, k, 0);
   if (d > 0) {
     ctx.fillStyle = `rgba(8,14,40,${d * 0.5})`;
     ctx.fillRect(0, 0, w, h);
     ctx.fillStyle = `rgba(255,200,110,${d * 0.3})`;
-    for (const s of G.S)
+    for (const s of V.S)
       if (alive(s) && (s.sleeping || s.guarding) && !s.inCar) {
         ctx.beginPath();
         ctx.arc(X(s.x), Y(s.y), k * 1.6, 0, 7);
         ctx.fill();
       }
-    for (const v of G.V) if (v.driver) drawVehicle(v, X, Y, k, d);
+    for (const v of V.cars) if (v.driver) drawVehicle(v, X, Y, k, d);
   }
-  if (G.sel && alive(G.sel)) {
+  if (sel && alive(sel) && sel.t) {
     ctx.lineWidth = Math.max(1, k * 0.12);
-    for (const o of G.S) {
-      if (o === G.sel || !alive(o)) continue;
-      const t = rel(G.sel, o).t;
+    for (const o of V.S) {
+      if (o === sel || !alive(o)) continue;
+      const t = sel.t[o.id];
       if (t < 55 && t > 20) continue;
       ctx.strokeStyle =
         t >= 55 ? `rgba(80,220,200,${0.25 + t / 250})` : "rgba(255,80,80,.6)";
       ctx.beginPath();
-      ctx.moveTo(X(G.sel.x), Y(G.sel.y));
+      ctx.moveTo(X(sel.x), Y(sel.y));
       ctx.lineTo(X(o.x), Y(o.y));
       ctx.stroke();
     }
   }
   ctx.lineWidth = Math.max(1, k * 0.12);
   ctx.strokeStyle = "#fff3b0";
-  for (const s of G.shots) {
+  for (const s of V.shots) {
     ctx.globalAlpha = s.l * 4;
     ctx.beginPath();
     ctx.moveTo(X(s.x1), Y(s.y1));
@@ -194,14 +195,17 @@ function render() {
     ctx.fillStyle = c;
     ctx.beginPath();
     const rr = t === "z" ? r * 1.2 : r;
-    for (const a of G.ag)
-      if (a.type === t && !a.name && !a.inCar && !a.away) {
-        ctx.moveTo(X(a.x) + rr, Y(a.y));
-        ctx.arc(X(a.x), Y(a.y), rr, 0, 6.283);
+    // everyone but the named survivors, as dots (see src/sim/snapshot.js)
+    const code = { c: 0, p: 1, i: 2, z: 3 }[t],
+      dots = V.dots;
+    for (let n = 0; n < dots.length; n += 3)
+      if (dots[n + 2] === code) {
+        ctx.moveTo(X(dots[n]) + rr, Y(dots[n + 1]));
+        ctx.arc(X(dots[n]), Y(dots[n + 1]), rr, 0, 6.283);
       }
     ctx.fill();
   }
-  for (const s of G.S) {
+  for (const s of V.S) {
     if (s.gone) continue;
     const R2 = r * 1.7;
     if (!s.inCar) {
@@ -214,7 +218,7 @@ function render() {
       ctx.strokeStyle = s.type === "s" ? "#111" : s.col;
       ctx.stroke();
     }
-    if (s === G.sel) {
+    if (s === sel) {
       ctx.strokeStyle = "#fff";
       ctx.lineWidth = 2 * dpr;
       ctx.beginPath();
@@ -224,11 +228,11 @@ function render() {
   }
   ctx.textAlign = "center";
   const fs = Math.max(10 * dpr, k * 1.05);
-  if (G.mallBox)
+  if (V.mallBox)
     label(
       "Kingsmead Mall",
-      X(G.mallBox.x0 + G.mallBox.w / 2),
-      Y(G.mallBox.y0) - k * 0.2,
+      X(V.mallBox.x0 + V.mallBox.w / 2),
+      Y(V.mallBox.y0) - k * 0.2,
       fs * 1.1,
     );
   const MAJOR = [
@@ -244,8 +248,8 @@ function render() {
     "park",
     "place",
   ];
-  for (const l of G.L) {
-    const mine = G.sel && l === G.sel.home;
+  for (const l of V.L) {
+    const mine = sel && l.id === sel.home;
     if (["house", "concourse"].includes(l.kind) && !mine) continue;
     if (l.kind === "field" && l.name !== "Allotments") continue;
     if (l.area === "mall") {
@@ -257,7 +261,7 @@ function render() {
     label(l.name, X(l.cx), Y(l.kind === "place" ? l.cy : l.y0) - k * 0.2, fs);
   }
   if (k < 9) {
-    const ind = G.L.filter((l) => l.area === "industrial");
+    const ind = V.L.filter((l) => l.area === "industrial");
     if (ind.length) {
       const x0 = Math.min(...ind.map((l) => l.x0)),
         x1 = Math.max(...ind.map((l) => l.x0 + l.w));
@@ -270,8 +274,8 @@ function render() {
     }
   }
   ctx.textAlign = "left";
-  if (G.sel && !G.sel.gone && G.sel.th && G.sel.thT > -20)
-    bubble(X(G.sel.x), Y(G.sel.y), G.sel.th, dpr);
+  if (sel && !sel.gone && sel.th && sel.thT > -20)
+    bubble(X(sel.x), Y(sel.y), sel.th, dpr);
 }
 
 export { cv, ctx, cam, view, label, bubble, drawVehicle, render };

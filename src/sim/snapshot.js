@@ -1,0 +1,210 @@
+// What the screen needs to know about the simulation, as plain data (Session 7). The simulation runs
+// in a Web Worker and the screen can't reach into it, so after each batch of ticks the worker sends a
+// snapshot: positions every frame, slower-changing things (windows, the selected survivor's file)
+// less often, and the town itself once per run. Nothing here changes the simulation or draws on its
+// random numbers, so taking snapshots never affects a run.
+import { G } from "../state.js";
+import { DAY, bid, map } from "../core.js";
+import { KNOW, KNOWL } from "./awareness.js";
+import { beliefLine } from "./knowledge.js";
+import { alive, rel } from "./people.js";
+import { covered } from "./secrets.js";
+import { GRUDGES, MEMTXT } from "./memories.js";
+import { RULES } from "../rules.js";
+
+const TYPE = { c: 0, p: 1, i: 2, z: 3 };
+const plain = (o) => {
+  const r = {};
+  for (const k in o) {
+    const v = o[k];
+    if (v == null || typeof v !== "object") r[k] = v;
+  }
+  return r;
+};
+
+// Once per run: the town (tiles, buildings, roads) and who the survivors are.
+function townView() {
+  return {
+    townSeed: G.townSeed,
+    runSeed: G.runSeed,
+    map: map.slice(),
+    bid: bid.slice(),
+    L: G.L.map((l) => ({
+      ...plain(l),
+      doors: l.doors,
+      furn: l.furn ? l.furn.map(plain) : null,
+    })),
+    roads: G.roads,
+    MR: G.MR,
+    MR2: G.MR2 || null,
+    mallBox: G.mallBox,
+    selId: G.sel ? G.sel.id : -1,
+    S: G.S.map((s) => ({
+      id: s.id,
+      name: s.name,
+      first: s.first,
+      sur: s.sur,
+      hh: s.hh,
+      col: s.col,
+      age: s.age,
+      home: s.home.id,
+    })),
+  };
+}
+
+let logRun = null,
+  logSent = 0,
+  winTick = -1,
+  jFor = null,
+  jLast = null;
+
+// After each batch of ticks: what moved, and anything new in the event log.
+function frameView(selId, wantSlow) {
+  let c = 0,
+    i = 0,
+    z = 0,
+    n = 0;
+  const dots = new Float32Array(G.ag.length * 3);
+  for (const a of G.ag) {
+    if (a.dead) continue;
+    if (a.type === "c" || a.type === "p") c++;
+    else if (a.type === "i") i++;
+    else if (a.type === "z") z++;
+    if (a.name || a.inCar || a.away || TYPE[a.type] === undefined) continue;
+    dots[n * 3] = a.x;
+    dots[n * 3 + 1] = a.y;
+    dots[n * 3 + 2] = TYPE[a.type];
+    n++;
+  }
+  // the event log: only lines added since the last snapshot (all of them for a new run)
+  const seq = G.logSeq || 0;
+  let logs = null,
+    fresh = false;
+  if (logRun !== G.logs || seq < logSent) {
+    logRun = G.logs;
+    logs = G.logs.slice();
+    fresh = true;
+  } else if (seq > logSent)
+    logs = G.logs.slice(0, Math.min(seq - logSent, G.logs.length));
+  logSent = seq;
+  const f = {
+    clock: G.clock,
+    tick: G.tick,
+    kills: G.kills,
+    radio: G.radio,
+    radioT: G.radioT,
+    counts: { c, i, z, al: G.S.filter(alive).length },
+    dots: dots.subarray(0, n * 3),
+    V: G.V.map((v) => ({
+      kind: v.kind,
+      x: v.x,
+      y: v.y,
+      a: v.a,
+      col: v.col,
+      wreck: v.wreck,
+      driver: !!v.driver,
+    })),
+    shots: G.shots.map(plain),
+    bars: G.L.map((l) => l.bar || 0),
+    S: G.S.map((s) => ({
+      x: s.x,
+      y: s.y,
+      type: s.type,
+      gone: !!s.gone,
+      inCar: !!s.inCar,
+      sleeping: !!s.sleeping,
+      guarding: !!s.guarding,
+      status: s.status,
+      th: s.th,
+      thT: s.thT,
+      hp: s.hp,
+      hunger: s.hunger,
+      thirst: s.thirst,
+      // trust towards everyone else, for the lines drawn from whoever is selected
+      t: s.id === selId ? G.S.map((o) => rel(s, o).t) : null,
+    })),
+    logs,
+    logsFresh: fresh,
+    logSeq: seq,
+  };
+  if (wantSlow || winTick < 0) {
+    winTick = G.tick;
+    f.WIN = [...G.WIN.values()].map(plain);
+  }
+  const s = G.S[selId];
+  if (s && wantSlow) f.file = fileView(s);
+  return f;
+}
+
+// The survivor file for the selected survivor: everything the side panel shows, already worked out.
+function fileView(s) {
+  const j = s.journal || [];
+  let journal, journalFull;
+  if (s !== jFor) {
+    jFor = s;
+    journal = j.slice();
+    journalFull = true;
+  } else {
+    const from = jLast ? j.lastIndexOf(jLast) + 1 : 0;
+    journal = j.slice(from > 0 ? from : 0);
+    journalFull = !jLast || from <= 0;
+    if (journalFull) journal = j.slice();
+  }
+  jLast = j[j.length - 1] || null;
+  return {
+    id: s.id,
+    jobTitle: s.jobTitle,
+    bio: s.bio,
+    home: { name: s.home.name, bar: s.home.bar },
+    traits: s.traits.slice(),
+    gun: !!s.gun,
+    know: KNOWL[KNOW(s)],
+    belief: beliefLine(s),
+    hidBite: !!s.hidBite,
+    biteSpot: s.biteSpot,
+    biteCovered: s.hidBite ? covered(s, s.biteSpot) : false,
+    amp: s.amp,
+    ampDay: s.ampDay,
+    haven: s.haven ? s.haven.name : null,
+    honesty: s.honesty,
+    selfPreservation: s.selfPreservation,
+    perception: s.perception,
+    clothes: s.clothes ? { ...s.clothes } : null,
+    aw: s.aw,
+    fear: s.fear,
+    fatigue: s.fatigue,
+    dread: s.dread || 0,
+    inv: { ...s.inv },
+    kills: s.kills,
+    memories: (s.memories || [])
+      .slice(-RULES.memories.fileShows)
+      .reverse()
+      .map((x) => ({
+        day: x.day,
+        grudge: GRUDGES.includes(x.kind),
+        txt: `${G.S[x.who].first} ${MEMTXT[x.kind]}`,
+      })),
+    rels: G.S.filter((o) => o !== s).map((o) => {
+      const r = rel(s, o);
+      return { id: o.id, k: r.k, t: r.t, alive: alive(o) };
+    }),
+    journal: journal.map((e) => ({
+      t: e.t,
+      txt: e.txt,
+      thought: e.thought,
+      feel: e.feel,
+    })),
+    journalFull,
+  };
+}
+
+// a new run: the next snapshots start the log, windows and journal afresh
+function resetViews() {
+  logRun = null;
+  logSent = 0;
+  winTick = -1;
+  jFor = null;
+  jLast = null;
+}
+
+export { townView, frameView, resetViews, DAY };

@@ -2,16 +2,21 @@
 import { G } from "../state.js";
 import { DAY } from "../core.js";
 
-const hour = () => (6 + (G.clock / DAY) * 24) % 24;
-const dayNo = () => Math.floor(((G.clock / DAY) * 24 + 6) / 24) + 1;
-const darkness = () => {
-  const h = hour();
+// the same clock maths for any time, so the screen can use the clock in its snapshots
+const hourAt = (c) => (6 + (c / DAY) * 24) % 24;
+const dayAt = (c) => Math.floor(((c / DAY) * 24 + 6) / 24) + 1;
+const darkAt = (c) => {
+  const h = hourAt(c);
   return h >= 20 || h < 5 ? 1 : h >= 19 ? h - 19 : h < 6 ? 6 - h : 0;
 };
-const stamp = () => {
-  const h = hour();
-  return `D${dayNo()} ${String(Math.floor(h)).padStart(2, "0")}:${String(Math.floor((h % 1) * 60)).padStart(2, "0")}`;
+const stampAt = (c) => {
+  const h = hourAt(c);
+  return `D${dayAt(c)} ${String(Math.floor(h)).padStart(2, "0")}:${String(Math.floor((h % 1) * 60)).padStart(2, "0")}`;
 };
+const hour = () => hourAt(G.clock);
+const dayNo = () => dayAt(G.clock);
+const darkness = () => darkAt(G.clock);
+const stamp = () => stampAt(G.clock);
 function log(s, txt, soc, kind) {
   const t = stamp();
   G.logs.unshift({ t, txt, c: s ? s.col : "#9ba191", soc });
@@ -31,4 +36,15 @@ function say(s, txt) {
   s.thT = 5;
 }
 
-export { hour, dayNo, darkness, stamp, log, say };
+export {
+  hour,
+  dayNo,
+  darkness,
+  stamp,
+  log,
+  say,
+  hourAt,
+  dayAt,
+  darkAt,
+  stampAt,
+};

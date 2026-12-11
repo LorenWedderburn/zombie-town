@@ -1,19 +1,14 @@
 // Side panel, survivor file, households roster, event log and controls.
-import { beliefLine } from "../sim/knowledge.js";
-import { G } from "../state.js";
+// It reads only V, the screen's picture of the run (see client.js); the simulation itself runs in a
+// Web Worker, so everything you do is sent there as a message.
 import { W, clamp, esc } from "../core.js";
 import { cam, cv, view } from "../render/renderer.js";
-import { KNOW, KNOWL } from "../sim/awareness.js";
-import { queueAction } from "../sim/actions.js";
 import { solid } from "../sim/movement.js";
-import { KL, SPEEDS, TRAITDESC, alive, rel } from "../sim/people.js";
-import { buildReport, reportText } from "../sim/report.js";
-import { covered } from "../sim/secrets.js";
-import { GRUDGES, MEMTXT } from "../sim/memories.js";
-import { RULES } from "../rules.js";
-import { reset } from "../sim/setup.js";
-import { darkness, dayNo, stamp } from "../sim/time.js";
+import { KL, SPEEDS, TRAITDESC } from "../sim/people.js";
+import { reportText } from "../sim/report.js";
+import { darkAt, dayAt, stampAt } from "../sim/time.js";
 import { newSeed } from "../rng.js";
+import { V, act, askReport, newRun, select } from "./client.js";
 
 const $ = (id) => document.getElementById(id);
 const status = (s) =>
@@ -37,13 +32,13 @@ const character = (s) =>
         word(s.perception, "Misses things", "Fairly observant", "Sharp-eyed"),
       ].join(" · ");
 // The five most recent things others did to them, newest first.
-function memoriesHTML(s) {
-  const m = (s.memories || []).slice(-RULES.memories.fileShows).reverse();
+function memoriesHTML(f) {
+  const m = f.memories;
   if (!m.length) return `<p class="empty">Nothing yet.</p>`;
   return `<ol class="journal mems">${m
     .map(
       (x) =>
-        `<li class="f-${GRUDGES.includes(x.kind) ? "anger" : "warmth"}"><time>Day ${x.day}</time><span>${esc(G.S[x.who].first)} ${esc(MEMTXT[x.kind])}.</span></li>`,
+        `<li class="f-${x.grudge ? "anger" : "warmth"}"><time>Day ${x.day}</time><span>${esc(x.txt)}.</span></li>`,
     )
     .join("")}</ol>`;
 }
@@ -55,13 +50,15 @@ const entryHTML = (e) =>
 // in its own box, rebuilt only when you pick someone else, and new entries are added at the top
 // without moving what you're reading.
 let jFor = null,
+  jGen = -1,
   jLast = null;
 function journalUI(s) {
   const box = $("fLog");
   if (!box) return;
   const j = (s && s.journal) || [];
-  if (s !== jFor) {
+  if (s !== jFor || s.jGen !== jGen) {
     jFor = s;
+    jGen = s.jGen;
     box.innerHTML = j.length
       ? `<ol class="journal">${j.slice().reverse().map(entryHTML).join("")}</ol>`
       : `<p class="empty">Nothing worth writing down yet.</p>`;
@@ -88,10 +85,17 @@ function journalUI(s) {
   jLast = last;
 }
 function fileUI() {
-  if (!G.sel) {
+  const s = V.S[V.sel],
+    f = s && s.file;
+  if (!s) {
     jFor = null;
     $("file").innerHTML =
       '<p class="empty">Tap a survivor on the map or in the list below.</p>';
+    return;
+  }
+  if (!f) {
+    jFor = null;
+    $("file").innerHTML = '<p class="empty">Opening their file…</p>';
     return;
   }
   if (!$("fTop")) {
@@ -99,29 +103,29 @@ function fileUI() {
       `<div id="fTop"></div><h3>Personal log</h3><div id="fLog"></div><div id="fRel"></div>`;
     jFor = null;
   }
-  const s = G.sel,
-    inv = s.inv,
-    others = G.S.filter((o) => o !== s)
-      .sort((a, b) => rel(s, b).t - rel(s, a).t)
+  const inv = f.inv,
+    others = f.rels
+      .slice()
+      .sort((a, b) => b.t - a.t)
       .slice(0, 8);
   $("fTop").innerHTML =
     `<h2><span class="dot" style="--k:${s.col}"></span>${esc(s.name)}</h2>
-  <div class="who">${s.age} · ${esc(s.jobTitle || "")}</div>
-  <p class="bio">${esc(s.bio || "")}</p>
-  <div class="fam">${esc(s.sur)} household · home: ${esc(s.home.name)} (barricade ${Math.round(s.home.bar)}%)</div>
-  <div class="traits">${s.traits.map((t) => `<span class="tag">${esc(t)}</span>`).join("")}${s.gun ? '<span class="tag">Armed</span>' : ""}</div>
-  <div class="tdesc">${s.traits.map((t) => `<div><b>${esc(t)}:</b> ${esc(TRAITDESC[t] || "")}</div>`).join("")}</div>
-  <div class="goal">${esc(status(s))}</div><div class="fam">Understanding: ${KNOWL[KNOW(s)]}${s.type === "i" ? " · bitten" : ""}${s.hidBite ? " · hiding a bite" : ""}${s.amp ? ` · lost ${s.amp === "arm" ? "an arm" : "a leg"} (amputated day ${s.ampDay})` : ""}${s.haven ? ` · holed up at ${esc(s.haven.name)}` : ""}</div><div class="fam">${esc(beliefLine(s))}</div>
-  <div class="fam">${character(s)}</div>
-  ${s.clothes ? `<div class="fam">Wearing ${s.clothes.sleeves === "long" ? "long sleeves" : "short sleeves"} and ${s.clothes.legs}${s.hidBite ? ` · bite on the ${s.biteSpot}, ${covered(s, s.biteSpot) ? "covered" : "on show"}` : ""}</div>` : ""}
+  <div class="who">${s.age} · ${esc(f.jobTitle || "")}</div>
+  <p class="bio">${esc(f.bio || "")}</p>
+  <div class="fam">${esc(s.sur)} household · home: ${esc(f.home.name)} (barricade ${Math.round(f.home.bar)}%)</div>
+  <div class="traits">${f.traits.map((t) => `<span class="tag">${esc(t)}</span>`).join("")}${f.gun ? '<span class="tag">Armed</span>' : ""}</div>
+  <div class="tdesc">${f.traits.map((t) => `<div><b>${esc(t)}:</b> ${esc(TRAITDESC[t] || "")}</div>`).join("")}</div>
+  <div class="goal">${esc(status(s))}</div><div class="fam">Understanding: ${f.know}${s.type === "i" ? " · bitten" : ""}${f.hidBite ? " · hiding a bite" : ""}${f.amp ? ` · lost ${f.amp === "arm" ? "an arm" : "a leg"} (amputated day ${f.ampDay})` : ""}${f.haven ? ` · holed up at ${esc(f.haven)}` : ""}</div><div class="fam">${esc(f.belief)}</div>
+  <div class="fam">${character(f)}</div>
+  ${f.clothes ? `<div class="fam">Wearing ${f.clothes.sleeves === "long" ? "long sleeves" : "short sleeves"} and ${f.clothes.legs}${f.hidBite ? ` · bite on the ${f.biteSpot}, ${f.biteCovered ? "covered" : "on show"}` : ""}</div>` : ""}
   ${s.th && s.type === "s" ? `<div class="thought">“${esc(s.th)}”</div>` : '<div style="height:10px"></div>'}
-  <div class="bars">${barHTML("Knows", s.aw, "#ffd34d").replace(`<em>${Math.round(s.aw)}</em>`, `<em></em>`)}${barHTML("Health", Math.max(0, s.hp), "#e8584a")}${barHTML("Hunger", s.hunger, "#e0a94a")}${barHTML("Thirst", s.thirst, "#5aa9e6")}${barHTML("Tiredness", s.fatigue, "#9b8be0")}${barHTML("Fear", s.fear, "#d46fb0")}${barHTML("Dread", s.dread || 0, "#8a5f9e")}</div>
-  <div class="inv"><span class="tag">Food ${inv.food}</span><span class="tag">Water ${inv.water}</span><span class="tag">Bandages ${inv.meds}</span><span class="tag">Ammo ${inv.ammo}</span><span class="tag">Planks ${inv.planks}</span><span class="tag">Kills ${s.kills}</span></div>
-  <h3>Memories</h3>${memoriesHTML(s)}`;
+  <div class="bars">${barHTML("Knows", f.aw, "#ffd34d").replace(`<em>${Math.round(f.aw)}</em>`, `<em></em>`)}${barHTML("Health", Math.max(0, s.hp), "#e8584a")}${barHTML("Hunger", s.hunger, "#e0a94a")}${barHTML("Thirst", s.thirst, "#5aa9e6")}${barHTML("Tiredness", f.fatigue, "#9b8be0")}${barHTML("Fear", f.fear, "#d46fb0")}${barHTML("Dread", f.dread, "#8a5f9e")}</div>
+  <div class="inv"><span class="tag">Food ${inv.food}</span><span class="tag">Water ${inv.water}</span><span class="tag">Bandages ${inv.meds}</span><span class="tag">Ammo ${inv.ammo}</span><span class="tag">Planks ${inv.planks}</span><span class="tag">Kills ${f.kills}</span></div>
+  <h3>Memories</h3>${memoriesHTML(f)}`;
   $("fRel").innerHTML = `<h3>Relationships</h3><div class="rels">${others
-    .map((o) => {
-      const r = rel(s, o);
-      return `<div class="rel${alive(o) ? "" : " dead"}"><span>${esc(o.name)}</span><em>${KL[r.k]}</em><i><b style="width:${Math.round(r.t)}%;background:${tcol(r.t)}"></b></i></div>`;
+    .map((r) => {
+      const o = V.S[r.id];
+      return `<div class="rel${r.alive ? "" : " dead"}"><span>${esc(o.name)}</span><em>${KL[r.k]}</em><i><b style="width:${Math.round(r.t)}%;background:${tcol(r.t)}"></b></i></div>`;
     })
     .join("")}</div>
   <p class="note">Bars show how much ${esc(s.first)} trusts each person.</p>`;
@@ -135,20 +139,20 @@ let logSeen = 0,
   logRun = null;
 function logUI() {
   const ul = $("log"),
-    seq = G.logSeq || 0;
-  if (logRun !== G.logs || seq < logSeen) {
+    seq = V.logSeq || 0;
+  if (logRun !== V.logs || seq < logSeen) {
     // a new run: start again
-    logRun = G.logs;
-    ul.innerHTML = G.logs.map(logLine).join("");
+    logRun = V.logs;
+    ul.innerHTML = V.logs.map(logLine).join("");
     logSeen = seq;
     return;
   }
-  const n = Math.min(seq - logSeen, G.logs.length);
+  const n = Math.min(seq - logSeen, V.logs.length);
   if (n <= 0) return;
   const before = ul.scrollHeight,
     top = ul.scrollTop;
-  ul.insertAdjacentHTML("afterbegin", G.logs.slice(0, n).map(logLine).join(""));
-  while (ul.children.length > G.logs.length) ul.lastElementChild.remove();
+  ul.insertAdjacentHTML("afterbegin", V.logs.slice(0, n).map(logLine).join(""));
+  while (ul.children.length > V.logs.length) ul.lastElementChild.remove();
   if (top > 0) ul.scrollTop = top + (ul.scrollHeight - before);
   logSeen = seq;
 }
@@ -158,9 +162,9 @@ function logUI() {
 let rosterFor = null;
 function rosterUI() {
   const el = $("roster");
-  if (rosterFor !== G.S || el.querySelectorAll(".card").length !== G.S.length) {
+  if (rosterFor !== V.S || el.querySelectorAll(".card").length !== V.S.length) {
     const groups = {};
-    for (const s of G.S) (groups[s.hh] = groups[s.hh] || []).push(s);
+    for (const s of V.S) (groups[s.hh] = groups[s.hh] || []).push(s);
     el.innerHTML = Object.values(groups)
       .map(
         (g) =>
@@ -173,11 +177,11 @@ function rosterUI() {
             .join("")}</div></div>`,
       )
       .join("");
-    rosterFor = G.S;
+    rosterFor = V.S;
   }
   for (const c of el.querySelectorAll(".card")) {
-    const s = G.S[+c.dataset.id];
-    c.classList.toggle("sel", s === G.sel);
+    const s = V.S[+c.dataset.id];
+    c.classList.toggle("sel", s.id === V.sel);
     c.classList.toggle("gone", s.type !== "s");
     const p = c.querySelector("p"),
       st = status(s);
@@ -189,64 +193,62 @@ function rosterUI() {
   }
 }
 function ui() {
-  let c = 0,
-    i = 0,
-    z = 0;
-  for (const a of G.ag) {
-    if (a.type === "c" || a.type === "p") c++;
-    else if (a.type === "i") i++;
-    else if (a.type === "z") z++;
-  }
-  const al = G.S.filter(alive).length;
+  if (!V.ready) return;
+  const { c, i, z, al } = V.counts;
   $("sS").textContent = al;
   $("sC").textContent = c;
   $("sI").textContent = i;
   $("sZ").textContent = z;
-  $("hudDay").textContent = stamp().replace(/^D(\d+) /, "Day $1 · ");
-  const d = darkness();
+  $("hudDay").textContent = stampAt(V.clock).replace(/^D(\d+) /, "Day $1 · ");
+  const d = darkAt(V.clock);
   $("hudN").textContent =
     d > 0.5 ? "Night: zombies faster" : d > 0 ? "Dusk" : "Daytime";
   const hr = $("hudR");
-  if (G.radioT > 0) {
+  if (V.radioT > 0) {
     hr.hidden = false;
-    hr.innerHTML = "<b>Radio:</b> " + esc(G.radio);
+    hr.innerHTML = "<b>Radio:</b> " + esc(V.radio);
   } else hr.hidden = true;
   fileUI();
   rosterUI();
-  if (G.logDirty) {
+  if (V.logDirty) {
     logUI();
-    G.logDirty = false;
+    V.logDirty = false;
   }
-  if (!G.ended && (al === 0 || z + i === 0)) {
-    G.ended = true;
-    G.running = false;
+  if (!V.ended && (al === 0 || z + i === 0)) {
+    V.ended = true;
+    V.running = false;
     play.textContent = "Play";
     $("endT").textContent = al ? "The town is clear" : "Every survivor is gone";
     $("endP").textContent = al
-      ? `${al} survivors made it to day ${dayNo()}. ${G.kills} zombies were put down.`
-      : `The last of them fell on day ${dayNo()}.`;
+      ? `${al} survivors made it to day ${dayAt(V.clock)}. ${V.kills} zombies were put down.`
+      : `The last of them fell on day ${dayAt(V.clock)}.`;
     $("end").classList.add("on");
   }
 }
 const play = $("play");
-G.onReset = () => {
+// once a new run's town has arrived from the worker
+let camAfter = true;
+V.onReset = () => {
   $("end").classList.remove("on");
   $("report").hidden = true;
   play.textContent = "Pause";
-  $("hudSeed").textContent = `Town ${G.townSeed} · Run ${G.runSeed}`;
-  $("townSeed").value = G.townSeed;
-  $("runSeed").value = G.runSeed;
+  $("hudSeed").textContent = `Town ${V.townSeed} · Run ${V.runSeed}`;
+  $("townSeed").value = V.townSeed;
+  $("runSeed").value = V.runSeed;
+  if (camAfter) homeCam();
+  camAfter = false;
+  ui();
 };
 play.addEventListener("click", () => {
-  if (G.ended) return;
-  G.running = !G.running;
-  play.textContent = G.running ? "Pause" : "Play";
+  if (V.ended) return;
+  V.running = !V.running;
+  play.textContent = V.running ? "Pause" : "Play";
 });
 // speed: one place to change it, so director mode can drive it later
 function setSpeed(i) {
-  G.spIdx = clamp(i, 0, SPEEDS.length - 1);
+  V.spIdx = clamp(i, 0, SPEEDS.length - 1);
   for (const b of document.querySelectorAll("#speeds .sp"))
-    b.classList.toggle("on", +b.dataset.i === G.spIdx);
+    b.classList.toggle("on", +b.dataset.i === V.spIdx);
 }
 $("speeds").addEventListener("click", (e) => {
   const b = e.target.closest(".sp");
@@ -254,21 +256,19 @@ $("speeds").addEventListener("click", (e) => {
 });
 // Restart: same town, a new run in it
 $("restart").addEventListener("click", () => {
-  reset(G.townSeed, newSeed());
-  ui();
+  newRun(V.townSeed, newSeed());
 });
 function homeCam() {
-  if (!G.MR) return;
+  if (!V.MR) return;
   cam.z = 4.2; // about the same view of the centre as before the map grew
-  cam.cx = G.MR.cx;
-  cam.cy = G.MR.cy;
+  cam.cx = V.MR.cx;
+  cam.cy = V.MR.cy;
   cam.follow = false;
   cv.style.touchAction = "none";
 }
 function newTown() {
-  reset(newSeed(), newSeed());
-  homeCam();
-  ui();
+  camAfter = true;
+  newRun(newSeed(), newSeed());
 }
 $("newtown").addEventListener("click", newTown);
 $("again").addEventListener("click", newTown);
@@ -278,19 +278,18 @@ $("seeds").addEventListener("submit", (e) => {
   const town = parseInt($("townSeed").value, 10),
     run = parseInt($("runSeed").value, 10);
   if (!(town > 0) || !(run > 0)) return;
-  reset(town, run);
-  homeCam();
-  ui();
+  camAfter = true;
+  newRun(town, run);
 });
 $("drop").addEventListener("click", () => {
-  G.dropMode = !G.dropMode;
-  $("drop").textContent = "Tap drops zombie: " + (G.dropMode ? "on" : "off");
-  $("drop").classList.toggle("on", G.dropMode);
+  V.dropMode = !V.dropMode;
+  $("drop").textContent = "Tap drops zombie: " + (V.dropMode ? "on" : "off");
+  $("drop").classList.toggle("on", V.dropMode);
 });
 // The UI picks the side with its own randomness (never the simulation's); the sim does the rest
 // on its next tick and records it
 $("horde").addEventListener("click", () => {
-  queueAction("horde", { side: Math.floor(Math.random() * 4) });
+  act("horde", { side: Math.floor(Math.random() * 4) });
 });
 function spark(pts, series, max, days) {
   const n = pts.length;
@@ -308,10 +307,10 @@ function spark(pts, series, max, days) {
   ).join("");
   return `<svg viewBox="0 0 1000 200" preserveAspectRatio="none" role="img">${lines}</svg><div class="ax">${ax}</div>`;
 }
-function showReport() {
-  const r = buildReport(),
+async function showReport() {
+  const r = await askReport(),
     el = $("report"),
-    days = Math.max(1, dayNo());
+    days = Math.max(1, dayAt(V.clock));
   const maxPop = Math.max(1, ...r.hist.map((h) => Math.max(h.civ, h.z)));
   el.innerHTML = `<div class="rhead"><div><h2>Run report</h2><p class="outcome">${esc(r.outcome)}</p></div><div class="row" style="margin:0"><button class="btn" id="repCopy">Copy as text</button><button class="btn" id="repClose">Hide</button></div></div>
   <div class="rstats">${r.stats.map(([k, v]) => `<div><b>${esc(v)}</b><span>${esc(k)}</span></div>`).join("")}</div>
@@ -324,7 +323,7 @@ function showReport() {
     maxPop,
     days,
   )}</div>
-    <div><h3>Named survivors alive</h3><div class="leg"><span style="--k:var(--s)"><i></i>Survivors (out of ${G.S.length})</span></div>${spark(r.hist, [["s", "#ffd34d"]], Math.max(1, G.S.length), days)}</div></div>
+    <div><h3>Named survivors alive</h3><div class="leg"><span style="--k:var(--s)"><i></i>Survivors (out of ${V.S.length})</span></div>${spark(r.hist, [["s", "#ffd34d"]], Math.max(1, V.S.length), days)}</div></div>
   <div class="cols"><div><h3>Timeline</h3><ul class="tl">${r.timeline.map((e) => `<li><time>${esc(e.t)}</time><span>${esc(e.txt)}</span></li>`).join("") || '<li class="empty">Nothing yet.</li>'}</ul></div>
     <div><h3>Awards</h3><div class="awards">${r.awards.map((a) => `<div><b>${esc(a.title)}</b>: ${esc(a.name)}<p>${esc(a.why)}</p></div>`).join("") || '<p class="empty">No standouts yet.</p>'}</div></div></div>
   <div class="cols"><div><h3>Strongest bonds</h3><ul class="pairs">${r.bonds.map((b) => `<li><span>${esc(b.txt)} <em>${esc(b.k)}</em></span><b class="up">+${b.d}</b></li>`).join("") || '<li class="empty">None yet.</li>'}</ul></div>
@@ -356,7 +355,7 @@ $("endRep").addEventListener("click", () => {
 $("roster").addEventListener("click", (e) => {
   const c = e.target.closest(".card");
   if (c) {
-    G.sel = G.S[+c.dataset.id];
+    select(+c.dataset.id);
     if (cam.z > 1) cam.follow = true;
     ui();
   }
@@ -380,19 +379,20 @@ function setZoom(z, fx, fy) {
   cam.cx = ax + ((cam.cx - ax) * old) / cam.z;
   cam.cy = ay + ((cam.cy - ay) * old) / cam.z;
   cv.style.touchAction = cam.z > 1 ? "none" : "pan-y";
-  if (G.sel && !G.sel.gone && cam.z > 1 && fx == null) {
+  const sel = V.S[V.sel];
+  if (sel && !sel.gone && cam.z > 1 && fx == null) {
     cam.follow = true;
   }
 }
 function tap(e) {
   const [x, y] = toWorld(e);
-  if (G.dropMode) {
-    if (!solid(x, y)) queueAction("drop", { x, y });
+  if (V.dropMode) {
+    if (!solid(x, y)) act("drop", { x, y });
     return;
   }
   let best = null,
     bd = Math.max(1.5, 4 / cam.z);
-  for (const s of G.S) {
+  for (const s of V.S) {
     if (s.gone) continue;
     const d = Math.hypot(s.x - x, s.y - y);
     if (d < bd) {
@@ -400,7 +400,7 @@ function tap(e) {
       best = s;
     }
   }
-  G.sel = best;
+  select(best ? best.id : -1);
   cam.follow = !!best && cam.z > 1;
   ui();
 }

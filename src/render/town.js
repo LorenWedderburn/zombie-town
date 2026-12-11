@@ -1,5 +1,5 @@
 // Pre-renders the static town map to an offscreen canvas.
-import { G } from "../state.js";
+import { V } from "../ui/client.js";
 import {
   CROP,
   DOOR,
@@ -29,7 +29,7 @@ town.height = H * T;
 function drawTown() {
   // the speckle on the ground has its own generator, seeded from the town seed: the same town
   // always looks the same, and drawing never touches the simulation's generators
-  const rand = mulberry32(G.townSeed ^ 0x5bd1e995);
+  const rand = mulberry32(V.townSeed ^ 0x5bd1e995);
   const g = town.getContext("2d");
   for (let y = 0; y < H; y++)
     for (let x = 0; x < W; x++) {
@@ -43,7 +43,7 @@ function drawTown() {
       else if (t === WALL || t === WINDOW) c = [43, 36, 32];
       else if (t === WATER) c = [46, 86, 120];
       else if (t === RAIL) c = [92, 84, 76];
-      else if (t === FLOOR || t === DOOR) c = KIND[G.L[bid[i]].kind].f;
+      else if (t === FLOOR || t === DOOR) c = KIND[V.L[bid[i]].kind].f;
       else if (t === CROP) c = y % 2 ? [110, 84, 56] : [86, 124, 52];
       else c = ctry ? [70, 98, 54] : [62, 88, 50];
       g.fillStyle = `rgb(${c[0] + n},${c[1] + n},${c[2] + n})`;
@@ -92,11 +92,11 @@ function drawTown() {
         g.fill();
       }
     }
-  for (const l of G.L) if (l.furn) for (const f of l.furn) drawFurn(g, f);
+  for (const l of V.L) if (l.furn) for (const f of l.furn) drawFurn(g, f);
   g.lineWidth = 1.2;
   g.strokeStyle = "#e0d58a77";
   g.setLineDash([5, 6]);
-  for (const rd of G.roads)
+  for (const rd of V.roads)
     if (rd.main && !rd.lane) {
       g.beginPath();
       rd.pts.forEach(([x, y], i) =>
@@ -105,15 +105,15 @@ function drawTown() {
       g.stroke();
     }
   g.setLineDash([]);
-  if (G.MR) {
+  if (V.MR) {
     g.fillStyle = "#d8d2c4";
-    g.fillRect((G.MR.cx - 0.5) * T, (G.MR.cy - 0.5) * T, T, T);
+    g.fillRect((V.MR.cx - 0.5) * T, (V.MR.cy - 0.5) * T, T, T);
     g.fillStyle = "#6b6458";
-    g.fillRect((G.MR.cx - 0.1) * T, (G.MR.cy - 0.9) * T, T * 0.2, T * 1.4);
-    g.fillRect((G.MR.cx - 0.4) * T, (G.MR.cy - 0.5) * T, T * 0.8, T * 0.2);
+    g.fillRect((V.MR.cx - 0.1) * T, (V.MR.cy - 0.9) * T, T * 0.2, T * 1.4);
+    g.fillRect((V.MR.cx - 0.4) * T, (V.MR.cy - 0.5) * T, T * 0.8, T * 0.2);
   }
   g.fillStyle = "#c0392b";
-  for (const l of G.L)
+  for (const l of V.L)
     if (l.kind === "petrol")
       for (let k = 0; k < 3; k++)
         g.fillRect(

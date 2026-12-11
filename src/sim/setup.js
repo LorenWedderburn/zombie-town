@@ -1,7 +1,6 @@
 // Creates households, relationships, civilians, police and zombies for a run.
 import { G } from "../state.js";
 import { DAY, pick, ri, rnd, shuffle } from "../core.js";
-import { drawTown } from "../render/town.js";
 import { P } from "../settings.js";
 import { random, useRunSeed, useTownSeed } from "../rng.js";
 import { RULES } from "../rules.js";
@@ -33,7 +32,6 @@ function reset(townSeed, runSeed, replay = []) {
   G.runSeed = runSeed;
   useTownSeed(townSeed);
   genTown();
-  drawTown();
   useRunSeed(runSeed);
   G.tick = 0;
   G.pending = [];

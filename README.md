@@ -36,7 +36,7 @@ Other scripts:
 ```
 index.html              page markup
 src/
-  main.js               entry point and animation loop
+  main.js               entry point: starts the simulation's worker and runs the animation loop
   state.js              shared mutable state (G.ag, G.S, G.L, G.clock …)
   core.js               constants, tile types, the tile map, helpers
   rng.js                seeded randomness: the town seed and the run seed
@@ -81,10 +81,16 @@ src/
     windows.js          windows: line of sight through glass, curtains, smashing, noise,
                         broken glass, boarding up
     report.js           end-of-run report: timeline, fates, awards, bonds, notable moments
+    detail.js           full and light detail for townsfolk
+    snapshot.js         what the screen is sent after each batch of ticks, as plain data
+  host/
+    simhost.js          the simulation's side: new runs, stepping, your actions, snapshots
+    worker.js           the Web Worker the simulation runs in
   render/
     town.js             pre-renders the static map
     renderer.js         draws agents, barricades, night, labels, bubbles
   ui/
+    client.js           the screen's side: talks to the worker and keeps V, its picture of the run
     ui.js               side panel, survivor file, households, log, controls
     settings-ui.js      settings sliders
 scripts/
@@ -93,7 +99,9 @@ scripts/
   check-seed.mjs        checks that the same seeds replay exactly
 ```
 
-The `sim/` and `world/` folders don't touch the DOM (apart from the town pre-render), so you can run and test the simulation in Node.
+The `sim/` and `world/` folders don't touch the DOM, so you can run and test the simulation in Node.
+
+In the browser the simulation runs in a Web Worker (`src/host/worker.js`), so a slow batch of ticks never freezes the screen. The screen never reads `G`: after each batch the worker sends a snapshot (`src/sim/snapshot.js`) with positions, the event log and the selected survivor's file, and the renderer and side panel draw from `V` in `src/ui/client.js`. Anything you do (hordes, dropped zombies, new towns, the report) is a message to the worker; hordes and dropped zombies are still queued as recorded actions, so replays stay exact. If a browser won't start the worker, the same host runs on the main thread instead. A new screen feature needs its data added to the snapshot.
 
 ## How the simulation works
 
