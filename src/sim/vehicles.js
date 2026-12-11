@@ -21,6 +21,7 @@ import { alive } from "./people.js";
 import { hour, log, say } from "./time.js";
 import { random } from "../rng.js";
 import { RULES } from "../rules.js";
+import { diaryFuel } from "./diary.js";
 
 // Cars, vans, trucks, police cars and pickups. Drive on road tiles only, keep to the left, draw zombies with their noise.
 // w and h are the size drawn on the map; v is the top speed, from rules.js
@@ -456,6 +457,7 @@ function vehicleStep(v) {
         0,
         "fuel",
       );
+    if (dr.first) diaryFuel(dr);
     park(v);
   }
 }

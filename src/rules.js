@@ -862,7 +862,7 @@ const RULES = {
   // ---- The personal log: each named survivor's own story (src/sim/journal.js) ----
   // These only change what gets written down, never what anyone does.
   journal: {
-    keep: 150, // entries kept per person; the oldest drop off after this
+    keep: 600, // entries kept per person; the oldest drop off after this
     repeatGap: 25, // seconds (an in-game hour is 25): the same thing about the same person isn't noted again sooner
     starvingAt: 85, // hunger or thirst this high gets a line...
     fedAt: 40, // ...and another once it's back down to this
@@ -871,6 +871,23 @@ const RULES = {
     hurtBelow: 40, // health this low gets a line...
     mendedAbove: 75, // ...and another once it's back up to this
     killMilestones: [1, 5, 10, 25, 50], // kill counts worth a line
+  },
+
+  // ---- The diary: the everyday side of the personal log (src/sim/diary.js) ----
+  // Like the rest of the log, these only change what gets written down, never what anyone does.
+  diary: {
+    chatGapHours: 3, // in-game hours before the same two people's chat is written down again...
+    housemateChatGapHours: 8, // ...or this for people who live together
+    potterGapHours: 4, // in-game hours between entries about pottering at home or an outing
+    decideGapHours: 2, // in-game hours before the same kind of plan is written down again
+    thoughtEveryHours: 3, // in-game hours awake between passing thoughts
+    warmChat: 70, // trust from which a chat goes well...
+    okChat: 40, // ...and from which it's pleasant enough (below: tense)
+    hungryAt: 60, // hunger or thirst this high is what's on their mind
+    tiredAt: 75, // tiredness this high is what's on their mind (and means a bad night)
+    scaredAt: 60, // fear plus dread this high, once uneasy, is what's on their mind
+    uneasySleep: 70, // fear plus dread this high at bedtime means lying awake
+    coopedHours: 24, // in-game hours holed up away from home before they're going stir crazy
   },
 
   // ---- A new run: who starts where, with what, knowing whom ----

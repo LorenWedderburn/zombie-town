@@ -59,6 +59,7 @@ src/
     time.js             clock, day/night, event log, speech
     awareness.js        what people understand, witnessing, radio broadcasts
     journal.js          each survivor's personal log: what happened to them and how they felt
+    diary.js            the everyday side of the log: daily life, chats, thoughts, reasons, frustrations
     vehicles.js         spawning, boarding, road-only driving on the left, deliveries,
                         police patrols, roadkill, fuel
     home-life.js        everyday use of rooms: beds, sofas, tables, kitchens, windows

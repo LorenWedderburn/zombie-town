@@ -3,6 +3,7 @@ import { G } from "../state.js";
 import { DAY, DT, TS, dist, pick, rnd } from "../core.js";
 import { P } from "../settings.js";
 import { RULES } from "../rules.js";
+import { diaryTick } from "./diary.js";
 import { arrived, sickTarget } from "./sickness.js";
 import { hiddenTick, secretTurn, secretsHour } from "./secrets.js";
 import { applyActions } from "./actions.js";
@@ -95,6 +96,7 @@ function step() {
         if (a.type === "s") {
           dreadTick(a);
           watchNeeds(a);
+          diaryTick(a);
         }
         continue;
       }

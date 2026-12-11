@@ -30,6 +30,13 @@ import { pickCar } from "./vehicles.js";
 import { noise, setCurtains } from "./windows.js";
 import { random } from "../rng.js";
 import { RULES } from "../rules.js";
+import {
+  diaryArrive,
+  diaryDecide,
+  diaryNoWay,
+  diaryPickedClean,
+  diaryRan,
+} from "./diary.js";
 import { believes } from "./knowledge.js";
 import { actedOn, remembers } from "./memories.js";
 import {
@@ -538,9 +545,11 @@ function think(s) {
     s.path = bfs(s.x, s.y, (c) => c === gi) || [];
   }
   if (!s.path) {
-    if (o.b)
+    if (o.b) {
       (s.noPath = s.noPath || {})[o.b.id] =
         G.clock + RULES.decisions.noPathRetry;
+      diaryNoWay(s, o.b);
+    }
     s.goal = null;
     s.thinkT = 0.5;
     return;
@@ -573,6 +582,7 @@ function think(s) {
           : o.b && o.kind !== "patrol"
             ? " at " + o.b.name
             : "");
+  if (!same) diaryDecide(s, o);
   if (!same && o.kind !== "home" && random() < RULES.decisions.speakChance)
     say(
       s,
@@ -643,6 +653,7 @@ function fled(s, z) {
     Math.hypot(s.dz.x - z.x, s.dz.y - z.y) < RULES.decisions.fleeSameSpot;
   s.dz = { x: z.x, y: z.y, t: G.clock, n: near ? s.dz.n + 1 : 1 };
   s.fleeT = RULES.combat.keepRunningFor;
+  diaryRan(s);
   if (
     s.dz.n === RULES.decisions.giveUpAfter &&
     Math.hypot(s.home.cx - z.x, s.home.cy - z.y) <
@@ -685,6 +696,7 @@ function release(s) {
 function arrive(s) {
   const g = s.goal,
     b = g.b;
+  diaryArrive(s, g);
   if (g.kind === "rest" || g.kind === "movein") {
     if (g.kind === "movein" && g.mv && alive(g.mv)) {
       s.home = b;
@@ -897,6 +909,7 @@ function finish(s) {
     say(s, `Got ${got}.`);
   } else {
     say(s, `Nothing left at ${b.name}.`);
+    diaryPickedClean(s, b);
     log(s, `${s.first} found ${b.name} picked clean.`);
   }
   const e = s.esc;

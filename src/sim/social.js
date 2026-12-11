@@ -8,6 +8,7 @@ import { FAMILY, alive, has, rel, trust } from "./people.js";
 import { dayNo, log, say, stamp } from "./time.js";
 import { random } from "../rng.js";
 import { RULES } from "../rules.js";
+import { diaryChat } from "./diary.js";
 import { actedOn, remember, remembers } from "./memories.js";
 import { turnedAway } from "./encounters.js";
 import { biteSpot, hideBite, willHide } from "./secrets.js";
@@ -116,6 +117,7 @@ function social(s) {
       talk(s, o);
     }
     grudgeTalk(s, o);
+    diaryChat(s, o);
     if (s.shareCD > 0) continue;
     if (
       o.hunger > RULES.social.offerWhenHungry &&

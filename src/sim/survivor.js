@@ -27,6 +27,7 @@ import { boardS, carFree } from "./vehicles.js";
 import { noise, setCurtains } from "./windows.js";
 import { random } from "../rng.js";
 import { RULES } from "../rules.js";
+import { diaryEat } from "./diary.js";
 import { believes } from "./knowledge.js";
 import { remember } from "./memories.js";
 
@@ -64,6 +65,7 @@ function survivor(s, night) {
   if (s.hunger > RULES.needs.eatAt && s.inv.food > 0) {
     s.inv.food--;
     s.hunger = Math.max(0, s.hunger - RULES.needs.eatAmount);
+    diaryEat(s);
     if (s.thT <= 0)
       say(
         s,
