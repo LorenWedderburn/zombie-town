@@ -30,6 +30,7 @@ import { RULES } from "../rules.js";
 import { diaryEat } from "./diary.js";
 import { fleeMul, shotMul, walkMul } from "./amputation.js";
 import { sleepTick, stirs } from "./sleep.js";
+import { pinnedTick, rescueTick } from "./mauling.js";
 import { believes } from "./knowledge.js";
 import { remember } from "./memories.js";
 
@@ -100,6 +101,10 @@ function survivor(s, night) {
         : "Riding with " + v.driver.first;
     return;
   }
+  // held down by the dead, or running in to pull someone out (mauling.js)
+  if (pinnedTick(s)) return;
+  if (s.type !== "s") return;
+  if (rescueTick(s)) return;
   if (s.thT > 0) s.thT -= DT;
   sleepTick(s, DT); // habits that get them up in the night (sleep.js)
   s.cd -= DT;

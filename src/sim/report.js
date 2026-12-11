@@ -1,6 +1,7 @@
 // Builds the end-of-run report: outcome, timeline, fates, awards, bonds and notable moments.
 import { knowledgeReport } from "./knowledge.js";
 import { ampReport } from "./amputation.js";
+import { maulingReport } from "./mauling.js";
 import { G } from "../state.js";
 import { FAMILY, KL, alive, rel } from "./people.js";
 import { actionText } from "./actions.js";
@@ -241,6 +242,7 @@ function buildReport() {
     ...grudgesAndDebts(),
     beliefs: knowledgeReport(),
     amps: ampReport(),
+    maulings: maulingReport(),
     stats,
     timeline: tl.slice(0, 18),
     fates,
@@ -348,6 +350,11 @@ function reportText(r) {
     "",
     "WHAT PEOPLE CAME TO BELIEVE",
     ...r.beliefs,
+    "",
+    "DRAGGED DOWN",
+    ...(r.maulings.length
+      ? r.maulings
+      : ["Nobody was dragged down by the dead"]),
     "",
     "AMPUTATIONS",
     ...(r.amps.length

@@ -756,6 +756,41 @@ const RULES = {
 
   // ---- Falling ill: what someone with the fever does about it (src/sim/sickness.js) ----
   // A plan is picked by weight: each weight below, plus the character-based extra.
+  // ---- Mauling: grabbed by several of the dead at once (see src/sim/mauling.js) ----
+  mauling: {
+    packRange: 1.6, // tiles: the dead this close to someone are on them
+    packMin: 2, // this many on them at once can get hold of them
+    grab: 0.35, // chance an attack becomes a grab with that many...
+    grabEach: 0.15, // ...plus this for each one more
+    agile: 0.6, // Brave people and Athletes are this much as likely to be grabbed
+    frailAge: 68, // people this old or older are frail...
+    childAge: 14, // ...and so are children younger than this (none yet: ages start at 18)
+    frailWeight: 2, // for the frail, each of the dead on them counts as this many (one can hold them)
+    // each second held, with n of the dead on them
+    tearEach: 0.05, // chance of being torn apart, times (n - 1)
+    biteEach: 0.06, // chance of being bitten and wrenching free, times n
+    breakFree: 0.12, // chance of fighting free, divided by n...
+    breakFreeAgile: 2, // ...times this if Brave or an Athlete
+    screamEvery: 0.3, // chance per second they scream again (drawing more of the dead)
+    // rescuers
+    rescueSight: 10, // tiles: who sees it happen
+    rescueHear: 16, // tiles: family know the scream and come even without seeing
+    rescueTrust: 60, // trust needed to go in for someone who isn't family (or who once saved their life)
+    rescue: 0.35, // chance they go in...
+    rescueStranger: 0.1, // ...or this, for a stranger or someone they barely know
+    rescueFamily: 0.35, // ...more for family
+    rescueBrave: 0.3, // ...more if Brave
+    rescueArmed: 0.15, // ...more if they have a loaded gun
+    rescueCowardly: 0.2, // ...times this if Cowardly
+    runIn: 1.4, // running speed to get to them
+    reachThem: 1.3, // tiles: close enough to start pulling the dead off
+    rescueKill: 0.35, // chance per second of putting one of them down (bare hands, whatever's to hand)
+    rescueKillArmed: 0.8, // ...with a loaded gun
+    rescuerBite: 0.05, // chance per second the rescuer is bitten
+    giveUp: 0.04, // chance per second they give up and have to leave them
+    hungBackTrust: -25, // trust lost in someone who saw and hung back, if they live
+  },
+
   // ---- Sleep: how hard it is to wake someone (see src/sim/sleep.js) ----
   sleep: {
     range: 5, // tiles: one of the dead closer than this can wake a sleeper

@@ -9,6 +9,7 @@ import { hiddenTick, secretTurn, secretsHour } from "./secrets.js";
 import { ampHour } from "./amputation.js";
 import { herdTurn, moan, zombieDrift } from "./sounds.js";
 import { wake } from "./sleep.js";
+import { tryGrab } from "./mauling.js";
 import { applyActions } from "./actions.js";
 import { radioTick, report, witness } from "./awareness.js";
 import { civRoutine } from "./civilians.js";
@@ -147,7 +148,9 @@ function step() {
         if (n[1] < RULES.zombies.reach && a.cd <= 0) {
           a.cd = rnd(...RULES.zombies.attackGap);
           if (v.name) wake(v, "bitten"); // nobody sleeps through that (sleep.js)
-          if (random() < P.bite / 100) {
+          if (v.name && (v.pinned || tryGrab(v))) {
+            // several of them on someone: they get hold of them (mauling.js)
+          } else if (random() < P.bite / 100) {
             a.p0 = false;
             // bitten while still trying to reach someone they loved
             if (v.conf && v.conf.z === a && a.first && v.conf.b !== "stranger")
