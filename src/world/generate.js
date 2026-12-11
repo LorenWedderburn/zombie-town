@@ -24,13 +24,14 @@ import {
   shuffle,
 } from "../core.js";
 import { at } from "../sim/awareness.js";
-import { D4, FLOW, Q, prev } from "../sim/movement.js";
+import { D4, FLOW, Q, bfs, prev } from "../sim/movement.js";
 import { step } from "../sim/step.js";
 import { placeWindows } from "../sim/windows.js";
 import { furnish } from "./furnish.js";
 import { floorPlan } from "./floorplan.js";
 import { loc, mall, outerDoor, rooms, set, shell } from "./locations.js";
 import { random } from "../rng.js";
+import { RULES } from "../rules.js";
 
 // An English market town grown the way real ones are: a market square with main roads winding out of it,
 // a partial ring road with roundabouts, a river with bridges and a railway with a station. Big landmarks
@@ -82,6 +83,9 @@ function paint(pts, r, tile) {
             continue;
           const t = map[yy * W + xx];
           if (tile === RAIL && t === WATER) continue;
+          if (tile === ROAD && LAKE.has(yy * W + xx)) continue;
+          // a road over the railway is a level crossing: the track still shows through it
+          if (tile === ROAD && t === RAIL) G.crossings.push(yy * W + xx);
           if (tile === GRASS && t !== ROAD) continue;
           if (t === WALL || t === FLOOR || t === DOOR) continue;
           set(xx, yy, tile);
@@ -248,6 +252,201 @@ const PUBS = [
   "The Fox and Hounds",
 ];
 // the town is grown in proportion to the map: these counts were tuned on a 128 x 128 town
+// The river widens into a lake somewhere away from the centre, where no main road crosses: a boathouse
+// on the bank with a path to the nearest road, and a small wooded island with a hut, reached by a
+// narrow footbridge.
+const LAKE = new Set(); // lake tiles: later roads go round, not across
+function lake(river, cx, cy) {
+  LAKE.clear();
+  const R = 20;
+  let best = null,
+    bs = 1e9;
+  for (const [px, py] of river) {
+    if (px < R + 20 || px > TX - R - 20 || Math.hypot(px - cx, py - cy) < 60)
+      continue;
+    let roads = 0;
+    for (let y = Math.floor(py - R - 4); y <= py + R + 4; y++)
+      for (let x = Math.floor(px - R - 4); x <= px + R + 4; x++)
+        if (x >= 0 && y >= 0 && x < W && y < H) {
+          const t = map[y * W + x];
+          if (t === ROAD || t === RAIL) roads++;
+        }
+    const sc = roads * 10 + rnd(0, 5);
+    if (sc < bs) {
+      bs = sc;
+      best = [px, py];
+    }
+  }
+  if (!best) return;
+  const [lx, ly] = best,
+    blobs = [[lx, ly, R]];
+  for (let k = 0; k < 4; k++)
+    blobs.push([lx + rnd(-14, 14), ly + rnd(-9, 9), R * rnd(0.45, 0.75)]);
+  const wet = (x, y) =>
+    blobs.some(
+      ([bx, by, br]) => (x + 0.5 - bx) ** 2 + (y + 0.5 - by) ** 2 < br * br,
+    );
+  for (let y = Math.floor(ly - R * 2); y <= ly + R * 2; y++)
+    for (let x = Math.floor(lx - R * 2); x <= lx + R * 2; x++)
+      if (x >= 1 && y >= 1 && x < W - 1 && y < H - 1 && wet(x, y))
+        if (map[y * W + x] === GRASS) {
+          set(x, y, WATER);
+          LAKE.add(y * W + x);
+        }
+  // the island, a little off centre, with trees round a hut
+  const ix = Math.round(lx + rnd(-2, 2)),
+    iy = Math.round(ly + rnd(-2, 2));
+  for (let y = iy - 8; y <= iy + 8; y++)
+    for (let x = ix - 8; x <= ix + 8; x++)
+      if ((x - ix) ** 2 + (y - iy) ** 2 <= 50 && map[y * W + x] === WATER)
+        set(x, y, GRASS);
+  const hut = building("hut", ix - 2, iy - 2, 5, 5, "lake", false, null);
+  if (hut) hut.name = hut.base = "Island hut";
+  for (let y = iy - 8; y <= iy + 8; y++)
+    for (let x = ix - 8; x <= ix + 8; x++)
+      if (map[y * W + x] === GRASS && random() < 0.4) {
+        let byDoor = false;
+        for (const [dx, dy] of D4)
+          if (map[(y + dy) * W + x + dx] === DOOR) byDoor = true;
+        if (!byDoor) set(x, y, TREE);
+      }
+  // a footbridge from the hut's door to the nearest dry land
+  const door = hut && hut.doors[0];
+  if (door) {
+    let bd = null;
+    for (const [dx, dy] of D4) {
+      let x = door[0] + dx,
+        y = door[1] + dy,
+        n = 0;
+      while (n < 30 && map[y * W + x] !== WALL) {
+        const t = map[y * W + x];
+        if (t === GRASS && n > 6) break;
+        x += dx;
+        y += dy;
+        n++;
+      }
+      if (n < 30 && map[y * W + x] === GRASS && (!bd || n < bd[2]))
+        bd = [dx, dy, n];
+    }
+    if (bd) {
+      let x = door[0] + bd[0],
+        y = door[1] + bd[1];
+      for (let k = 0; k <= bd[2]; k++) {
+        const t = map[y * W + x];
+        if (t === WATER || t === GRASS || t === TREE) set(x, y, PAVE);
+        x += bd[0];
+        y += bd[1];
+      }
+    }
+  }
+  // the boathouse: on the bank facing the town, with a path to the nearest road
+  let spot = null,
+    sd = 1e9;
+  for (let y = Math.floor(ly - R * 2); y <= ly + R * 2; y++)
+    for (let x = Math.floor(lx - R * 2); x <= lx + R * 2; x++) {
+      if (!free(x - 1, y - 1, 8, 6)) continue;
+      // water just beyond one long side
+      let water = 0;
+      for (let k = 0; k < 6; k++)
+        if (map[(y + 5) * W + x + k] === WATER) water++;
+      if (water < 4) continue;
+      const d = Math.hypot(x - cx, y - cy);
+      if (d < sd) {
+        sd = d;
+        spot = [x, y];
+      }
+    }
+  if (spot) {
+    const b = building("boathouse", spot[0], spot[1], 6, 5, "lake", false, "n");
+    if (b) {
+      b.name = b.base = "Boathouse";
+      const [dx0, dy0] = b.doors[0],
+        p = bfs(
+          dx0,
+          dy0 - 1,
+          (c) => map[c] === ROAD,
+          (c) => map[c] === GRASS || map[c] === ROAD || map[c] === PAVE,
+        );
+      if (p)
+        for (const c of p) if (map[c] === GRASS) set(c % W, (c / W) | 0, PAVE);
+    }
+  }
+}
+
+// the row the railway runs along at column x
+const railY = (x) => {
+  for (let y = 1; y < H - 1; y++) if (map[y * W + x] === RAIL) return y;
+  return -1;
+};
+// The station sits right beside the track, with a platform between them and a path out to the
+// nearest road.
+function station(cx) {
+  let best = null,
+    bs = 1e9;
+  for (let x0 = cx - 50; x0 <= cx + 50; x0++) {
+    const ry = Math.max(railY(x0), railY(x0 + 11));
+    if (ry < 0) continue;
+    const y0 = ry + 3;
+    if (!free(x0 - 1, ry + 1, 13, 9)) continue;
+    let road = 99;
+    for (let y = y0; y < y0 + 14; y++)
+      for (let x = x0 - 4; x < x0 + 15; x++)
+        if (map[y * W + x] === ROAD)
+          road = Math.min(road, Math.hypot(x - x0 - 5, y - y0 - 3));
+    const sc = Math.abs(x0 - cx) * 0.3 + road;
+    if (sc < bs) {
+      bs = sc;
+      best = [x0, y0, ry];
+    }
+  }
+  if (!best) return;
+  const [x0, y0, ry] = best,
+    l = building("station", x0, y0, 11, 6, "civic", false, "n");
+  if (!l) return;
+  l.name = l.base = "Railway station";
+  for (let x = x0 - 1; x <= x0 + 11; x++)
+    for (let y = railY(x) + 1; y < y0; y++)
+      if (map[y * W + x] === GRASS) set(x, y, PAVE);
+  // a second way in from the town side, and a path from it to the road
+  outerDoor(l, x0 + 5, y0 + 5);
+  const p = bfs(
+    x0 + 5,
+    y0 + 6,
+    (c) => map[c] === ROAD,
+    (c) => map[c] === GRASS || map[c] === ROAD || map[c] === PAVE,
+  );
+  if (p) for (const c of p) if (map[c] === GRASS) set(c % W, (c / W) | 0, PAVE);
+}
+// Level crossings wherever a street comes up to the line on both sides.
+function crossings() {
+  let last = -99;
+  for (let x = 2; x < TX - 2; x++) {
+    const ry = railY(x);
+    if (ry < 4 || x - last < 14) continue;
+    let n = -1,
+      sth = -1;
+    for (let d = 1; d <= 6; d++) {
+      if (n < 0 && map[(ry - d) * W + x] === ROAD) n = ry - d;
+      if (sth < 0 && map[(ry + d) * W + x] === ROAD) sth = ry + d;
+    }
+    if (n < 0 || sth < 0) continue;
+    let ok = true;
+    for (let y = n + 1; y < sth; y++) {
+      const t = map[y * W + x];
+      if (t !== GRASS && t !== RAIL && t !== PAVE && t !== TREE) ok = false;
+    }
+    if (!ok) continue;
+    for (let y = n + 1; y < sth; y++)
+      for (const xx of [x, x + 1]) {
+        if (map[y * W + xx] === RAIL) G.crossings.push(y * W + xx);
+        const t = map[y * W + xx];
+        if (t === GRASS || t === RAIL || t === PAVE || t === TREE)
+          set(xx, y, ROAD);
+      }
+    last = x;
+  }
+}
+
 const SCALE = (TX * H) / (128 * 128);
 function genTown() {
   FLOW.clear();
@@ -255,6 +454,7 @@ function genTown() {
   bid.fill(-1);
   G.L = [];
   G.roads = [];
+  G.crossings = [];
   SAMP = [];
   G.MR2 = null;
   const cx = Math.round(TX * 0.45),
@@ -269,7 +469,7 @@ function genTown() {
     5,
     0.28,
   );
-  paint(river, 1.7, WATER);
+  paint(river, 3.2, WATER); // a fairly wide river: about 6 tiles bank to bank
   const ry = H * 0.18 + rnd(-3, 3),
     rail = wiggle(-2, ry, W + 2, ry + rnd(-6, 6), 8, 0.05);
   paint(rail, 0.6, RAIL);
@@ -328,6 +528,7 @@ function genTown() {
   for (let y = cy - 6; y <= cy + 6; y++)
     for (let x = cx - 8; x <= cx + 8; x++)
       if (map[y * W + x] !== WATER) set(x, y, PAVE);
+  lake(river, cx, cy);
   SAMP = G.roads.flatMap(samples);
   const town = (s) => s.x < TX - 2;
   // big landmarks claim land before the side streets
@@ -595,17 +796,7 @@ function genTown() {
     );
     if (l) l.name = l.base = pubs.pop();
   }
-  claim(
-    cx,
-    ry + 3,
-    10,
-    5,
-    1,
-    1,
-    30,
-    (r) => building("station", r.x0, r.y0, r.w, r.h, "civic", false, r.door),
-    town,
-  );
+  station(cx);
   claim(
     cx - 30,
     cy - 26,
@@ -845,6 +1036,7 @@ function genTown() {
     disc(ends[1][0], ends[1][1], 2, ROAD);
     for (const c of path) disc((c % W) + 0.5, ((c / W) | 0) + 0.5, 0.9, ROAD);
   }
+  crossings();
   SAMP = G.roads.flatMap(samples);
   // houses: scan open land and build wherever a footprint fits with a road just beyond one side,
   // front door facing it. Terraces near the centre, semis further out, detached on the edge.
@@ -863,33 +1055,67 @@ function genTown() {
     for (let x0 = 2; x0 < TX - 12; x0++) {
       if (map[y0 * W + x0] !== GRASS) continue;
       const d = Math.hypot(x0 - cx, y0 - cy),
-        // frontage a, depth b2 (see floorplan.js): narrow terraces, then semis, then detached
-        [a, b2, m] = d < 40 ? [6, 10, 0] : d < 75 ? [9, 9, 0] : [10, 10, 0];
+        r = random(),
+        H0 = RULES.housing,
+        kind =
+          d < H0.coreRadius
+            ? r < H0.coreTerraces
+              ? "terrace"
+              : "semi"
+            : d < H0.innerRadius
+              ? r < H0.innerTerraces
+                ? "terrace"
+                : r < H0.innerTerraces + H0.innerSemis
+                  ? "semi"
+                  : "detached"
+              : r < H0.outerSemis
+                ? "semi"
+                : "detached",
+        // frontage a, depth b2 (see floorplan.js), how many side by side, and garden all round:
+        // terraces in rows, semis in pairs, detached houses standing in their own gardens
+        [a, b2, n, m] =
+          kind === "terrace"
+            ? [6, 10, 1, 0]
+            : kind === "semi"
+              ? [9, 9, 2, 1]
+              : [10, 10, 1, 2],
+        A = a * n;
       for (const [w, h] of shuffle([
-        [a, b2],
-        [b2, a],
+        [A, b2],
+        [b2, A],
       ])) {
         if (!free(x0 - m, y0 - m, w + 2 * m, h + 2 * m)) continue;
         // the front faces the road, along the frontage side
         const sides = [
-          ["n", w === a ? roadIn(x0, y0 - 4, x0 + w - 1, y0 - 1 - m) : 0],
-          ["s", w === a ? roadIn(x0, y0 + h + m, x0 + w - 1, y0 + h + 3) : 0],
-          ["w", h === a ? roadIn(x0 - 4, y0, x0 - 1 - m, y0 + h - 1) : 0],
-          ["e", h === a ? roadIn(x0 + w + m, y0, x0 + w + 3, y0 + h - 1) : 0],
+          ["n", w === A ? roadIn(x0, y0 - 4 - m, x0 + w - 1, y0 - 1 - m) : 0],
+          [
+            "s",
+            w === A ? roadIn(x0, y0 + h + m, x0 + w - 1, y0 + h + 3 + m) : 0,
+          ],
+          ["w", h === A ? roadIn(x0 - 4 - m, y0, x0 - 1 - m, y0 + h - 1) : 0],
+          [
+            "e",
+            h === A ? roadIn(x0 + w + m, y0, x0 + w + 3 + m, y0 + h - 1) : 0,
+          ],
         ].sort((p, q) => q[1] - p[1]);
         if (sides[0][1] < 2) continue;
-        building("house", x0, y0, w, h, "res", w * h > 40, sides[0][0]);
+        for (let k = 0; k < n; k++)
+          if (w === A)
+            building("house", x0 + k * a, y0, a, h, "res", true, sides[0][0]);
+          else
+            building("house", x0, y0 + k * a, w, a, "res", true, sides[0][0]);
         break;
       }
     }
   // garden trees
   for (let y = 1; y < H - 1; y++)
     for (let x = 1; x < TX - 2; x++)
-      if (map[y * W + x] === GRASS && random() < 0.035) {
+      if (map[y * W + x] === GRASS && random() < RULES.housing.trees) {
+        // gardens and verges; never right by a door, a path or the railway
         let near = false;
         for (const [dx, dy] of D4) {
           const t = map[(y + dy) * W + x + dx];
-          if (t === ROAD || t === DOOR || t === RAIL) near = true;
+          if (t === DOOR || t === RAIL || t === PAVE) near = true;
         }
         if (!near) set(x, y, TREE);
       }

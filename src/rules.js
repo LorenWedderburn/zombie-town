@@ -792,6 +792,17 @@ const RULES = {
     hungBackTrust: -25, // trust lost in someone who saw and hung back, if they live
   },
 
+  // ---- What kind of houses the town is built from (see src/world/generate.js) ----
+  housing: {
+    coreRadius: 30, // tiles from the market square: the old centre...
+    coreTerraces: 0.6, // ...where this share of homes are terraces (the rest semis)
+    innerRadius: 70, // the inner suburbs, out to here...
+    innerTerraces: 0.12, // ...a few terraces...
+    innerSemis: 0.45, // ...semis in pairs, and the rest detached
+    outerSemis: 0.3, // further out: this share semis, the rest detached in their own gardens
+    trees: 0.07, // chance a patch of open grass in town gets a tree
+  },
+
   // ---- Full and light detail (see src/sim/detail.js) ----
   detail: {
     on: true, // false runs everyone in full detail (slower, for comparing)
@@ -1123,6 +1134,8 @@ const RULES = {
     outdoor: { food: 6, water: 20, meds: 4, planks: 10 },
     supermarket: { food: 120, water: 80, meds: 4 },
     pub: { food: 8, water: 20 },
+    boathouse: { food: 3, water: 8, planks: 12 },
+    hut: { food: 4, water: 6, meds: 1 },
     chippy: { food: 10, water: 4 },
     library: { water: 4 },
     surgery: { water: 4, meds: 12 },

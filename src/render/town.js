@@ -5,6 +5,7 @@ import {
   DOOR,
   FENCE,
   FLOOR,
+  GRASS,
   H,
   PAVE,
   RAIL,
@@ -91,6 +92,26 @@ function drawTown() {
         g.arc(x * T + 4, y * T + 4, 3.4, 0, 7);
         g.fill();
       }
+    }
+  // level crossings: the rails carry on across the road
+  for (const i of V.crossings) {
+    const x = i % W,
+      y = (i / W) | 0;
+    g.fillStyle = "#b8b8b8";
+    g.fillRect(x * T, y * T + 3, T, 1);
+    g.fillRect(x * T, y * T + 6, T, 1);
+  }
+  // bushes and shrubs dotted over open grass (just for looks: they don't get in anyone's way)
+  for (let y = 1; y < H - 1; y++)
+    for (let x = 1; x < W - 1; x++) {
+      const i = y * W + x;
+      if (map[i] !== GRASS || rand() > 0.045) continue;
+      const r = 1.6 + rand() * 1.6;
+      g.fillStyle = rand() < 0.5 ? "#2f5427" : "#3b6a2e";
+      g.beginPath();
+      g.arc(x * T + 5, y * T + 5, r, 0, 7);
+      g.arc(x * T + 5 + r, y * T + 5.5, r * 0.8, 0, 7);
+      g.fill();
     }
   for (const l of V.L) if (l.furn) for (const f of l.furn) drawFurn(g, f);
   g.lineWidth = 1.2;

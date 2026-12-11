@@ -35,6 +35,7 @@ function townView() {
       furn: l.furn ? l.furn.map(plain) : null,
     })),
     roads: G.roads,
+    crossings: G.crossings || [],
     MR: G.MR,
     MR2: G.MR2 || null,
     mallBox: G.mallBox,

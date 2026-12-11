@@ -169,6 +169,12 @@ const KIND = {
     st: () => stockFor("station"),
   },
   park: { name: "Victoria Park", f: null, st: () => stockFor("park") },
+  boathouse: {
+    name: "Boathouse",
+    f: [150, 128, 98],
+    st: () => stockFor("boathouse"),
+  },
+  hut: { name: "Island hut", f: [140, 118, 90], st: () => stockFor("hut") },
   place: { name: "", f: null, st: () => stockFor("place") },
 };
 

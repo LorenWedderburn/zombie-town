@@ -14,6 +14,7 @@ const V = {
   runSeed: 0,
   L: [],
   roads: [],
+  crossings: [],
   MR: null,
   MR2: null,
   mallBox: null,
@@ -113,6 +114,7 @@ function applyTown(t) {
   V.runSeed = t.runSeed;
   V.L = t.L;
   V.roads = t.roads;
+  V.crossings = t.crossings;
   V.MR = t.MR;
   V.MR2 = t.MR2;
   V.mallBox = t.mallBox;

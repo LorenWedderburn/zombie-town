@@ -47,9 +47,12 @@ src/
   styles.css
   world/
     locations.js        location kinds, buildings, multi-room splitting, the mall
-    generate.js         procedural English town: river and railway, market square, main
-                        roads and ring road, landmarks, side streets and estates, houses
-                        facing the road, hamlet, farmsteads, Hollow Farm, woods
+    generate.js         procedural English town: a wide river that opens into a lake (boathouse,
+                        wooded island with a hut on a footbridge), railway with a station
+                        platform and level crossings, market square, main roads and ring road,
+                        landmarks, side streets and estates, houses facing the road (terraces in
+                        the old centre, semis in pairs and detached houses in gardens further
+                        out, mix in RULES.housing), trees, villages, farmsteads, woods
     furnish.js          rooms and furniture: each room gets a purpose and furniture
                         (decoration for now; containers come in the items session)
   sim/
