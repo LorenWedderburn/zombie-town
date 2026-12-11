@@ -29,6 +29,7 @@ import { D4, FLOW, Q, prev } from "../sim/movement.js";
 import { step } from "../sim/step.js";
 import { placeWindows } from "../sim/windows.js";
 import { furnish } from "./furnish.js";
+import { floorPlan } from "./floorplan.js";
 import { loc, mall, outerDoor, rooms, set, shell } from "./locations.js";
 import { random } from "../rng.js";
 
@@ -181,6 +182,12 @@ function building(kind, x0, y0, w, h, area, split = true, front = null) {
   if (w < 5 || h < 5) return null;
   const l = loc(kind, x0, y0, w, h, area);
   shell(l);
+  // homes get a proper floor plan, laid out from the front door (floorplan.js)
+  if (kind === "house" || kind === "farmhouse") {
+    floorPlan(l, front || "n");
+    if (front) frontPath(l, front);
+    return l;
+  }
   if (split) {
     const g = [];
     rooms(l.id, x0 + 1, y0 + 1, x0 + w - 2, y0 + h - 2, g);
@@ -730,17 +737,19 @@ function genTown() {
     for (let x0 = 2; x0 < TX - 12; x0++) {
       if (map[y0 * W + x0] !== GRASS) continue;
       const d = Math.hypot(x0 - cx, y0 - cy),
-        [a, b2, m] = d < 30 ? [5, 7, 0] : d < 48 ? [6, 7, 0] : [7, 8, 1];
+        // frontage a, depth b2 (see floorplan.js): narrow terraces, then semis, then detached
+        [a, b2, m] = d < 30 ? [6, 10, 0] : d < 48 ? [9, 9, 0] : [10, 10, 1];
       for (const [w, h] of shuffle([
         [a, b2],
         [b2, a],
       ])) {
         if (!free(x0 - m, y0 - m, w + 2 * m, h + 2 * m)) continue;
+        // the front faces the road, along the frontage side
         const sides = [
-          ["n", roadIn(x0, y0 - 3, x0 + w - 1, y0 - 1 - m)],
-          ["s", roadIn(x0, y0 + h + m, x0 + w - 1, y0 + h + 2)],
-          ["w", roadIn(x0 - 3, y0, x0 - 1 - m, y0 + h - 1)],
-          ["e", roadIn(x0 + w + m, y0, x0 + w + 2, y0 + h - 1)],
+          ["n", w === a ? roadIn(x0, y0 - 3, x0 + w - 1, y0 - 1 - m) : 0],
+          ["s", w === a ? roadIn(x0, y0 + h + m, x0 + w - 1, y0 + h + 2) : 0],
+          ["w", h === a ? roadIn(x0 - 3, y0, x0 - 1 - m, y0 + h - 1) : 0],
+          ["e", h === a ? roadIn(x0 + w + m, y0, x0 + w + 2, y0 + h - 1) : 0],
         ].sort((p, q) => q[1] - p[1]);
         if (sides[0][1] < 2) continue;
         building("house", x0, y0, w, h, "res", w * h > 40, sides[0][0]);
@@ -775,8 +784,8 @@ function genTown() {
       claim(
         h.x + rnd(-8, 8),
         h.y,
-        6,
-        6,
+        9,
+        9,
         2,
         1,
         14,
@@ -820,8 +829,8 @@ function genTown() {
     const fh = claim(
       end.x,
       end.y,
-      8,
-      7,
+      9,
+      9,
       1,
       1,
       8,

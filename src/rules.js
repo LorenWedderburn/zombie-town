@@ -973,8 +973,9 @@ const RULES = {
   // { chance, range } means that much only some of the time. Places not listed start empty.
   stock: {
     house: {
-      food: [0, 3],
-      water: [0, 3],
+      // homes are bigger family houses now (fewer of them), so fuller cupboards
+      food: [1, 5],
+      water: [1, 5],
       meds: { chance: 0.3, n: 1 },
       ammo: { chance: 0.12, range: [3, 8] },
       planks: [0, 2],

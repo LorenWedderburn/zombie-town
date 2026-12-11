@@ -29,8 +29,10 @@ function furnish() {
       }
     if (!tiles.length) continue;
     const wall = (i) => map[i] === WALL,
-      doorway = (i) =>
-        (wall(i - 1) && wall(i + 1)) || (wall(i - W) && wall(i + W));
+      // homes know their doorways (floorplan.js); elsewhere a gap between two walls is one
+      doorway = l.gaps
+        ? (i) => l.gaps.has(i)
+        : (i) => (wall(i - 1) && wall(i + 1)) || (wall(i - W) && wall(i + W));
     const busy = new Set();
     for (const i of tiles) {
       if (doorway(i)) busy.add(i);
@@ -115,7 +117,43 @@ function furnish() {
       let k = 0;
       for (const i of edge(r)) if (k < n && put(t, i)) k++;
     };
+    // in the middle of the room if there's space, else against a wall
+    const middle = (r, t, n) => {
+      let k = 0;
+      for (const i of inner(r)) if (k < n && put(t, i)) k++;
+      for (const i of edge(r)) if (k < n && put(t, i)) k++;
+    };
+    // homes with a floor plan: furniture to suit each room's purpose
+    const planned = () => {
+      let beds = 0;
+      for (const r of rooms) {
+        const n = {};
+        for (const i of r)
+          if (l.plan[i]) n[l.plan[i]] = (n[l.plan[i]] || 0) + 1;
+        const role = Object.keys(n).sort((a, b) => n[b] - n[a])[0];
+        if (role === "living") {
+          onWall(r, "sofa", r.length >= 9 ? 2 : 1);
+          onWall(r, "tv", 1);
+          if (r.length >= 8) onWall(r, "armchair", 1);
+          if (r.length >= 10) scatter(r, "rug", 1);
+          if (rooms.length <= 2) onWall(r, "bed", 1); // a bedsit
+        } else if (role === "kitchen") {
+          along(r, "counter", Math.min(3, Math.ceil(r.length / 3)));
+          onWall(r, "fridge", 1);
+          middle(r, "table", 1);
+        } else if (role === "bed") {
+          // the first bedroom is the main one, with a double (two beds side by side)
+          onWall(r, "bed", beds++ === 0 && r.length >= 6 ? 2 : 1);
+          onWall(r, "wardrobe", 1);
+          if (r.length >= 8 && random() < 0.4) onWall(r, "desk", 1);
+        } else if (role === "bath") {
+          onWall(r, "bath", 1);
+          onWall(r, "toilet", 1);
+        }
+      }
+    };
     const home = () => {
+      if (l.plan) return planned();
       if (rooms.length === 1) {
         const r = rooms[0];
         onWall(r, "bed", 1);
