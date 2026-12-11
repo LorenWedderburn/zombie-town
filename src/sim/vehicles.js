@@ -21,6 +21,7 @@ import { alive } from "./people.js";
 import { hour, log, say } from "./time.js";
 import { random } from "../rng.js";
 import { RULES } from "../rules.js";
+import { canDrive } from "./amputation.js";
 import { diaryFuel } from "./diary.js";
 
 // Cars, vans, trucks, police cars and pickups. Drive on road tiles only, keep to the left, draw zombies with their noise.
@@ -240,6 +241,7 @@ function park(v) {
   for (const o of occs) if (o) exitV(o, v);
 }
 function pickCar(s) {
+  if (!canDrive(s)) return null; // can't drive with one arm (amputation.js)
   const kn = KNOW(s);
   let best = null,
     bd = 1e9;

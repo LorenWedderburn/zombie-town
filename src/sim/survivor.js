@@ -28,6 +28,7 @@ import { noise, setCurtains } from "./windows.js";
 import { random } from "../rng.js";
 import { RULES } from "../rules.js";
 import { diaryEat } from "./diary.js";
+import { fleeMul, shotMul, walkMul } from "./amputation.js";
 import { believes } from "./knowledge.js";
 import { remember } from "./memories.js";
 
@@ -148,7 +149,7 @@ function survivor(s, night) {
       s.inv.ammo--;
       noise(s.x, s.y, RULES.combat.gunNoise);
       G.shots.push({ x1: s.x, y1: s.y, x2: z.x, y2: z.y, l: 0.2 });
-      if (random() < RULES.combat.panicShotHit) {
+      if (random() < RULES.combat.panicShotHit * shotMul(s)) {
         z.dead = true;
         G.kills++;
         s.kills++;
@@ -161,9 +162,9 @@ function survivor(s, night) {
       s.a = Math.atan2(s.y - z.y, s.x - z.x) + rnd(-0.4, 0.4);
       slide(
         s,
-        has(s, "Athlete")
+        (has(s, "Athlete")
           ? RULES.traits.Athlete.fleeSpeed
-          : RULES.combat.fleeSpeed,
+          : RULES.combat.fleeSpeed) * fleeMul(s),
       );
       dropGoal(s);
       fled(s, z);
@@ -224,9 +225,10 @@ function survivor(s, night) {
       G.shots.push({ x1: s.x, y1: s.y, x2: z.x, y2: z.y, l: 0.2 });
       if (
         random() <
-        (night ? RULES.combat.shotHitNight : RULES.combat.shotHitDay) +
+        ((night ? RULES.combat.shotHitNight : RULES.combat.shotHitDay) +
           (has(s, "Ex-cop") ? RULES.traits["Ex-cop"].shotHit : 0) +
-          (believes(s, "head") ? RULES.knowledge.headShot : 0)
+          (believes(s, "head") ? RULES.knowledge.headShot : 0)) *
+          shotMul(s)
       ) {
         z.dead = true;
         G.kills++;
@@ -272,9 +274,9 @@ function survivor(s, night) {
       s.a = Math.atan2(s.y - z.y, s.x - z.x) + rnd(-0.4, 0.4);
       slide(
         s,
-        has(s, "Athlete")
+        (has(s, "Athlete")
           ? RULES.traits.Athlete.fleeSpeed
-          : RULES.combat.fleeSpeed,
+          : RULES.combat.fleeSpeed) * fleeMul(s),
       );
       fled(s, z);
       if (s.goal && s.goal.kind !== "escort") dropGoal(s);
@@ -445,7 +447,9 @@ function survivor(s, night) {
         ? RULES.walking.carrying
         : has(s, "Athlete")
           ? RULES.traits.Athlete.walk
-          : RULES.walking.survivor) * (night ? RULES.walking.nightSlowdown : 1),
+          : RULES.walking.survivor) *
+        (night ? RULES.walking.nightSlowdown : 1) *
+        walkMul(s),
     );
     if (done && s.goal.b && inL(s, s.goal.b)) arrive(s);
     else if (done && s.goal.p) s.thinkT = 0.4;

@@ -12,6 +12,7 @@ import { diaryChat } from "./diary.js";
 import { actedOn, remember, remembers } from "./memories.js";
 import { turnedAway } from "./encounters.js";
 import { biteSpot, hideBite, willHide } from "./secrets.js";
+import { consider, turnedAnyway } from "./amputation.js";
 import { killNote, note } from "./journal.js";
 import { officersTalk, sawKill, talk } from "./knowledge.js";
 import {
@@ -97,7 +98,13 @@ function bandage(s, o) {
 function social(s) {
   officersTalk(s);
   for (const o of G.S) {
-    if (o === s || !alive(o)) continue;
+    if (o === s) continue;
+    // a bitten friend close by: maybe try to save them (amputation.js)
+    if (o.type === "i" && !o.gone) {
+      if (dist(s, o) <= RULES.social.range && los(s, o)) consider(s, o);
+      continue;
+    }
+    if (!alive(o)) continue;
     if (dist(s, o) > RULES.social.range || !los(s, o)) continue;
     const r = rel(s, o),
       ro = rel(o, s);
@@ -245,6 +252,7 @@ function infect(v) {
   if (v.hidBite) return; // already carrying a bite they're hiding
   const t = rnd(...RULES.infection.namedTurn) * TS;
   v.biteSpot = biteSpot();
+  v.bitAt = G.clock; // amputation only works soon after (amputation.js)
   if (willHide(v)) {
     hideBite(v, t);
     return;
@@ -276,6 +284,7 @@ function turn(s, why) {
     ? RULES.radio.turnedInHospital
     : RULES.radio.namedTurned;
   report(rp.weight, rp.chance);
+  turnedAnyway(s, why);
   s.type = "z";
   s.fate = why;
   s.fateAt = stamp();

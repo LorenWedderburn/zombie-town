@@ -6,6 +6,7 @@ import { RULES } from "../rules.js";
 import { diaryTick } from "./diary.js";
 import { arrived, sickTarget } from "./sickness.js";
 import { hiddenTick, secretTurn, secretsHour } from "./secrets.js";
+import { ampHour } from "./amputation.js";
 import { applyActions } from "./actions.js";
 import { radioTick, report, witness } from "./awareness.js";
 import { civRoutine } from "./civilians.js";
@@ -45,6 +46,7 @@ function step() {
   ) {
     countHomes();
     secretsHour();
+    ampHour();
     let c = 0,
       p = 0,
       z = 0,

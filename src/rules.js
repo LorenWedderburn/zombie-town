@@ -211,6 +211,11 @@ const RULES = {
       nopain: { weight: 10, txt: "they don't feel pain" },
       head: { weight: 10, txt: "only a blow to the head stops them" },
       rise: { weight: 30, txt: "the dead get back up" },
+      // a practical remedy, not part of understanding what's going on (see amputation.js)
+      cut: {
+        weight: 0,
+        txt: "cutting off a bitten arm or leg straight away can save them",
+      },
     },
     // garbled versions a rattled teller can pass on instead. of: the fact they garble
     wrong: {
@@ -229,6 +234,11 @@ const RULES = {
         of: "rise",
         appeal: 1.6,
         txt: "it's some bad drug going round, not the dead getting up",
+      },
+      burn: {
+        of: "cut",
+        appeal: 1.4,
+        txt: "burning a bite clean stops the fever",
       },
     },
     // what someone says when passing each one on
@@ -252,6 +262,14 @@ const RULES = {
       rise: [
         "They don't stay dead. I watched one get up.",
         "The dead are getting up. I'm not mad.",
+      ],
+      cut: [
+        "If they get bitten on the arm or leg, take it off. Fast.",
+        "Cut the bitten bit off, straight away. It's the only chance.",
+      ],
+      burn: [
+        "Burn the bite. Heat kills whatever's in it.",
+        "A hot blade on the bite. That stops the fever.",
       ],
       fever: [
         "It's a fever. Keep the bitten warm and they'll pull through.",
@@ -455,8 +473,8 @@ const RULES = {
       },
       {
         need: 180,
-        txt: "Emergency broadcast: the dead are rising. A bite is fatal. Destroy the brain. Barricade your homes.",
-        learn: { rise: 100, bite: 100, head: 100, violent: 50 },
+        txt: "Emergency broadcast: the dead are rising. A bite is fatal unless a bitten limb is removed at once. Destroy the brain. Barricade your homes.",
+        learn: { rise: 100, bite: 100, head: 100, violent: 50, cut: 70 },
         civilians: 0.9,
         police: true,
       },
@@ -727,6 +745,43 @@ const RULES = {
 
   // ---- Falling ill: what someone with the fever does about it (src/sim/sickness.js) ----
   // A plan is picked by weight: each weight below, plus the character-based extra.
+  // ---- Amputation: cutting off a bitten arm or leg (see src/sim/amputation.js) ----
+  amputation: {
+    windowHours: 2, // in-game hours after the bite in which it still works
+    closeTrust: 55, // trust needed to try it on someone who isn't family (Medics try on anyone)
+    medicIdea: 0.5, // chance a Medic who knows a bite makes you sick thinks of it, once per patient
+    burnIdea: 0.2, // chance someone who knows a bite makes you sick thinks of burning it (more if frightened)
+    ideaBelief: 70, // how sure they are of their own idea
+    hesitate: 0.3, // chance they freeze when it comes to it
+    hesitateCowardly: 0.3, // added for the Cowardly
+    hesitateBrave: 0.2, // taken off for the Brave and Medics
+    hesitateTrust: -15, // the patient's trust in someone who froze (family close by lose half this)
+    consentBase: 0.35, // the patient's chance of agreeing if they don't believe in it...
+    consentStep: 0.08, // ...plus this per point the carer's persuasion beats their stubbornness
+    consentFamily: 0.15, // ...plus this if the carer is family
+    consentTrust: 0.2, // ...plus this times their trust in the carer / 100
+    success: 0.35, // chance they live through it, before the bonuses
+    medicBonus: 0.35, // a Medic doing it
+    bandageBonus: 0.1, // bandages or medicine to hand (one gets used)
+    clinicBonus: 0.15, // at the hospital or the GP surgery
+    bestChance: 0.92, // never better than this
+    hpAfter: 25, // health left after it
+    sawAttempt: 25, // belief in "cut" for anyone who sees it tried
+    confirmed: 90, // belief for those around when it's clear it worked
+    lateDoubt: 50, // belief the carer loses when the patient turns anyway
+    burnDoubt: 50, // belief in burning lost when the burned one turns
+    failTrust: -25, // trust from family and friends close by when the patient bleeds to death
+    didTrust: 20, // the patient's trust in whoever did it (friends close by gain half)
+    failFear: 30, // the carer's fear when it goes wrong
+    reactRange: 7, // tiles: who's close enough to react
+    burnHurt: 15, // health lost to burning a bite
+    burnLeaves: 10, // burning never takes them below this
+    // lasting effects
+    legWalk: 0.6, // walking speed with one leg (and a crutch)
+    legFlee: 0.45, // running speed: no running, a hobble
+    armShot: 0.5, // chance a shot hits, times this, with one arm
+  },
+
   sickness: {
     home: 1, // weight of going to bed at home...
     homeStubborn: 1.5, // ...plus this times stubbornness / 10

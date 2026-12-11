@@ -323,7 +323,9 @@ function knowledgeReport() {
         ? "the radio"
         : k.how === "bitten"
           ? "bitten"
-          : "saw it";
+          : k.how === "thought"
+            ? "worked it out"
+            : "saw it";
   };
   const chainOf = (s, f, seen = new Set()) => {
     const k = s.knowFrom?.[f];
