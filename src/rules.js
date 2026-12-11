@@ -105,6 +105,7 @@ const RULES = {
     escortKeepUp: 1.5, // an escort's speed when catching up with the person they're covering
     escortWaitingBusy: 1.3, // ...when the person they cover is busy searching
     toCar: 1.4, // walking to a car
+    chasedWithin: 6, // tiles: with one of the dead this close, a route may cut through shops and other buildings
   },
 
   // ---- How survivors pick what to do (the utility AI in mind.js) ----

@@ -307,17 +307,31 @@ function access(a, l) {
   // for now only empty homes (no living townsfolk left); occupied homes wait for the character model
   return KNOW(a) >= 1 && !(l.occ > 0) ? "break" : null;
 }
-const BQ = { who: null, dest: -1 };
+const BQ = { who: null, dest: -1, chased: false };
+// places anyone walks through on the way somewhere: the shopping centre's walkway
+const THROUGH = new Set(["concourse"]);
+// someone with the dead close behind them will cut through any building that gets them away
+const chased = (a) =>
+  zNear(a.x, a.y, RULES.walking.chasedWithin) > 0 || a.fleeT > 0;
+// Could a route pass through tile n of another building? Homes: only with access (see above). Other
+// buildings (shops, pubs, the leisure centre...): not as a shortcut, only when they're being chased.
+function cutThrough(n, l) {
+  if (THROUGH.has(l.kind)) return true;
+  const tt = map[n];
+  if (tt !== FLOOR && tt !== DOOR && tt !== WINDOW) return true; // parks, fields, yards
+  return !BQ.who || BQ.chased;
+}
 function resOK(n, b0) {
   const b = bid[n];
   if (b < 0 || b === b0 || b === BQ.dest) return true;
   const l = G.L[b];
-  if (!RESK.has(l.kind)) return true;
+  if (!RESK.has(l.kind)) return cutThrough(n, l);
   return BQ.who ? !!access(BQ.who, l) : false;
 }
 const asWho = (who, dest, fn) => {
   BQ.who = who;
   BQ.dest = dest;
+  BQ.chased = chased(who); // worked out once per search, not per tile
   try {
     return fn();
   } finally {
@@ -404,7 +418,12 @@ function flowTo(l) {
       if (tt === WALL || tt === TREE || tt === FENCE || tt === WATER) continue;
       if (tt === WINDOW && !winOpen(G.WIN.get(n))) continue;
       const b = bid[n];
-      if (b >= 0 && (home || b !== l.id) && RESK.has(G.L[b].kind)) continue;
+      if (b >= 0 && (home || b !== l.id)) {
+        const o = G.L[b];
+        if (RESK.has(o.kind)) continue;
+        // no shortcuts through other buildings on the shared route maps (the shopping centre's walkway excepted)
+        if (!THROUGH.has(o.kind) && (tt === FLOOR || tt === DOOR)) continue;
+      }
       f[n] = v;
       Q[t++] = n;
     }
