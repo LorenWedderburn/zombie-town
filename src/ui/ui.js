@@ -259,7 +259,7 @@ $("restart").addEventListener("click", () => {
 });
 function homeCam() {
   if (!G.MR) return;
-  cam.z = 2.2;
+  cam.z = 4.2; // about the same view of the centre as before the map grew
   cam.cx = G.MR.cx;
   cam.cy = G.MR.cy;
   cam.follow = false;
@@ -371,10 +371,12 @@ const toWorld = (e) => {
     oy + ((e.clientY - b.top) / b.height) * vh,
   ];
 };
+// zoomed right in, the view is about 25 tiles across: a few houses and the people in them
+const MAXZOOM = 16;
 function setZoom(z, fx, fy) {
   const [ax, ay] = [fx ?? cam.cx, fy ?? cam.cy],
     old = cam.z;
-  cam.z = clamp(z, 1, 6);
+  cam.z = clamp(z, 1, MAXZOOM);
   cam.cx = ax + ((cam.cx - ax) * old) / cam.z;
   cam.cy = ay + ((cam.cy - ay) * old) / cam.z;
   cv.style.touchAction = cam.z > 1 ? "none" : "pan-y";
