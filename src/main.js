@@ -5,12 +5,11 @@
 import "./ui/settings-ui.js";
 import { render } from "./render/renderer.js";
 import { SPEEDS } from "./sim/people.js";
-import { newSeed } from "./rng.js";
-import { ui } from "./ui/ui.js";
-import { V, newRun, pump, start } from "./ui/client.js";
+import { firstRun, ui } from "./ui/ui.js";
+import { V, pump, start } from "./ui/client.js";
 
 start();
-newRun(newSeed(), newSeed());
+firstRun();
 let f = 0;
 function loop() {
   pump(V.running && !V.ended ? SPEEDS[V.spIdx] : 0, f % 4 === 0);

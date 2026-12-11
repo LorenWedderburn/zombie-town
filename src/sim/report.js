@@ -236,6 +236,7 @@ function buildReport() {
     (e) => e.kind === "bite" && e.who != null,
   ).length;
   return {
+    town: G.townName,
     outcome,
     secrets,
     told,
@@ -314,7 +315,7 @@ function grudgesAndDebts() {
 }
 function reportText(r) {
   return [
-    `ZOMBIE TOWN: RUN REPORT`,
+    `ZOMBIE TOWN: RUN REPORT, ${(r.town || "").toUpperCase()}`,
     r.outcome,
     "",
     ...r.stats.map(([k, v]) => `${k}: ${v}`),

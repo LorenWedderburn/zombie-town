@@ -260,6 +260,30 @@ function render() {
     if (!MAJOR.includes(l.kind) && !mine && k < 8) continue;
     label(l.name, X(l.cx), Y(l.kind === "place" ? l.cy : l.y0) - k * 0.2, fs);
   }
+  // street names, zoomed in (src/world/town-names.js)
+  if (k >= 8) {
+    ctx.font = `600 ${fs * 0.7}px "Barlow Condensed",sans-serif`;
+    for (const rd of V.roads) {
+      if (!rd.street || rd.pts.length < 3) continue;
+      // a sign every so often along long roads, one in the middle of short ones
+      const n = rd.pts.length,
+        every = 6;
+      for (
+        let i = n < every * 2 ? Math.floor(n / 2) : 3;
+        i < n - 1;
+        i += every
+      ) {
+        const [x, y] = rd.pts[i];
+        if (x < ox || y < oy || x > ox + vw || y > oy + vh) continue;
+        const tw = ctx.measureText(rd.street).width;
+        ctx.fillStyle = "#0009";
+        ctx.fillRect(X(x) - tw / 2 - 3, Y(y) - fs * 0.45, tw + 6, fs * 0.8);
+        ctx.fillStyle = "#e8e4d6";
+        ctx.fillText(rd.street, X(x), Y(y) + fs * 0.22);
+        if (n < every * 2) break;
+      }
+    }
+  }
   if (k < 9) {
     const ind = V.L.filter((l) => l.area === "industrial");
     if (ind.length) {

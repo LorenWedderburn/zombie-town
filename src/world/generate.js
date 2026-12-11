@@ -32,6 +32,8 @@ import { floorPlan } from "./floorplan.js";
 import { loc, mall, outerDoor, rooms, set, shell } from "./locations.js";
 import { random } from "../rng.js";
 import { RULES } from "../rules.js";
+import { mulberry32 } from "../rng.js";
+import { ENDING, FIRST, MAIN, TOWNS } from "./town-names.js";
 
 // An English market town grown the way real ones are: a market square with main roads winding out of it,
 // a partial ring road with roundabouts, a river with bridges and a railway with a station. Big landmarks
@@ -444,6 +446,29 @@ function crossings() {
           set(xx, y, ROAD);
       }
     last = x;
+  }
+}
+
+// The town's name and its street names, from src/world/town-names.js, on a generator of their own
+// (seeded from the town seed) so the names never change the layout.
+function nameTown() {
+  const r = mulberry32(G.townSeed ^ 0x4e414d45),
+    pick1 = (a) => a[Math.floor(r() * a.length)];
+  G.townName = pick1(TOWNS);
+  const used = new Set(["High Street"]),
+    main = MAIN.slice();
+  for (const rd of G.roads) {
+    if (rd.name === "High Street") rd.street = "High Street";
+    else if (rd.country) rd.street = null;
+    else if (rd.main && main.length)
+      rd.street = main.splice(Math.floor(r() * main.length), 1)[0];
+    else {
+      let n = "";
+      for (let k = 0; k < 20 && (!n || used.has(n)); k++)
+        n = pick1(FIRST) + " " + pick1(ENDING);
+      rd.street = n;
+    }
+    if (rd.street) used.add(rd.street);
   }
 }
 
@@ -1308,6 +1333,7 @@ function genTown() {
   computeParks();
   furnish();
   placeWindows();
+  nameTown();
 }
 // the road tile nearest to each location's doors: where vehicles park for it
 function computeParks() {

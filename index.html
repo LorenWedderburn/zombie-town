@@ -15,7 +15,7 @@
     <div class="hud"><span class="pill" id="hudDay">Day 1 · 06:00</span><span class="pill" id="hudN">Daytime</span><span class="pill" id="hudSeed" title="Town seed and run seed: type them in below to replay this run"></span></div>
     <div class="radio" id="hudR" hidden></div>
     <div class="zoom"><button class="zb" id="zin" aria-label="Zoom in">+</button><button class="zb" id="zout" aria-label="Zoom out">−</button></div>
-    <div class="end" id="end"><div><h2 id="endT"></h2><p id="endP"></p><button class="btn" id="endRep">Read the report</button> <button class="btn pri" id="again">New town</button></div></div>
+    <div class="end" id="end"><div><h2 id="endT"></h2><p id="endP"></p><button class="btn" id="endRep">Read the report</button> <button class="btn pri" id="again">Play again</button></div></div>
   </div>
   <p class="tip">Tap a survivor (the ringed dots) to open their file. Lines show who they trust (teal) and who they don't (red). Police are dark blue. Drag to pan, zoom with + and − (zoom right out to see the whole area); a selected survivor is followed.</p>
   <div class="row">
@@ -26,6 +26,8 @@
     <button class="btn" id="repBtn">Run report</button>
     <button class="btn" id="restart">Restart</button>
     <button class="btn" id="newtown">New town</button>
+    <button class="btn" id="savetown" title="Make this town your home town: new runs start here">Save this town</button>
+    <button class="btn" id="townmode" title="Start each run in your saved home town, or in a newly generated one"></button>
   </div>
   <form class="row seeds" id="seeds"><label>Town seed <input id="townSeed" inputmode="numeric" pattern="[0-9]*" size="7"></label><label>Run seed <input id="runSeed" inputmode="numeric" pattern="[0-9]*" size="7"></label><button class="btn" type="submit">Replay these seeds</button></form>
 </div>

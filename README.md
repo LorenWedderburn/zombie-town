@@ -53,6 +53,7 @@ src/
                         landmarks, side streets and estates, houses facing the road (terraces in
                         the old centre, semis in pairs and detached houses in gardens further
                         out, mix in RULES.housing), trees, villages, farmsteads, woods
+    town-names.js       town and street names (edit freely: they never change the layout)
     furnish.js          rooms and furniture: each room gets a purpose and furniture
                         (decoration for now; containers come in the items session)
   sim/
@@ -133,6 +134,10 @@ In the browser the simulation runs in a Web Worker (`src/host/worker.js`), so a 
 - **Grudges and scarcity:** once people know things are badly wrong, food matters more (`src/sim/grudges.js`): they ration what they have rather than pop out for more, share less when frightened, and the hungry steal more readily, even from someone asleep. New moments to remember: knocking at a survivor's door when caught outside and being let in or shut out, and someone taking the last of the food while others watch. Grudges now show: nobody opens the door to someone they hold a grudge against, people warn those who trust them off whoever wronged them, they won't run to help or cover someone they hold a grudge against, and the log says what they remember when they meet again ("Hannah remembers Tom shutting the door on them."). Numbers in `RULES.grudges`.
 - **Homes are private:** `access()` in `src/sim/movement.js` decides how someone gets into a home: their own key, being let in by a survivor household that trusts them (65+), or breaking in. Survivors only break in once things have fallen apart for them (they are at least uneasy) and only into homes with no living townsfolk left; occupied break-ins come with the character model (Session 9). A break-in makes noise and is logged. Route searches and route maps treat other people's homes as walls, so nobody cuts through a neighbour's house. Other buildings (shops, pubs, the leisure centre...) aren't shortcuts either: routes only pass through the building someone is leaving, the one they're heading to, and the shopping centre walkway, unless one of the dead is within `RULES.walking.chasedWithin` tiles, when any open building will do. Light-detail people don't walk, so it doesn't touch them. Farmhouses are homes, so farmhands now work in the barns and fields.
 - **How the outbreak starts:** one of the named survivors, from a household of two or more, wakes up at home with a fever, goes back to bed and turns in the small hours, among their sleeping family. They start selected, so you can follow them, and their family may sit with them or take them to hospital. Raising "Infected at the start" adds feverish townsfolk too. Until it has bitten someone, patient zero gets back up if it's put down, so a run can't end before it starts. Zombies with nothing to chase mostly stand and sway, and their bites come every few seconds rather than every moment.
+
+## Your home town
+
+Runs start in your home town by default (town seed 3, the one with the lake, until you save another). "Save this town" makes the town you're watching your home town; "Runs start in" switches between your home town and a new town each run. Both are remembered in this browser. "New town" still generates a fresh one, and "Restart" replays the same town with a new run. Every town has a name and street names (from `src/world/town-names.js`, picked with a generator of their own so the names never change the layout or a run); street names show on the map when you zoom in, and the town's name is on the map, in the report and at the top of the copied report.
 
 ## Full and light detail
 

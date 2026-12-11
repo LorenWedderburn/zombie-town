@@ -232,7 +232,8 @@ V.onReset = () => {
   $("end").classList.remove("on");
   $("report").hidden = true;
   play.textContent = "Pause";
-  $("hudSeed").textContent = `Town ${V.townSeed} · Run ${V.runSeed}`;
+  $("hudSeed").textContent =
+    `${V.townName} · Town ${V.townSeed} · Run ${V.runSeed}`;
   $("townSeed").value = V.townSeed;
   $("runSeed").value = V.runSeed;
   if (camAfter) homeCam();
@@ -270,8 +271,53 @@ function newTown() {
   camAfter = true;
   newRun(newSeed(), newSeed());
 }
+// after a run ends, "again" starts a new run in your home town (or a new town, if that's your setting)
+function againRun() {
+  firstRun();
+}
 $("newtown").addEventListener("click", newTown);
-$("again").addEventListener("click", newTown);
+// Your home town (Session 8): its town seed is kept in this browser. Runs start there by default
+// (in a new run each time); switch to "a new town each run" for the old behaviour.
+const HOME_DEFAULT = 3; // the town everyone starts with: the one with the lake and the island hut
+const store = {
+  get: (k, d) => {
+    try {
+      return localStorage.getItem(k) ?? d;
+    } catch {
+      return d;
+    }
+  },
+  set: (k, v) => {
+    try {
+      localStorage.setItem(k, v);
+    } catch {}
+  },
+};
+const homeTown = () => +store.get("zt.homeTown", HOME_DEFAULT) || HOME_DEFAULT;
+const fixedMode = () => store.get("zt.townMode", "fixed") === "fixed";
+function townModeUI() {
+  $("townmode").textContent = fixedMode()
+    ? "Runs start in: my town"
+    : "Runs start in: a new town";
+}
+$("townmode").addEventListener("click", () => {
+  store.set("zt.townMode", fixedMode() ? "new" : "fixed");
+  townModeUI();
+});
+$("savetown").addEventListener("click", () => {
+  store.set("zt.homeTown", String(V.townSeed));
+  store.set("zt.townMode", "fixed");
+  townModeUI();
+  $("savetown").textContent = `Saved ${V.townName}`;
+  setTimeout(() => ($("savetown").textContent = "Save this town"), 2000);
+});
+townModeUI();
+// the first run when the page opens: your home town, or a new one
+function firstRun() {
+  camAfter = true;
+  newRun(fixedMode() ? homeTown() : newSeed(), newSeed());
+}
+$("again").addEventListener("click", againRun);
 // Typing in both seeds rebuilds that exact town and replays that run from the start
 $("seeds").addEventListener("submit", (e) => {
   e.preventDefault();
@@ -312,7 +358,7 @@ async function showReport() {
     el = $("report"),
     days = Math.max(1, dayAt(V.clock));
   const maxPop = Math.max(1, ...r.hist.map((h) => Math.max(h.civ, h.z)));
-  el.innerHTML = `<div class="rhead"><div><h2>Run report</h2><p class="outcome">${esc(r.outcome)}</p></div><div class="row" style="margin:0"><button class="btn" id="repCopy">Copy as text</button><button class="btn" id="repClose">Hide</button></div></div>
+  el.innerHTML = `<div class="rhead"><div><h2>Run report: ${esc(r.town || "")}</h2><p class="outcome">${esc(r.outcome)}</p></div><div class="row" style="margin:0"><button class="btn" id="repCopy">Copy as text</button><button class="btn" id="repClose">Hide</button></div></div>
   <div class="rstats">${r.stats.map(([k, v]) => `<div><b>${esc(v)}</b><span>${esc(k)}</span></div>`).join("")}</div>
   <div class="chart2"><div><h3>Town population</h3><div class="leg"><span style="--k:#8fb3d9"><i></i>Townsfolk and police</span><span style="--k:var(--z)"><i></i>Zombies</span></div>${spark(
     r.hist,
@@ -447,6 +493,7 @@ $("zout").addEventListener("click", () => setZoom(cam.z / 1.5));
 
 export {
   $,
+  firstRun,
   status,
   tcol,
   barHTML,

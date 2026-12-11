@@ -27,6 +27,7 @@ function townView() {
   return {
     townSeed: G.townSeed,
     runSeed: G.runSeed,
+    townName: G.townName,
     map: map.slice(),
     bid: bid.slice(),
     L: G.L.map((l) => ({

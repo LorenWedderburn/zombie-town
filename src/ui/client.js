@@ -112,6 +112,7 @@ function applyTown(t) {
   if (bid !== t.bid) bid.set(t.bid);
   V.townSeed = t.townSeed;
   V.runSeed = t.runSeed;
+  V.townName = t.townName;
   V.L = t.L;
   V.roads = t.roads;
   V.crossings = t.crossings;
