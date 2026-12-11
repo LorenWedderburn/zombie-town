@@ -695,6 +695,28 @@ const BOOK = {
       "Everything I own is in there.",
     ],
   ],
+  holedUp: (s, t, { place, home, o, alone }) => [
+    `Couldn't risk the way back to ${home}. Staying at ${place}${o ? ` with ${o.first}` : ""}.`,
+    "fear",
+    -1,
+    alone
+      ? ["Just me and four walls. Fine. Fine.", "Nobody knows where I am."]
+      : t.nervy
+        ? [
+            "I keep listening at the door.",
+            "Strangers. But they're here, and they're alive.",
+          ]
+        : [
+            "Safer to stick together than go out there.",
+            "We'll work it out. Together, for now.",
+          ],
+  ],
+  headHome: (s, t, { place }) => [
+    `The streets went quiet. Heading back to ${place}.`,
+    "hope",
+    1,
+    ["My own bed. If it's still there.", "Fast, quiet, no stopping."],
+  ],
   movedIn: (s, t, { o, place }) => [
     `Moved in with ${o.first} at ${place}.`,
     "hope",

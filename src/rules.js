@@ -199,6 +199,29 @@ const RULES = {
     giveUpAfter: 3, // runs near home before giving up on getting back for now
   },
 
+  // ---- Holing up: staying put wherever you are once getting home looks too dangerous ----
+  // See src/sim/holing-up.js. "Things are bad" means: at least uneasy, and either saw one of the dead
+  // in the last few hours or badly frightened.
+  holeUp: {
+    spookedHours: 6, // in-game hours after last seeing one of the dead that someone stays on edge
+    fearAt: 50, // ...or fear at least this high
+    // how risky a trip looks: each of the dead near the route or the destination counts 1, darkness
+    // makes them count more, and every distanceScale tiles adds 1 more (doubled in the dark)
+    sampleEvery: 6, // tiles between the points checked along the route
+    sampleRadius: 6, // tiles around each point where the dead are counted
+    darkness: 1, // at full dark, each of the dead counts this much extra
+    distanceScale: 40, // tiles of distance that count as much as one of the dead on the way
+    stayRisk: 2, // a trip home riskier than this, and someone stays put where they are
+    safeRadius: 5, // tiles: a building is only safe to stay in if fewer than...
+    safeZombies: 2, // ...this many of the dead are within this of it (and none inside)
+    settleHours: 12, // in-game hours after holing up somewhere before moving to another bolt hole (unless it's overrun)
+    togetherTrust: 6, // trust gained in each named survivor you hole up with
+    seekShelter: 1.0, // weight of getting indoors nearby when caught outside and the way back is risky
+    runDistanceScale: 25, // while things are bad, a supply run this far from the haven scores half as much
+    homeAfterQuietHours: 8, // in-game hours without seeing the dead before thinking about going home
+    homeRisk: 0.8, // ...and the trip home must look less risky than this (in daylight)
+  },
+
   // ---- Searching places and boarding up ----
   searching: {
     searchTime: 1.5, // seconds spent searching a place

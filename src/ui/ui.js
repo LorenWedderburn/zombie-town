@@ -80,7 +80,7 @@ function fileUI() {
   <div class="fam">${esc(s.sur)} household · home: ${esc(s.home.name)} (barricade ${Math.round(s.home.bar)}%)</div>
   <div class="traits">${s.traits.map((t) => `<span class="tag">${esc(t)}</span>`).join("")}${s.gun ? '<span class="tag">Armed</span>' : ""}</div>
   <div class="tdesc">${s.traits.map((t) => `<div><b>${esc(t)}:</b> ${esc(TRAITDESC[t] || "")}</div>`).join("")}</div>
-  <div class="goal">${esc(status(s))}</div><div class="fam">Understanding: ${KNOWL[KNOW(s)]}${s.type === "i" ? " · bitten" : ""}${s.hidBite ? " · hiding a bite" : ""}</div>
+  <div class="goal">${esc(status(s))}</div><div class="fam">Understanding: ${KNOWL[KNOW(s)]}${s.type === "i" ? " · bitten" : ""}${s.hidBite ? " · hiding a bite" : ""}${s.haven ? ` · holed up at ${esc(s.haven.name)}` : ""}</div>
   <div class="fam">${character(s)}</div>
   ${s.clothes ? `<div class="fam">Wearing ${s.clothes.sleeves === "long" ? "long sleeves" : "short sleeves"} and ${s.clothes.legs}${s.hidBite ? ` · bite on the ${s.biteSpot}, ${covered(s, s.biteSpot) ? "covered" : "on show"}` : ""}</div>` : ""}
   ${s.th && s.type === "s" ? `<div class="thought">“${esc(s.th)}”</div>` : '<div style="height:10px"></div>'}

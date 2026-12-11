@@ -31,6 +31,14 @@ import { noise, setCurtains } from "./windows.js";
 import { random } from "../rng.js";
 import { RULES } from "../rules.js";
 import { actedOn, remembers } from "./memories.js";
+import {
+  caution,
+  haven,
+  hereL,
+  holeUp,
+  spooked,
+  tripRisk,
+} from "./holing-up.js";
 
 const TH = {
   food: [
@@ -95,6 +103,10 @@ const TH = {
     "{p} looks terrible. I'm taking care of them.",
     "Hold on, {p}. I've got you.",
   ],
+  shelter: [
+    "Inside. Now. {p}, anywhere.",
+    "Not going back out there. {p} will have to do.",
+  ],
   patrol: [
     "Quiet. Too quiet.",
     "Keeping an eye on the street.",
@@ -108,7 +120,7 @@ const GL = {
   meds: "Fetching medicine",
   arm: "Arming up",
   planks: "Collecting planks",
-  fortify: "Boarding up home",
+  fortify: "Boarding up",
   rest: "Heading to rest",
   movein: "Moving in",
   guard: "Going on watch",
@@ -124,6 +136,7 @@ const GL = {
   check: "Checking on a sick-looking stranger",
   care: "Going to look after",
   carry: "Helping",
+  shelter: "Taking shelter",
 };
 const LOOT = ["food", "water", "meds", "arm", "planks"];
 const canUse = (s, l) =>
@@ -144,6 +157,9 @@ function think(s) {
         : RULES.decisions.zombieFear,
     sc = has(s, "Scavenger") ? RULES.traits.Scavenger.search : 1,
     opts = [];
+  holeUp(s);
+  const hv = haven(s),
+    scared = spooked(s);
   const best = (key, w) => {
     let bb = null,
       bs = 0;
@@ -161,7 +177,8 @@ function think(s) {
             (l.kind === "field" && has(s, "Farmer")
               ? RULES.traits.Farmer.field
               : 1) *
-            (l === s.home ? RULES.decisions.homeBonus : 1) *
+            (l === hv ? RULES.decisions.homeBonus : 1) *
+            caution(s, l) *
             (avoided(s, l.cx, l.cy) ? RULES.decisions.avoidedPenalty : 1)) /
           (1 + d / RULES.decisions.distanceScale) /
           (1 + dz * fk);
@@ -209,11 +226,11 @@ function think(s) {
       add("arm", best("ammo", RULES.decisions.ammo));
   }
   const winsToBoard =
-    s.home.win &&
-    s.home.win.some((i) => G.WIN.get(i).planks < RULES.searching.planksPerJob);
+    hv.win &&
+    hv.win.some((i) => G.WIN.get(i).planks < RULES.searching.planksPerJob);
   if (
     kn > 0 &&
-    (s.home.bar < 100 || (kn === 2 && winsToBoard)) &&
+    (hv.bar < 100 || (kn === 2 && winsToBoard)) &&
     s.inv.planks < RULES.decisions.planksBelow
   )
     add(
@@ -228,9 +245,9 @@ function think(s) {
   if (
     kn > 0 &&
     s.inv.planks >= RULES.searching.planksPerJob &&
-    (s.home.bar < 100 || (kn === 2 && winsToBoard))
+    (hv.bar < 100 || (kn === 2 && winsToBoard))
   )
-    opts.push({ kind: "fortify", b: s.home, v: RULES.decisions.fortify });
+    opts.push({ kind: "fortify", b: hv, v: RULES.decisions.fortify });
   // before they understand: check on 'sick' strangers, carry on with normal life, care for bitten loved ones
   if (kn === 0 && (bold || has(s, "Medic"))) {
     const z = nearest(
@@ -246,7 +263,7 @@ function think(s) {
     if (h >= RULES.decisions.workStart && h < RULES.decisions.workEnd)
       opts.push({ kind: "work", b: s.job, v: RULES.decisions.work });
   }
-  if (kn < 2 && !night) {
+  if (kn < 2 && !night && !scared) {
     const fr = G.S.filter(
       (o) =>
         alive(o) &&
@@ -346,9 +363,9 @@ function think(s) {
     }
   }
   // shelter: home, or a trusted survivor's home if ours is overrun
-  let shelter = s.home,
+  let shelter = hv,
     mv = null;
-  if (overrun(s.home) || avoided(s, s.home.cx, s.home.cy)) {
+  if (overrun(hv) || avoided(s, hv.cx, hv.cy)) {
     let bt = RULES.decisions.moveInTrust;
     for (const o of G.S)
       if (
@@ -375,6 +392,30 @@ function think(s) {
         }
       }
     }
+  }
+  // out in the open while things are bad, and the way back looks risky: get indoors nearby
+  if (
+    scared &&
+    !mv &&
+    !hereL(s) &&
+    tripRisk(s, shelter) >= RULES.holeUp.stayRisk
+  ) {
+    let bd = 1e9,
+      near = null;
+    for (const l of G.L) {
+      if (["field", "park", "place"].includes(l.kind) || !canUse(s, l))
+        continue;
+      if (s.noPath && s.noPath[l.id] > G.clock) continue;
+      const d =
+        Math.hypot(l.cx - s.x, l.cy - s.y) +
+        (zInside(l) + zNear(l.cx, l.cy, 6)) * RULES.decisions.shelterDanger;
+      if (d < bd) {
+        bd = d;
+        near = l;
+      }
+    }
+    if (near && near !== shelter)
+      opts.push({ kind: "shelter", b: near, v: RULES.holeUp.seekShelter });
   }
   const fat = has(s, "Night owl") ? RULES.traits["Night owl"].rest : 1,
     restV =
@@ -433,14 +474,14 @@ function think(s) {
       opts.push({ kind: "evacuate", b: f, v: RULES.decisions.evacuate });
   }
   if (
-    Math.hypot(s.home.cx - s.x, s.home.cy - s.y) < RULES.decisions.homeNear &&
-    s.home.furn &&
-    s.home.furn.length
+    Math.hypot(hv.cx - s.x, hv.cy - s.y) < RULES.decisions.homeNear &&
+    hv.furn &&
+    hv.furn.length
   ) {
     const h = hour();
     opts.push({
       kind: "home",
-      b: s.home,
+      b: hv,
       act:
         h >= 19 || h < 7
           ? pick(["lounge", "lounge", "sit", "window", "read"])
@@ -451,7 +492,10 @@ function think(s) {
           : RULES.decisions.homeDay,
     });
   }
-  opts.push({ kind: "patrol", v: RULES.decisions.patrol });
+  // the fallback: wander about, or, while things are bad, keep an eye out from inside the haven
+  if (scared && hereL(s) === hv)
+    opts.push({ kind: "patrol", b: hv, v: RULES.decisions.patrol });
+  else opts.push({ kind: "patrol", v: RULES.decisions.patrol });
   opts.sort((a, b) => b.v - a.v);
   const o = opts[0];
   if (s.goal && s.goal.kind === "carry") return;
@@ -471,7 +515,7 @@ function think(s) {
           ? furnSpot(o.b, ACT.work)
           : o.kind === "rest" || o.kind === "movein"
             ? furnSpot(o.b, ACT.sleep)
-            : o.kind === "guard"
+            : o.kind === "guard" || o.kind === "patrol"
               ? windowSpot(o.b)
               : -1;
     s.path = spotPath(s, t) || pathTo(s, o.b);
@@ -516,7 +560,7 @@ function think(s) {
           ? o.p.first
             ? " " + o.p.first
             : ""
-          : o.b && o.kind !== "fortify"
+          : o.b && o.kind !== "patrol"
             ? " at " + o.b.name
             : "");
   if (!same && o.kind !== "home" && random() < RULES.decisions.speakChance)
@@ -633,6 +677,7 @@ function arrive(s) {
   if (g.kind === "rest" || g.kind === "movein") {
     if (g.kind === "movein" && g.mv && alive(g.mv)) {
       s.home = b;
+      s.haven = null;
       trust(g.mv, s, RULES.trust.moveIn);
       log(
         s,
@@ -642,7 +687,7 @@ function arrive(s) {
       );
       note(s, "movedIn", { o: g.mv, place: b.name });
     }
-    if (b === s.home) {
+    if (b === haven(s)) {
       const keep = RULES.needs.pocketsKeep,
         df = Math.max(0, s.inv.food - keep),
         dw = Math.max(0, s.inv.water - keep);
@@ -671,6 +716,7 @@ function arrive(s) {
   }
   if (g.kind === "evacuate") {
     s.home = b;
+    s.haven = null;
     s.evac = true;
     if (!b.owner) b.owner = s;
     log(s, `The ${s.sur} household reached ${b.name}.`, 1, "evacuate");
@@ -727,6 +773,11 @@ function arrive(s) {
   }
   if (g.kind === "patrol") {
     s.goal = null;
+    return;
+  }
+  if (g.kind === "shelter") {
+    s.goal = null;
+    s.thinkT = 0;
     return;
   }
   s.busy =

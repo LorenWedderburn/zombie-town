@@ -113,6 +113,7 @@ function survivor(s, night) {
       : RULES.combat.sightDay,
     n = nearest(s, sight, (b) => b.type === "z");
   const kn = KNOW(s);
+  if (n) s.zSeenT = G.clock; // when they last saw one of the dead (see holing-up.js)
   // how many of the dead are in sight: a lone figure is confusing, a group is alarming
   const count = n && kn < 2 ? crowd(s, sight) : 1;
   s.fear = clamp(
