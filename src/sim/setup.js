@@ -271,6 +271,8 @@ function reset(townSeed, runSeed, replay = []) {
         "flats",
         "field",
         "farmhouse",
+        "boathouse",
+        "hut",
       ].includes(l.kind) || l.name === "Allotments",
   );
   const chomes = central(

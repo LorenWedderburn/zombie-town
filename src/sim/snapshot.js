@@ -11,6 +11,7 @@ import { alive, rel } from "./people.js";
 import { covered } from "./secrets.js";
 import { GRUDGES, MEMTXT } from "./memories.js";
 import { RULES } from "../rules.js";
+import { wayPoint } from "./detail.js";
 
 const TYPE = { c: 0, p: 1, i: 2, z: 3 };
 const plain = (o) => {
@@ -72,9 +73,12 @@ function frameView(selId, wantSlow) {
     if (a.type === "c" || a.type === "p") c++;
     else if (a.type === "i") i++;
     else if (a.type === "z") z++;
-    if (a.name || a.inCar || a.away || TYPE[a.type] === undefined) continue;
-    dots[n * 3] = a.x;
-    dots[n * 3 + 1] = a.y;
+    if (a.name || a.inCar || TYPE[a.type] === undefined) continue;
+    // light-detail walkers are drawn somewhere on their way, so they don't vanish (detail.js)
+    const w = a.away && a.trip ? wayPoint(a) : null;
+    if (a.away && !w) continue;
+    dots[n * 3] = w ? w[0] : a.x;
+    dots[n * 3 + 1] = w ? w[1] : a.y;
     dots[n * 3 + 2] = TYPE[a.type];
     n++;
   }

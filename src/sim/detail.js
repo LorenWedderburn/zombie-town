@@ -81,6 +81,14 @@ function detailTick() {
 // anyone could tell they're somewhere on the way: a street or path tile near the straight line
 // between where they set off and where they're going. If the dead come near, they meet them there.
 function onTheWay(a) {
+  const p = wayPoint(a);
+  if (p) {
+    a.x = p[0];
+    a.y = p[1];
+  }
+}
+// where that is, without moving them (the screen uses this too, every frame, to draw walkers)
+function wayPoint(a) {
   const t = a.trip,
     f = Math.min(1, 1 - t.left / t.total),
     px = t.x0 + (t.l.cx - t.x0) * f,
@@ -94,12 +102,10 @@ function onTheWay(a) {
         if (x < 0 || y < 0 || x >= W || y >= H) continue;
         const i = y * W + x,
           tt = map[i];
-        if (bid[i] < 0 && (tt === ROAD || tt === PAVE || tt === GRASS)) {
-          a.x = x + 0.5;
-          a.y = y + 0.5;
-          return;
-        }
+        if (bid[i] < 0 && (tt === ROAD || tt === PAVE || tt === GRASS))
+          return [x + 0.5, y + 0.5];
       }
+  return null;
 }
 
 // back to full detail: they carry on from where they are (out on the street, if mid-trip)
@@ -138,4 +144,4 @@ function lightTick(a) {
   a.away = true; // on their way: not drawn (see onTheWay for where they are)
 }
 
-export { detailTick, lightTick, reset as resetDetail };
+export { detailTick, lightTick, wayPoint, reset as resetDetail };
