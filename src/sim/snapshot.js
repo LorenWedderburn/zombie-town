@@ -11,9 +11,17 @@ import { alive, rel } from "./people.js";
 import { covered } from "./secrets.js";
 import { GRUDGES, MEMTXT } from "./memories.js";
 import { RULES } from "../rules.js";
-import { wayPoint } from "./detail.js";
 
 const TYPE = { c: 0, p: 1, i: 2, z: 3 };
+// a label for each person, so the screen can follow the same dot from one snapshot to the next
+// (only the screen uses it; the simulation never sees it)
+const ids = new WeakMap();
+let nextId = 1;
+const uid = (a) => {
+  let i = ids.get(a);
+  if (!i) ids.set(a, (i = nextId++));
+  return i;
+};
 const plain = (o) => {
   const r = {};
   for (const k in o) {
@@ -67,19 +75,17 @@ function frameView(selId, wantSlow) {
     i = 0,
     z = 0,
     n = 0;
-  const dots = new Float32Array(G.ag.length * 3);
+  const dots = new Float32Array(G.ag.length * 4);
   for (const a of G.ag) {
     if (a.dead) continue;
     if (a.type === "c" || a.type === "p") c++;
     else if (a.type === "i") i++;
     else if (a.type === "z") z++;
     if (a.name || a.inCar || TYPE[a.type] === undefined) continue;
-    // light-detail walkers are drawn somewhere on their way, so they don't vanish (detail.js)
-    const w = a.away && a.trip ? wayPoint(a) : null;
-    if (a.away && !w) continue;
-    dots[n * 3] = w ? w[0] : a.x;
-    dots[n * 3 + 1] = w ? w[1] : a.y;
-    dots[n * 3 + 2] = TYPE[a.type];
+    dots[n * 4] = a.x;
+    dots[n * 4 + 1] = a.y;
+    dots[n * 4 + 2] = TYPE[a.type];
+    dots[n * 4 + 3] = uid(a);
     n++;
   }
   // the event log: only lines added since the last snapshot (all of them for a new run)
@@ -100,7 +106,7 @@ function frameView(selId, wantSlow) {
     radio: G.radio,
     radioT: G.radioT,
     counts: { c, i, z, al: G.S.filter(alive).length },
-    dots: dots.subarray(0, n * 3),
+    dots: dots.subarray(0, n * 4),
     V: G.V.map((v) => ({
       kind: v.kind,
       x: v.x,

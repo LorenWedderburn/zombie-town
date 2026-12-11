@@ -808,7 +808,6 @@ const RULES = {
     on: true, // false runs everyone in full detail (slower, for comparing)
     near: 20, // tiles (keep above every sight and hearing range): townsfolk this close to a survivor, one of the dead, a sick person or an officer get full detail
     checkEvery: 2, // seconds between sorting people into full and light detail
-    streetSearch: 4, // tiles: how far from the straight line home-to-work a light-detail walker can be put on a street
   },
 
   // ---- Sleep: how hard it is to wake someone (see src/sim/sleep.js) ----

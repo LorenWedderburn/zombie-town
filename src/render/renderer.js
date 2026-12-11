@@ -1,5 +1,5 @@
 // Draws the live map: agents, barricades, night, labels, thought bubbles.
-import { V } from "../ui/client.js";
+import { V, lerp } from "../ui/client.js";
 import { H, T, W, clamp } from "../core.js";
 import { town } from "./town.js";
 import { alive } from "../sim/people.js";
@@ -46,7 +46,10 @@ function drawVehicle(v, X, Y, k, dark) {
     w = s.w * k,
     h = s.h * k;
   ctx.save();
-  ctx.translate(X(v.x), Y(v.y));
+  // glide between snapshots too (cars keep their order from one snapshot to the next)
+  const p = V.carsWas[V.cars.indexOf(v)],
+    [vx, vy] = lerp(p && p.x, p && p.y, v.x, v.y);
+  ctx.translate(X(vx), Y(vy));
   ctx.rotate(v.a);
   if (dark > 0 && v.driver) {
     ctx.fillStyle = `rgba(255,240,170,${0.22 * dark})`;
@@ -96,10 +99,11 @@ function render() {
     cv.width = w;
     cv.height = h;
   }
+  for (const s of V.S) [s.dx, s.dy] = lerp(s.px, s.py, s.x, s.y);
   const sel = V.S[V.sel];
   if (cam.follow && sel && !sel.gone) {
-    cam.cx = sel.x;
-    cam.cy = sel.y;
+    cam.cx = sel.dx;
+    cam.cy = sel.dy;
   }
   const { ox, oy, vw, vh } = view(),
     k = w / vw,
@@ -156,7 +160,7 @@ function render() {
     for (const s of V.S)
       if (alive(s) && (s.sleeping || s.guarding) && !s.inCar) {
         ctx.beginPath();
-        ctx.arc(X(s.x), Y(s.y), k * 1.6, 0, 7);
+        ctx.arc(X(s.dx), Y(s.dy), k * 1.6, 0, 7);
         ctx.fill();
       }
     for (const v of V.cars) if (v.driver) drawVehicle(v, X, Y, k, d);
@@ -170,8 +174,8 @@ function render() {
       ctx.strokeStyle =
         t >= 55 ? `rgba(80,220,200,${0.25 + t / 250})` : "rgba(255,80,80,.6)";
       ctx.beginPath();
-      ctx.moveTo(X(sel.x), Y(sel.y));
-      ctx.lineTo(X(o.x), Y(o.y));
+      ctx.moveTo(X(sel.dx), Y(sel.dy));
+      ctx.lineTo(X(o.dx), Y(o.dy));
       ctx.stroke();
     }
   }
@@ -198,10 +202,12 @@ function render() {
     // everyone but the named survivors, as dots (see src/sim/snapshot.js)
     const code = { c: 0, p: 1, i: 2, z: 3 }[t],
       dots = V.dots;
-    for (let n = 0; n < dots.length; n += 3)
+    for (let n = 0; n < dots.length; n += 4)
       if (dots[n + 2] === code) {
-        ctx.moveTo(X(dots[n]) + rr, Y(dots[n + 1]));
-        ctx.arc(X(dots[n]), Y(dots[n + 1]), rr, 0, 6.283);
+        const p = V.was.get(dots[n + 3]),
+          [x, y] = lerp(p && p[0], p && p[1], dots[n], dots[n + 1]);
+        ctx.moveTo(X(x) + rr, Y(y));
+        ctx.arc(X(x), Y(y), rr, 0, 6.283);
       }
     ctx.fill();
   }
@@ -210,7 +216,7 @@ function render() {
     const R2 = r * 1.7;
     if (!s.inCar) {
       ctx.beginPath();
-      ctx.arc(X(s.x), Y(s.y), R2, 0, 7);
+      ctx.arc(X(s.dx), Y(s.dy), R2, 0, 7);
       ctx.fillStyle =
         s.type === "s" ? s.col : s.type === "i" ? "#ff8a3d" : "#9be04a";
       ctx.fill();
@@ -222,7 +228,7 @@ function render() {
       ctx.strokeStyle = "#fff";
       ctx.lineWidth = 2 * dpr;
       ctx.beginPath();
-      ctx.arc(X(s.x), Y(s.y), (s.inCar ? k * 1.2 : R2) + 4 * dpr, 0, 7);
+      ctx.arc(X(s.dx), Y(s.dy), (s.inCar ? k * 1.2 : R2) + 4 * dpr, 0, 7);
       ctx.stroke();
     }
   }
@@ -299,7 +305,7 @@ function render() {
   }
   ctx.textAlign = "left";
   if (sel && !sel.gone && sel.th && sel.thT > -20)
-    bubble(X(sel.x), Y(sel.y), sel.th, dpr);
+    bubble(X(sel.dx), Y(sel.dy), sel.th, dpr);
 }
 
 export { cv, ctx, cam, view, label, bubble, drawVehicle, render };

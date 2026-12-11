@@ -21,6 +21,10 @@ const V = {
   S: [],
   sel: -1,
   dots: new Float32Array(0),
+  was: new Map(),
+  carsWas: [],
+  at: 0,
+  gap: 16,
   cars: [],
   shots: [],
   WIN: [],
@@ -130,7 +134,23 @@ function applyTown(t) {
   drawTown();
 }
 
+// Smooth movement: the screen remembers where everyone was in the last snapshot and glides them
+// to where they are in this one over about as long as snapshots take to arrive (lerp below).
+let lastAt = 0;
 function applyFrame(f) {
+  const now = performance.now();
+  if (lastAt) V.gap = Math.min(250, V.gap * 0.8 + (now - lastAt) * 0.2);
+  lastAt = now;
+  V.at = now;
+  const was = new Map(),
+    d0 = V.dots;
+  for (let n = 0; n < d0.length; n += 4) was.set(d0[n + 3], [d0[n], d0[n + 1]]);
+  V.was = was;
+  for (const s of V.S) {
+    s.px = s.x;
+    s.py = s.y;
+  }
+  V.carsWas = V.cars;
   V.clock = f.clock;
   V.tick = f.tick;
   V.kills = f.kills;
@@ -214,4 +234,11 @@ function askReport() {
   });
 }
 
-export { V, start, pump, newRun, act, select, askReport };
+// where to draw something that was at (px,py) last snapshot and is at (x,y) now
+function lerp(px, py, x, y) {
+  if (px == null || Math.abs(px - x) + Math.abs(py - y) > 10) return [x, y];
+  const f = Math.min(1, (performance.now() - V.at) / V.gap);
+  return [px + (x - px) * f, py + (y - py) * f];
+}
+
+export { V, start, pump, newRun, act, select, askReport, lerp };
