@@ -163,7 +163,7 @@ header p {
   color: #ffe9a8;
   pointer-events: none;
 }
-.who {
+.hoverwho {
   position: absolute;
   background: #000d;
   border: 1px solid #ffffff2a;
@@ -175,10 +175,10 @@ header p {
   max-width: 240px;
   z-index: 3;
 }
-.who b {
+.hoverwho b {
   font-size: 14px;
 }
-.who span {
+.hoverwho span {
   color: var(--mute);
 }
 .radio b {
