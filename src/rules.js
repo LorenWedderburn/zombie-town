@@ -1239,6 +1239,349 @@ const RULES = {
   // ---- What each kind of place starts with ----
   // A number is a fixed amount; [a, b] is a random amount from a to b; { chance, n } or
   // { chance, range } means that much only some of the time. Places not listed start empty.
+  // ---- Items (src/sim/items.js) ----
+  // Every item: what it's called (one / many), what it's for, its category and its weight in kg.
+  // `use` ties it to what people already look for: food, water (anything to drink), meds, ammo,
+  // planks and guns. Items with no use (tools, clothing, fuel, comfort) wait in cupboards for later
+  // sessions, except weapons, which a survivor without one picks up when they find it.
+  items: {
+    beans: {
+      one: "tin of beans",
+      many: "tins of beans",
+      use: "food",
+      cat: "food",
+      kg: 0.4,
+    },
+    soup: {
+      one: "tin of soup",
+      many: "tins of soup",
+      use: "food",
+      cat: "food",
+      kg: 0.4,
+    },
+    crisps: {
+      one: "bag of crisps",
+      many: "bags of crisps",
+      use: "food",
+      cat: "food",
+      kg: 0.1,
+    },
+    bread: {
+      one: "loaf of bread",
+      many: "loaves of bread",
+      use: "food",
+      cat: "food",
+      kg: 0.5,
+    },
+    cereal: {
+      one: "box of cereal",
+      many: "boxes of cereal",
+      use: "food",
+      cat: "food",
+      kg: 0.5,
+    },
+    chocolate: {
+      one: "bar of chocolate",
+      many: "bars of chocolate",
+      use: "food",
+      cat: "food",
+      kg: 0.1,
+    },
+    veg: {
+      one: "bag of veg",
+      many: "bags of veg",
+      use: "food",
+      cat: "food",
+      kg: 1,
+    },
+    chips: {
+      one: "portion of chips",
+      many: "portions of chips",
+      use: "food",
+      cat: "food",
+      kg: 0.3,
+    },
+    water: {
+      one: "bottle of water",
+      many: "bottles of water",
+      use: "water",
+      cat: "drink",
+      kg: 1,
+    },
+    juice: {
+      one: "carton of juice",
+      many: "cartons of juice",
+      use: "water",
+      cat: "drink",
+      kg: 1,
+    },
+    beer: {
+      one: "can of beer",
+      many: "cans of beer",
+      use: "water",
+      cat: "drink",
+      kg: 0.4,
+    },
+    pop: {
+      one: "can of pop",
+      many: "cans of pop",
+      use: "water",
+      cat: "drink",
+      kg: 0.35,
+    },
+    bandage: {
+      one: "bandage",
+      many: "bandages",
+      use: "meds",
+      cat: "medical",
+      kg: 0.1,
+    },
+    painkillers: {
+      one: "pack of painkillers",
+      many: "packs of painkillers",
+      use: "meds",
+      cat: "medical",
+      kg: 0.05,
+    },
+    round: { one: "round", many: "rounds", use: "ammo", cat: "ammo", kg: 0.02 },
+    plank: { one: "plank", many: "planks", use: "planks", cat: "tools", kg: 2 },
+    shotgun: {
+      one: "shotgun",
+      many: "shotguns",
+      use: "guns",
+      cat: "weapon",
+      kg: 3,
+    },
+    hammer: {
+      one: "hammer",
+      many: "hammers",
+      cat: "weapon",
+      kg: 0.7,
+      melee: true,
+    },
+    crowbar: {
+      one: "crowbar",
+      many: "crowbars",
+      cat: "weapon",
+      kg: 1.5,
+      melee: true,
+    },
+    knife: {
+      one: "kitchen knife",
+      many: "kitchen knives",
+      cat: "weapon",
+      kg: 0.2,
+      melee: true,
+    },
+    bat: {
+      one: "cricket bat",
+      many: "cricket bats",
+      cat: "weapon",
+      kg: 1.2,
+      melee: true,
+    },
+    coat: { one: "coat", many: "coats", cat: "clothing", kg: 1.5 },
+    boots: {
+      one: "pair of boots",
+      many: "pairs of boots",
+      cat: "clothing",
+      kg: 1.2,
+    },
+    jumper: { one: "jumper", many: "jumpers", cat: "clothing", kg: 0.5 },
+    candles: {
+      one: "box of candles",
+      many: "boxes of candles",
+      cat: "fuel",
+      kg: 0.4,
+    },
+    firewood: {
+      one: "bundle of firewood",
+      many: "bundles of firewood",
+      cat: "fuel",
+      kg: 4,
+    },
+    petrol: {
+      one: "can of petrol",
+      many: "cans of petrol",
+      cat: "fuel",
+      kg: 5,
+    },
+    book: { one: "book", many: "books", cat: "comfort", kg: 0.4 },
+    cigarettes: {
+      one: "packet of cigarettes",
+      many: "packets of cigarettes",
+      cat: "comfort",
+      kg: 0.05,
+    },
+    whisky: {
+      one: "bottle of whisky",
+      many: "bottles of whisky",
+      cat: "comfort",
+      kg: 1,
+    },
+  },
+  // which furniture holds which categories, and where it is in a log line (`shop`: in a shop or workplace)
+  containers: {
+    counter: {
+      name: "in a kitchen cupboard",
+      shop: "behind the counter",
+      holds: ["food", "drink", "medical", "weapon", "fuel"],
+    },
+    fridge: {
+      name: "in the fridge",
+      shop: "in a chiller",
+      holds: ["food", "drink"],
+    },
+    wardrobe: {
+      name: "in a wardrobe",
+      holds: ["clothing", "comfort", "ammo", "weapon"],
+    },
+    cabinet: {
+      name: "in a cabinet",
+      holds: ["medical", "ammo", "comfort", "weapon"],
+    },
+    bath: { name: "in the bathroom cabinet", holds: ["medical"] },
+    toilet: { name: "in the bathroom cabinet", holds: ["medical"] },
+    shelf: {
+      name: "on a shelf",
+      holds: [
+        "food",
+        "drink",
+        "medical",
+        "tools",
+        "weapon",
+        "clothing",
+        "fuel",
+        "comfort",
+        "ammo",
+      ],
+    },
+    bookshelf: { name: "on a bookshelf", holds: ["comfort"] },
+    desk: { name: "in a desk drawer", holds: ["comfort", "food", "medical"] },
+    keg: { name: "in the cellar", holds: ["drink"] },
+    table: { name: "on a table", holds: ["food", "drink"] },
+  },
+  // what each kind of building stocks: for each use, the items it comes as (picked at random);
+  // `extra` is items with no use yet, as [item, how many]
+  loot: {
+    default: {
+      food: ["beans", "soup", "crisps"],
+      water: ["water", "juice"],
+      meds: ["bandage"],
+      ammo: ["round"],
+      planks: ["plank"],
+      guns: ["shotgun"],
+    },
+    house: {
+      food: ["beans", "soup", "bread", "cereal", "crisps", "chocolate"],
+      water: ["water", "juice", "pop", "beer"],
+      meds: ["bandage", "painkillers"],
+      extra: [
+        ["knife", [0, 1]],
+        ["candles", [0, 1]],
+        ["book", [0, 2]],
+        ["coat", [0, 1]],
+        ["bat", { chance: 0.15 }],
+        ["hammer", { chance: 0.3 }],
+      ],
+    },
+    farmhouse: {
+      food: ["veg", "bread", "beans"],
+      extra: [
+        ["knife", 1],
+        ["firewood", [1, 3]],
+        ["boots", 1],
+      ],
+    },
+    barn: {
+      food: ["veg"],
+      extra: [
+        ["petrol", [0, 2]],
+        ["firewood", [2, 4]],
+      ],
+    },
+    field: { food: ["veg"] },
+    hardware: {
+      extra: [
+        ["hammer", [3, 6]],
+        ["crowbar", [2, 4]],
+        ["candles", [2, 5]],
+        ["petrol", [1, 3]],
+      ],
+    },
+    timber: { extra: [["firewood", [6, 12]]] },
+    grocery: {
+      food: ["veg", "bread", "beans", "soup"],
+      water: ["water", "juice", "pop"],
+    },
+    supermarket: {
+      food: ["beans", "soup", "bread", "cereal", "crisps", "chocolate"],
+      water: ["water", "juice", "pop", "beer"],
+      meds: ["painkillers", "bandage"],
+      extra: [
+        ["candles", [3, 6]],
+        ["cigarettes", [4, 8]],
+        ["whisky", [2, 5]],
+        ["knife", [2, 4]],
+      ],
+    },
+    foodwh: {
+      food: ["beans", "soup", "cereal", "crisps"],
+      water: ["water", "juice", "pop"],
+    },
+    pub: {
+      food: ["crisps"],
+      water: ["beer", "pop"],
+      extra: [
+        ["whisky", [2, 4]],
+        ["cigarettes", [1, 3]],
+      ],
+    },
+    chippy: { food: ["chips"], water: ["pop"] },
+    foodcourt: {
+      food: ["chips", "crisps", "chocolate"],
+      water: ["pop", "water"],
+    },
+    pharmacy: { meds: ["painkillers", "bandage"] },
+    petrol: {
+      food: ["crisps", "chocolate"],
+      water: ["pop", "water"],
+      extra: [
+        ["petrol", [3, 6]],
+        ["cigarettes", [3, 6]],
+      ],
+    },
+    sports: { extra: [["bat", [3, 6]]] },
+    outdoor: {
+      extra: [
+        ["boots", [3, 6]],
+        ["coat", [3, 6]],
+        ["candles", [2, 4]],
+      ],
+    },
+    clothes: {
+      extra: [
+        ["coat", [4, 8]],
+        ["jumper", [4, 8]],
+        ["boots", [2, 5]],
+      ],
+    },
+    library: { extra: [["book", [10, 20]]] },
+    school: {
+      food: ["crisps", "bread"],
+      water: ["juice", "water"],
+      extra: [
+        ["book", [4, 8]],
+        ["bat", [1, 2]],
+      ],
+    },
+    leisure: { food: ["crisps", "chocolate"], water: ["water", "pop"] },
+  },
+  itemSearch: {
+    openTime: 0.6, // extra seconds for each container opened on a search
+    maxOpen: 6, // containers opened on one search at most
+  },
+
   stock: {
     house: {
       // homes are bigger family houses now (fewer of them), so fuller cupboards

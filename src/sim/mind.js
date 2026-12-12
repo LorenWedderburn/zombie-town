@@ -1,4 +1,5 @@
 // Utility AI: how a survivor scores options and picks a goal, and what happens on arrival.
+import { andList, listOf, searchFor, toOpen } from "./items.js";
 import { bedtimeNow } from "./sleep.js";
 import { inCircle, practise, skillMul } from "./character.js";
 import { regroup, sound } from "./sounds.js";
@@ -52,7 +53,7 @@ import {
 } from "./holing-up.js";
 import { grudge, knock, leaveBehind, tookLast } from "./grudges.js";
 import { persuade } from "./sickness.js";
-import { canTake, isChild, tooFar } from "./body.js";
+import { canTake, capacity, isChild, load, tooFar } from "./body.js";
 
 const TH = {
   food: [
@@ -872,7 +873,9 @@ function arrive(s) {
   s.busy =
     g.kind === "fortify"
       ? RULES.searching.fortifyTime
-      : RULES.searching.searchTime;
+      : RULES.searching.searchTime +
+        RULES.itemSearch.openTime *
+          toOpen(b, g.kind === "arm" ? "ammo" : g.kind);
   s.status =
     g.kind === "fortify" ? "Boarding up the doors" : "Searching " + b.name;
 }
@@ -907,12 +910,19 @@ function finish(s) {
   let got = "",
     item = null,
     left = null;
+  const finds = [];
   const take = (k, n) => {
     const want = Math.min(st[k], Math.round(n * m)),
-      q = canTake(s, k, want);
-    if (q < want) left = left || k;
-    st[k] -= q;
-    s.inv[k] += q;
+      r = searchFor(s, b, k, want, () => capacity(s) - load(s)),
+      q = r.got;
+    if (r.left) left = left || k;
+    for (const f of r.found) {
+      const same = finds.find((x) => x.where === f.where);
+      if (same)
+        for (const id in f.items)
+          same.items[id] = (same.items[id] || 0) + f.items[id];
+      else finds.push(f);
+    }
     if (q) item = item || k;
     if (q && k === "food" && st.food === 0) tookLast(s, b);
     return q;
@@ -997,7 +1007,11 @@ function finish(s) {
     practise(s, field ? "farming" : "scavenging");
     log(
       s,
-      `${s.first} ${b.kind === "field" ? "harvested" : "found"} ${got} at ${b.name}.`,
+      b.kind === "field"
+        ? `${s.first} harvested ${got} at ${b.name}.`
+        : `${s.first} found ${andList(
+            finds.slice(0, 3).map((f) => `${listOf(f.items)} ${f.where}`),
+          )} at ${b.name}.`,
     );
     say(s, `Got ${got}.`);
     if (left) carried(s, b, left);

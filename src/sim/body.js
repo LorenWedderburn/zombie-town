@@ -12,6 +12,7 @@
 //
 // Light-detail townsfolk: their age group and pace are set once at the start and never change, so
 // being light makes no difference.
+import { bagKg } from "./items.js";
 import { RULES } from "../rules.js";
 import { G } from "../state.js";
 import { random } from "../rng.js";
@@ -73,6 +74,7 @@ const capacity = (s) => {
   return r.pockets + r.backpack + r.arms;
 };
 const load = (s) => {
+  if (s.bag) return bagKg(s);
   let w = 0;
   for (const k in C.weight) w += (s.inv[k] || 0) * C.weight[k];
   return w;

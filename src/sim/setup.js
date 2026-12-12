@@ -1,4 +1,5 @@
 // Creates households, relationships, civilians, police and zombies for a run.
+import { giveBag, stockBuilding } from "./items.js";
 import { arcReset } from "./arc.js";
 import { G } from "../state.js";
 import { DAY, pick, ri, rnd, shuffle } from "../core.js";
@@ -44,7 +45,7 @@ function reset(townSeed, runSeed, replay = []) {
     l.owner = null;
     l.broken = false;
     l.occ = 0;
-    l.stock = KIND[l.kind].st();
+    stockBuilding(l, KIND[l.kind].st()); // real items in the furniture (items.js)
     l.name = l.base;
   }
   G.ag = [];
@@ -174,6 +175,7 @@ function reset(townSeed, runSeed, replay = []) {
         },
         biteSpot: null,
       });
+      giveBag(s, s.inv); // the starting counts become real items (items.js)
       s.name = s.first + " " + sur;
       if (home.kind === "farmhouse" && !has(s, "Farmer"))
         s.traits.push("Farmer");
