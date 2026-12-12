@@ -1,7 +1,27 @@
 // Side panel, survivor file, households roster, event log and controls.
 // It reads only V, the screen's picture of the run (see client.js); the simulation itself runs in a
 // Web Worker, so everything you do is sent there as a message.
-import { W, clamp, esc } from "../core.js";
+import {
+  W,
+  clamp,
+  esc,
+  map,
+  bid,
+  ROAD,
+  GRASS,
+  TREE,
+  HEDGE,
+  FENCE,
+  WATER,
+  CROP,
+  RAIL,
+  PAVE,
+  WALL,
+  WINDOW,
+  DOOR,
+} from "../core.js";
+import { CATS } from "../sim/snapshot.js";
+import { KIND } from "../world/locations.js";
 import { cam, cv, folkName, view } from "../render/renderer.js";
 import { FIGURES_FROM, FOOT_DROP } from "../render/figures.js";
 import { solid } from "../sim/movement.js";
@@ -511,6 +531,137 @@ function tap(e) {
   cam.follow = !!best && cam.z > 1;
   ui();
 }
+// What's this? Holding the mouse still over a piece of furniture, a building or the ground for
+// INFO_DELAY ms shows what it is (and, for a cupboard or shelf, what kinds of thing are still in it).
+const INFO_DELAY = 750;
+let infoTimer = 0,
+  boxFor = null,
+  boxIdx = new Map();
+const FURN_NAME = {
+  altar: "Altar",
+  armchair: "Armchair",
+  bar: "Bar",
+  bath: "Bath",
+  bed: "Bed",
+  bench: "Bench",
+  bookshelf: "Bookshelf",
+  cabinet: "Cabinet",
+  cot: "Cell bunk",
+  counter: "Counter",
+  desk: "Desk",
+  fridge: "Fridge",
+  hay: "Hay bales",
+  hbed: "Hospital bed",
+  keg: "Kegs",
+  pallet: "Pallets",
+  pew: "Pew",
+  pool: "Swimming pool",
+  rack: "Clothes rack",
+  rug: "Rug",
+  shelf: "Shelves",
+  sofa: "Sofa",
+  table: "Table",
+  toilet: "Toilet",
+  tv: "Television",
+  wardrobe: "Wardrobe",
+};
+const CAT_NAME = {
+  food: "food",
+  drink: "drink",
+  medical: "medicine",
+  weapon: "something to fight with",
+  tools: "tools",
+  ammo: "ammunition",
+  clothing: "clothes",
+  comfort: "home comforts",
+  fuel: "fuel",
+};
+const GROUND = {
+  [GRASS]: "Grass",
+  [TREE]: "A tree",
+  [HEDGE]: "A hedge",
+  [FENCE]: "A fence",
+  [WATER]: "Water",
+  [CROP]: "Crops",
+  [RAIL]: "The railway line",
+  [PAVE]: "Pavement",
+};
+function streetAt(x, y) {
+  let best = null,
+    bd = 4;
+  for (const rd of V.roads || [])
+    for (const [a, b] of rd.pts) {
+      const d = Math.hypot(a - x, b - y);
+      if (d < bd) [bd, best] = [d, rd];
+    }
+  return best && best.street;
+}
+function infoHTML(x, y) {
+  const i = Math.floor(y) * W + Math.floor(x),
+    t = map[i],
+    l = bid[i] >= 0 ? V.L[bid[i]] : null;
+  if (l) {
+    const what = KIND[l.kind] ? KIND[l.kind].name : "";
+    const sub =
+      what && what !== l.name && l.kind !== "house" ? ` (${what})` : "";
+    const f =
+      l.furn &&
+      l.furn.findIndex((q) => q.x === Math.floor(x) && q.y === Math.floor(y));
+    if (f >= 0 && t !== WALL && t !== WINDOW) {
+      if (boxFor !== V.boxRefs) {
+        boxFor = V.boxRefs;
+        boxIdx = new Map();
+        for (let k = 0; k < V.boxRefs.length; k += 2)
+          boxIdx.set(V.boxRefs[k] + ":" + V.boxRefs[k + 1], k / 2);
+      }
+      const fu = l.furn[f],
+        k = boxIdx.get(l.id + ":" + f),
+        name =
+          fu.t === "counter" && ["house", "flats", "farmhouse"].includes(l.kind)
+            ? "Kitchen cupboard"
+            : FURN_NAME[fu.t] || fu.t;
+      let line = "";
+      if (k != null) {
+        const m = V.boxes[k] || 0,
+          cats = CATS.filter((c, j) => m & (1 << j)).map(
+            (c) => CAT_NAME[c] || c,
+          );
+        line = cats.length
+          ? `Still has ${cats.join(", ")}`
+          : "Nothing useful left in it";
+      }
+      return `<b>${esc(name)}</b> · ${esc(l.name)}${line ? `<br><span>${esc(line)}</span>` : ""}`;
+    }
+    const inside =
+      t === WALL || t === WINDOW
+        ? t === WINDOW
+          ? "A window"
+          : "A wall"
+        : t === DOOR
+          ? "The door"
+          : null;
+    return `<b>${esc(l.name)}</b>${esc(sub)}${inside ? `<br><span>${inside}</span>` : l.bar ? `<br><span>Barricaded ${Math.round(l.bar)}%</span>` : ""}`;
+  }
+  if (t === ROAD) {
+    const st = streetAt(x, y);
+    return `<b>${esc(st || "A road")}</b>`;
+  }
+  return GROUND[t] ? `<b>${GROUND[t]}</b>` : null;
+}
+function showInfo(e, x, y) {
+  const h = infoHTML(x, y);
+  if (!h) return;
+  const b = cv.getBoundingClientRect();
+  whoBox.innerHTML = h;
+  whoBox.hidden = false;
+  const px = e.clientX - b.left,
+    py = e.clientY - b.top,
+    w = whoBox.offsetWidth,
+    hh = whoBox.offsetHeight;
+  whoBox.style.left = clamp(px + 14, 4, b.width - w - 4) + "px";
+  whoBox.style.top = (py + 16 + hh > b.height ? py - hh - 10 : py + 16) + "px";
+  whoUntil = 0;
+}
 // Who's this? Hovering over (or tapping) anyone shows their name and a line about them.
 const whoBox = $("who");
 let whoUntil = 0;
@@ -581,9 +732,15 @@ function showWho(e, p, hold) {
 cv.addEventListener("pointermove", (e) => {
   if (e.pointerType !== "mouse" || (drag && drag.moved)) return;
   const [x, y] = toWorld(e);
-  showWho(e, personAt(x, y));
+  const p = personAt(x, y);
+  clearTimeout(infoTimer);
+  if (p) return showWho(e, p);
+  showWho(e, null);
+  // hold the mouse still over anything else for a moment and it says what it is
+  infoTimer = setTimeout(() => showInfo(e, x, y), INFO_DELAY);
 });
 cv.addEventListener("pointerleave", () => {
+  clearTimeout(infoTimer);
   if (performance.now() > whoUntil) whoBox.hidden = true;
 });
 cv.addEventListener("pointerdown", (e) => {
