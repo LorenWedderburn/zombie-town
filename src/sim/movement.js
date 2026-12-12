@@ -376,14 +376,24 @@ const asWho = (who, dest, fn) => {
     BQ.dest = -1;
   }
 };
-const pathTo = (s, l) =>
-  asWho(
+// a full search to somewhere. It reaches a little beyond the place, and if there's no way there it
+// isn't searched for again for a while (an unreachable place would otherwise trawl the whole map
+// every few seconds)
+const pathTo = (s, l) => {
+  if (s.lFail && s.lFail.id === l.id && G.clock < s.lFail.until) return null;
+  const reach =
+    Math.max(Math.abs(l.cx - s.x) + l.w / 2, Math.abs(l.cy - s.y) + l.h / 2) +
+    60;
+  const p = asWho(
     s,
     l.id,
     () =>
-      bfs(s.x, s.y, (c) => isIn(c, l.id) && random() < 0.3) ||
-      bfs(s.x, s.y, (c) => isIn(c, l.id)),
+      bfs(s.x, s.y, (c) => isIn(c, l.id) && random() < 0.3, undefined, reach) ||
+      bfs(s.x, s.y, (c) => isIn(c, l.id), undefined, reach),
   );
+  if (!p) s.lFail = { id: l.id, until: G.clock + RULES.decisions.noPathRetry };
+  return p;
+};
 // flow fields: one shared route map per destination, built on first use; anyone anywhere just walks downhill
 const FLOW = new Map(),
   FNONE = 65535;
@@ -602,9 +612,23 @@ const spotIn = (a, t, l) =>
         (n) => bid[n] === l.id && passNow(n),
       )
     : null;
+// a path to another person. The search reaches a little beyond where they are, and if they can't
+// be reached (shut in somewhere, on the island) it isn't tried again for a while
 const pathToP = (s, o) => {
-  const g = ti(o);
-  return asWho(s, bid[g], () => bfs(s.x, s.y, (c) => c === g));
+  const g = ti(o),
+    k = o.id ?? o.label;
+  if (s.pFail && s.pFail.k === k && G.clock < s.pFail.until) return null;
+  const p = asWho(s, bid[g], () =>
+    bfs(
+      s.x,
+      s.y,
+      (c) => c === g,
+      undefined,
+      Math.max(Math.abs(o.x - s.x), Math.abs(o.y - s.y)) + 40,
+    ),
+  );
+  if (!p) s.pFail = { k, until: G.clock + RULES.decisions.noPathRetry };
+  return p;
 };
 function slide(a, sp) {
   const dx = Math.cos(a.a) * sp * DT,
