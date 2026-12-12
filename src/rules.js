@@ -1034,9 +1034,16 @@ const RULES = {
     // a second, smaller town across the countryside, joined to the first by the main road
     second: {
       x: [0.66, 0.8], // where its centre sits across the map...
-      y: [0.25, 0.75], // ...and down it
+      y: [0.15, 0.85], // ...and down it
       apart: 520, // tiles: at least this far from the first town's centre
       size: 0.7, // its size next to the first town
+      offset: 0.25, // at least this share of the map's height up or down from the first town
+      // it's a different sort of place: a long, narrow railway-and-mill town laid out on a grid,
+      // strung along its straight main street, mostly terraces, with no closes or cul-de-sacs
+      long: 1.7, // stretched this much along its main street...
+      narrow: 0.55, // ...and squeezed this much across it
+      terraces: 0.55, // share of its homes that are terraces...
+      semis: 0.3, // ...and semis (the rest detached)
       // what it gets round its square: kind, width, depth, and how far out (tiles) it may go
       shops: [
         ["grocery", 8, 6, 25],
@@ -1092,6 +1099,7 @@ const RULES = {
     length: 70, // tiles: how long the estate road is
   },
   countryside: {
+    homesteads: 10, // little clusters of three or four houses out in the countryside
     cottages: 14, // cottages on their own along the country road (fewer if there's no room)
     farms: 14, // farmsteads down lanes off the country roads (each with its own fields)
     edgeHouses: 30, // big houses dotted along the roads just beyond the edge of town...

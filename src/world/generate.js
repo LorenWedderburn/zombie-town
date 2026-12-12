@@ -749,11 +749,28 @@ const inZ = (x, y) =>
   x < W &&
   y < H &&
   zone[Math.floor(y) * W + Math.floor(x)] === 1;
+// which town a spot is in: 1, 2, or 0 out in the countryside
+const townOf = (x, y) => {
+  if (!inZ(x, y)) return 0;
+  if (!G.MR3) return 1;
+  return Math.hypot(x - G.MR.cx, y - G.MR.cy) <=
+    Math.hypot(x - G.MR3.cx, y - G.MR3.cy) / RULES.townShape.second.size
+    ? 1
+    : 2;
+};
 // The town's outline: a lumpy oval round the market square, set off to one side of the map, plus
 // ribbons of houses along the main roads out. Everything outside it is countryside.
-function townShape(cx, cy, size = 1) {
+// sx, sy stretch it along and across, turned by rot (radians): a long thin town strung along a valley
+function townShape(cx, cy, size = 1, sx = 1, sy = 1, rot = 0) {
   const T0 = RULES.townShape,
-    T = { ...T0, rx: T0.rx * size, ry: T0.ry * size },
+    T = { ...T0, rx: T0.rx * size * sx, ry: T0.ry * size * sy },
+    co = Math.cos(rot),
+    si = Math.sin(rot),
+    // (x, y) in the town's own frame, scaled so its edge is about 1 out
+    uv = (x, y) => [
+      ((x - cx) * co + (y - cy) * si) / T.rx,
+      (-(x - cx) * si + (y - cy) * co) / T.ry,
+    ],
     ph = [rnd(0, 7), rnd(0, 7), rnd(0, 7)],
     reach = (a) =>
       1 +
@@ -762,8 +779,7 @@ function townShape(cx, cy, size = 1) {
       T.lumps[2] * Math.sin(5 * a + ph[2]);
   for (let y = 4; y < H - 4; y++)
     for (let x = 4; x < W - 4; x++) {
-      const dx = (x - cx) / T.rx,
-        dy = (y - cy) / T.ry;
+      const [dx, dy] = uv(x, y);
       if (Math.hypot(dx, dy) < reach(Math.atan2(dy, dx))) zone[y * W + x] = 1;
     }
   // towards the edge the town thins out: patches of it are left as fields and paddocks, more of them
@@ -771,8 +787,7 @@ function townShape(cx, cy, size = 1) {
   const C = T.thinCell;
   for (let by = 0; by < H; by += C)
     for (let bx = 0; bx < W; bx += C) {
-      const dx = (bx + C / 2 - cx) / T.rx,
-        dy = (by + C / 2 - cy) / T.ry,
+      const [dx, dy] = uv(bx + C / 2, by + C / 2),
         rr = Math.hypot(dx, dy) / reach(Math.atan2(dy, dx));
       if (
         rr < T.thinFrom ||
@@ -784,6 +799,7 @@ function townShape(cx, cy, size = 1) {
         for (let x = bx; x < Math.min(W, bx + C); x++) zone[y * W + x] = 0;
     }
   reach.T = T;
+  reach.uv = uv;
   return reach;
 }
 // ribbons: houses carry on a way along the main roads beyond the edge
@@ -791,8 +807,7 @@ function ribbons(cx, cy, reach, roads) {
   const T = reach.T;
   for (const rd of roads)
     for (const s of samples(rd)) {
-      const dx = (s.x - cx) / T.rx,
-        dy = (s.y - cy) / T.ry;
+      const [dx, dy] = reach.uv(s.x, s.y);
       if (Math.hypot(dx, dy) > reach(Math.atan2(dy, dx)) * T.ribbonReach)
         continue;
       for (
@@ -852,15 +867,29 @@ function genTown() {
   // the second town: smaller, well away across the countryside
   let c2x = 0,
     c2y = 0;
-  for (let k = 0; k < 50; k++) {
+  // never straight across: well up or down the map from the first
+  for (let k = 0; k < 80; k++) {
     c2x = Math.round(W * rnd(...TS0.second.x));
     c2y = Math.round(H * rnd(...TS0.second.y));
-    if (Math.hypot(c2x - cx, c2y - cy) > TS0.second.apart) break;
+    if (
+      Math.hypot(c2x - cx, c2y - cy) > TS0.second.apart &&
+      Math.abs(c2y - cy) > H * TS0.second.offset
+    )
+      break;
   }
   G.MR3 = { cx: c2x, cy: c2y };
   zone.fill(0);
   const reach = townShape(cx, cy),
-    reach2 = townShape(c2x, c2y, TS0.second.size);
+    t2a = rnd(0, Math.PI), // the second town's grid runs this way
+    reach2 = townShape(
+      c2x,
+      c2y,
+      TS0.second.size,
+      TS0.second.long,
+      TS0.second.narrow,
+      t2a,
+    );
+  G.T2A = t2a;
   const through = (pts, step, j) => {
     const out = [];
     for (let i = 0; i + 1 < pts.length; i++)
@@ -911,17 +940,44 @@ function genTown() {
   add(wiggle(hsEnd, hsY, c2x - 8, c2y, 7, 0.18), 1, {
     main: 1,
   });
-  const roads2 = [
-    add(wiggle(c2x + 8, c2y, W + 2, c2y + rnd(-40, 40), 6, 0.15), 1.3, {
-      main: 1,
-    }),
-    add(wiggle(c2x, c2y - 6, c2x + rnd(-30, 30), -2, 6, 0.15), 1.3, {
-      main: 1,
-    }),
-    add(wiggle(c2x, c2y + 6, c2x + rnd(-30, 30), H + 2, 6, 0.15), 1.3, {
-      main: 1,
-    }),
-  ];
+  // the second town's main street runs dead straight along its length, out both ends, with a
+  // cross street through the square
+  const toEdge = (a) => {
+    let x = c2x,
+      y = c2y;
+    while (x > -2 && y > -2 && x < W + 2 && y < H + 2) {
+      x += Math.cos(a) * 4;
+      y += Math.sin(a) * 4;
+    }
+    return [x, y];
+  };
+  for (const a of [t2a, t2a + Math.PI])
+    add(
+      wiggle(
+        c2x + Math.cos(a) * 8,
+        c2y + Math.sin(a) * 8,
+        ...toEdge(a),
+        8,
+        0.02,
+      ),
+      1.3,
+      { main: 1 },
+    );
+  for (const a of [t2a + Math.PI / 2, t2a - Math.PI / 2]) {
+    const L = TS0.ry * TS0.second.size * TS0.second.narrow * 0.9;
+    add(
+      wiggle(
+        c2x + Math.cos(a) * 6,
+        c2y + Math.sin(a) * 6,
+        c2x + Math.cos(a) * L,
+        c2y + Math.sin(a) * L,
+        8,
+        0.02,
+      ),
+      1.1,
+      { main: 1 },
+    );
+  }
   add(wiggle(cx - 8, cy, -2, cy + rnd(-12, 12), 6, 0.15), 1.5, { main: 1 });
   add(wiggle(cx, cy - 6, cx + rnd(-14, 14), -2, 6, 0.15), 1.5, { main: 1 });
   add(wiggle(cx, cy + 6, cx + rnd(-14, 14), H + 2, 6, 0.15), 1.5, { main: 1 });
@@ -1560,17 +1616,20 @@ function genTown() {
     return true;
   };
   const grow = (s, side) => {
-    let a = Math.atan2(s.dy, s.dx) + (side * Math.PI) / 2,
-      x = s.x + Math.cos(a) * (s.r + 0.5),
+    // the second town is laid out on a grid: streets dead straight, square to its main street
+    const grid = townOf(s.x, s.y) === 2;
+    let a = Math.atan2(s.dy, s.dx) + (side * Math.PI) / 2;
+    if (grid) a = t2a + Math.round((a - t2a) / (Math.PI / 2)) * (Math.PI / 2);
+    let x = s.x + Math.cos(a) * (s.r + 0.5),
       y = s.y + Math.sin(a) * (s.r + 0.5);
     const pts = [[x, y]],
-      len = ri(12, 34);
+      len = grid ? ri(24, 48) : ri(12, 34);
     const sx = x,
       sy = y,
       dx0 = Math.cos(a),
       dy0 = Math.sin(a);
     for (let d = 0; d < len; d += 3) {
-      a += rnd(-0.15, 0.15);
+      if (!grid) a += rnd(-0.15, 0.15);
       const nx = x + Math.cos(a) * 3,
         ny = y + Math.sin(a) * 3;
       if (!clear(nx, ny, sx, sy, dx0, dy0)) break;
@@ -1580,7 +1639,7 @@ function genTown() {
     }
     if (pts.length < 4) return null;
     const rd = add(pts, 0.9, { side: 1 });
-    if (random() < 0.35) disc(x, y, 2, ROAD);
+    if (!grid && random() < 0.35) disc(x, y, 2, ROAD);
     return rd;
   };
   let grown = SAMP.filter((s) => town(s) && !s.rd.country);
@@ -1662,7 +1721,8 @@ function genTown() {
       ch = horiz ? 28 : ri(28, 40),
       ex = ri(3, W - 4 - cw),
       ey = ri(3, H - 4 - ch);
-    if (!inZ(ex, ey) || !inZ(ex + cw, ey + ch)) continue;
+    if (!inZ(ex, ey) || !inZ(ex + cw, ey + ch) || townOf(ex, ey) === 2)
+      continue;
     let g = 0;
     for (let y = ey; y < ey + ch; y++)
       for (let x = ex; x < ex + cw; x++) if (map[y * W + x] === GRASS) g++;
@@ -1740,22 +1800,29 @@ function genTown() {
           Math.hypot(x0 - c2x, y0 - c2y) / TS0.second.size,
         ),
         r = random(),
+        t2 = townOf(x0, y0) === 2,
         H0 = RULES.housing,
         kind = inGated(x0, y0)
           ? "detached"
-          : d < H0.coreRadius
-            ? r < H0.coreTerraces
+          : t2
+            ? r < TS0.second.terraces
               ? "terrace"
-              : "semi"
-            : d < H0.innerRadius
-              ? r < H0.innerTerraces
-                ? "terrace"
-                : r < H0.innerTerraces + H0.innerSemis
-                  ? "semi"
-                  : "detached"
-              : r < H0.outerSemis
+              : r < TS0.second.terraces + TS0.second.semis
                 ? "semi"
-                : "detached",
+                : "detached"
+            : d < H0.coreRadius
+              ? r < H0.coreTerraces
+                ? "terrace"
+                : "semi"
+              : d < H0.innerRadius
+                ? r < H0.innerTerraces
+                  ? "terrace"
+                  : r < H0.innerTerraces + H0.innerSemis
+                    ? "semi"
+                    : "detached"
+                : r < H0.outerSemis
+                  ? "semi"
+                  : "detached",
         // frontage a, depth b2 (see floorplan.js), how many side by side, and garden all round:
         // terraces in rows, semis in pairs, detached houses standing in their own gardens
         [a, b2, n, m] =
@@ -2013,6 +2080,53 @@ function genTown() {
       )
     )
       break;
+  // homesteads: little clusters of three or four houses on their own out in the countryside
+  {
+    const names = shuffle([
+      "Brook End",
+      "Stony Cross",
+      "Hollins",
+      "Mill Green",
+      "Coldwell",
+      "Ash Bottom",
+      "Pike's End",
+      "Lower Dean",
+      "Whitmore",
+      "Broad Oak",
+      "Kettle Hill",
+      "Five Ways",
+    ]);
+    for (let k = 0; k < C0.homesteads; k++) {
+      const q = spot(0.1, 1, 60);
+      let n = 0;
+      for (let h = 0, want = ri(3, 4); h < 8 && n < want; h++)
+        if (
+          claim(
+            q.x + rnd(-6, 6),
+            q.y + rnd(-6, 6),
+            9,
+            9,
+            2,
+            2,
+            16,
+            (r) => building("house", r.x0, r.y0, r.w, r.h, "res", true, r.door),
+            ctry,
+          )
+        )
+          n++;
+      if (n) {
+        const pl = loc(
+          "place",
+          Math.round(q.x) - 1,
+          Math.round(q.y) - 1,
+          2,
+          2,
+          "farm",
+        );
+        pl.name = pl.base = names[k % names.length];
+      }
+    }
+  }
   // a few cottages on their own along the country road
   {
     const names = shuffle([...COTTAGES]);
