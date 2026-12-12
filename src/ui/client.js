@@ -21,6 +21,8 @@ const V = {
   S: [],
   sel: -1,
   dots: new Float32Array(0),
+  boxRefs: [], // every container on the map: [building, furniture index, ...] (snapshot.js)
+  boxes: new Uint16Array(0), // what kinds of thing each one still holds, as bits
   folk: new Map(), // everyone who isn't a named survivor, by dot label: looks, name, home, job (looks.js)
   was: new Map(),
   carsWas: [],
@@ -127,6 +129,8 @@ function applyTown(t) {
   V.S = t.S.map((s) => ({ ...s, file: null, journal: [], jGen: 0 }));
   V.sel = t.selId;
   V.folk = new Map(t.folk.map((f) => [f.id, f]));
+  V.boxRefs = t.boxRefs;
+  V.boxes = new Uint16Array(0);
   V.logs = [];
   V.logSeq = 0;
   V.ended = false;
@@ -170,6 +174,7 @@ function applyFrame(f) {
     if (V.S[i]) Object.assign(V.S[i], d);
   });
   if (f.WIN) V.WIN = f.WIN;
+  if (f.boxes) V.boxes = f.boxes;
   if (f.logs) {
     if (f.logsFresh) V.logs = f.logs;
     else {

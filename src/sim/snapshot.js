@@ -16,6 +16,41 @@ import { GRUDGES, MEMTXT } from "./memories.js";
 import { RULES } from "../rules.js";
 
 const TYPE = { c: 0, p: 1, i: 2, z: 3 };
+// the kinds of thing a cupboard or shelf can hold, one bit each, for the icons on furniture
+// (src/render/furniture.js)
+const CATS = [
+  "food",
+  "drink",
+  "medical",
+  "weapon",
+  "tools",
+  "ammo",
+  "clothing",
+  "comfort",
+  "fuel",
+];
+const CATBIT = Object.fromEntries(CATS.map((c, i) => [c, 1 << i]));
+// every container that is a piece of furniture, in a fixed order: [building, furniture index, ...]
+function boxRefs() {
+  const r = [];
+  for (const l of G.L)
+    if (l.store)
+      for (const b of l.store.boxes) if (b.f != null) r.push(l.id, b.f);
+  return r;
+}
+// what each of those holds now, as bits (same order as boxRefs)
+function boxMasks() {
+  const out = [];
+  for (const l of G.L)
+    if (l.store)
+      for (const b of l.store.boxes)
+        if (b.f != null) {
+          let m = 0;
+          for (const id in b.items) m |= CATBIT[RULES.items[id].cat] || 0;
+          out.push(m);
+        }
+  return Uint16Array.from(out);
+}
 // a label for each person, so the screen can follow the same dot from one snapshot to the next
 // (only the screen uses it; the simulation never sees it)
 const ids = new WeakMap();
@@ -77,6 +112,7 @@ function townView() {
       look: s.look || null,
     })),
     folk: G.ag.filter((a) => !a.name).map(folkView),
+    boxRefs: boxRefs(),
   };
 }
 
@@ -162,6 +198,7 @@ function frameView(selId, wantSlow) {
   if (wantSlow || winTick < 0) {
     winTick = G.tick;
     f.WIN = [...G.WIN.values()].map(plain);
+    f.boxes = boxMasks();
   }
   const s = G.S[selId];
   if (s && wantSlow) f.file = fileView(s);
@@ -254,4 +291,4 @@ function resetViews() {
   jLast = null;
 }
 
-export { townView, frameView, resetViews, DAY };
+export { townView, frameView, resetViews, DAY, CATS };

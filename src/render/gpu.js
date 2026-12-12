@@ -17,6 +17,7 @@ import {
 import { T, W } from "../core.js";
 import { V, lerp } from "../ui/client.js";
 import { town } from "./town.js";
+import { drawContents, drawPiece, pixiPen } from "./furniture.js";
 import {
   FEET,
   FIGURES_FROM,
@@ -38,6 +39,9 @@ let townVer = -1,
   dotTex,
   figs,
   figTex,
+  furn,
+  stuff,
+  lastBoxes,
   lastWIN,
   panesAt;
 const COL = [0x8fb3d9, 0x3d6bff, 0xff8a3d, 0x9be04a]; // townsfolk, police, infected, zombies
@@ -62,7 +66,9 @@ async function initGPU(under) {
     world = new Container();
     townSprite = new Sprite(Texture.EMPTY);
     panes = new Graphics();
-    world.addChild(townSprite, panes);
+    furn = new Graphics();
+    stuff = new Graphics();
+    world.addChild(townSprite, furn, stuff, panes);
     night = new Graphics();
     // a soft round dot, tinted per kind of person
     const g = document.createElement("canvas");
@@ -141,6 +147,11 @@ function drawPanes() {
   }
 }
 
+const same = (a, b) => {
+  if (a.length !== b.length) return false;
+  for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return false;
+  return true;
+};
 let frame = 0;
 // one frame: the view's top-left (ox, oy) in tiles, k pixels per tile, size w x h, darkness d, dot radius r
 function gpuDraw(ox, oy, k, w, h, d, r) {
@@ -153,7 +164,26 @@ function gpuDraw(ox, oy, k, w, h, d, r) {
     townSprite.texture.source.update();
     townSprite.scale.set(1 / T);
     townVer = town.ver;
+    // furniture: sharp shapes in tile units, drawn once per town (furniture.js)
+    furn.clear();
+    const pen = pixiPen(furn);
+    for (const l of V.L) if (l.furn) for (const f of l.furn) drawPiece(pen, f);
+    lastBoxes = null;
     lastWIN = null;
+  }
+  // what's left in each cupboard and on each shelf, redrawn when it changes
+  if (V.boxes !== lastBoxes) {
+    if (!lastBoxes || !same(V.boxes, lastBoxes)) {
+      stuff.clear();
+      const pen = pixiPen(stuff);
+      for (let i = 0; i < V.boxes.length; i++)
+        if (V.boxes[i]) {
+          const l = V.L[V.boxRefs[i * 2]],
+            f = l && l.furn && l.furn[V.boxRefs[i * 2 + 1]];
+          if (f) drawContents(pen, f, V.boxes[i]);
+        }
+    }
+    lastBoxes = V.boxes;
   }
   if (V.WIN !== lastWIN || frame - panesAt > 30) {
     drawPanes();

@@ -71,13 +71,15 @@ function stockBuilding(l, start) {
   const lt = LOOT[l.kind] || {},
     boxes = [];
   const home = ["house", "farmhouse", "flats", "hut"].includes(l.kind);
-  for (const f of l.furn || [])
+  (l.furn || []).forEach((f, fi) => {
     if (CON[f.t])
       boxes.push({
         name: (!home && CON[f.t].shop) || CON[f.t].name,
         holds: CON[f.t].holds,
         items: {},
+        f: fi, // which piece of furniture it is, so the screen can show what's in it
       });
+  });
   if (!boxes.length)
     boxes.push({
       name: l.kind === "field" ? "in the crops" : "in the stores",

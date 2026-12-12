@@ -21,7 +21,6 @@ import {
   map,
 } from "../core.js";
 import { mulberry32 } from "../rng.js";
-import { drawFurn } from "../world/furnish.js";
 import { KIND } from "../world/locations.js";
 
 const town = document.createElement("canvas");
@@ -114,7 +113,7 @@ function drawTown() {
       g.arc(x * T + 5 + r, y * T + 5.5, r * 0.8, 0, 7);
       g.fill();
     }
-  for (const l of V.L) if (l.furn) for (const f of l.furn) drawFurn(g, f);
+  // furniture is drawn on top as sharp shapes (furniture.js), not baked into this picture
   g.lineWidth = 1.2;
   g.strokeStyle = "#e0d58a77";
   g.setLineDash([5, 6]);

@@ -7,6 +7,7 @@ import { alive } from "../sim/people.js";
 import { darkAt } from "../sim/time.js";
 import { VK } from "../sim/vehicles.js";
 import { FIGURES_FROM, FOOT_DROP, paint } from "./figures.js";
+import { canvasPen, drawContents, drawPiece } from "./furniture.js";
 
 const cv = document.getElementById("cv"),
   ctx = cv.getContext("2d");
@@ -97,6 +98,18 @@ function drawVehicle(v, X, Y, k, dark) {
 function drawBase(ox, oy, vw, vh, k, w, h, X, Y) {
   ctx.imageSmoothingEnabled = false;
   ctx.drawImage(town, ox * T, oy * T, vw * T, (vw * T * h) / w, 0, 0, w, h);
+  // furniture and what's in it (furniture.js), just what's on screen
+  const pen = canvasPen(ctx, X, Y, k),
+    inView = (f) =>
+      f.x >= ox - 1 && f.y >= oy - 1 && f.x <= ox + vw && f.y <= oy + vh;
+  for (const l of V.L)
+    if (l.furn) for (const f of l.furn) if (inView(f)) drawPiece(pen, f);
+  for (let i = 0; i < V.boxes.length; i++)
+    if (V.boxes[i]) {
+      const l = V.L[V.boxRefs[i * 2]],
+        f = l && l.furn && l.furn[V.boxRefs[i * 2 + 1]];
+      if (f && inView(f)) drawContents(pen, f, V.boxes[i]);
+    }
   for (const l of V.L)
     if (l.bar > 0) {
       ctx.globalAlpha = 0.4 + l.bar / 170;
