@@ -2,6 +2,7 @@
 import { bodyNear, bodyWeight, searchBody } from "./dead.js";
 import { andList, listOf, searchFor, toOpen } from "./items.js";
 import { bedtimeNow } from "./sleep.js";
+import { LABEL, recordChoices } from "./choices.js";
 import { inCircle, practise, skillMul } from "./character.js";
 import { regroup, sound } from "./sounds.js";
 import { G } from "../state.js";
@@ -175,7 +176,8 @@ function think(s) {
         ? RULES.traits.Brave.zombieFear
         : RULES.decisions.zombieFear,
     sc = has(s, "Scavenger") ? RULES.traits.Scavenger.search : 1,
-    opts = [];
+    opts = [],
+    ruled = []; // places they thought of and ruled out, for the survivor file (choices.js)
   holeUp(s);
   const hv = haven(s),
     scared = spooked(s),
@@ -184,7 +186,8 @@ function think(s) {
   const best = (key, w) => {
     if (key !== "guns" && !canTake(s, key, 1)) return null; // no room to carry any
     let bb = null,
-      bs = 0;
+      bs = 0,
+      alt = null; // the best place had they not been afraid
     for (const l of G.L) {
       if (
         !(l.stock[key] > 0) ||
@@ -202,20 +205,45 @@ function think(s) {
         }
       }
       const dz = zNear(l.cx, l.cy, RULES.decisions.zombiesNearPlace),
+        cu = caution(s, l, key),
+        av = avoided(s, l.cx, l.cy),
+        bare =
+          (w *
+            (l.kind === "field" && has(s, "Farmer")
+              ? RULES.traits.Farmer.field
+              : 1) *
+            (l === hv ? RULES.decisions.homeBonus : 1)) /
+          (1 + d / RULES.decisions.distanceScale),
         v =
           (w *
             (l.kind === "field" && has(s, "Farmer")
               ? RULES.traits.Farmer.field
               : 1) *
             (l === hv ? RULES.decisions.homeBonus : 1) *
-            caution(s, l, key) *
-            (avoided(s, l.cx, l.cy) ? RULES.decisions.avoidedPenalty : 1)) /
+            cu *
+            (av ? RULES.decisions.avoidedPenalty : 1)) /
           (1 + d / RULES.decisions.distanceScale) /
           (1 + dz * fk);
       if (v > bs) {
         bs = v;
         bb = l;
       }
+      if (!alt || bare > alt.v) alt = { l, v: bare, dz, cu, av };
+    }
+    if (alt && alt.l !== bb) {
+      const what = `${LABEL[key === "guns" ? "arm" : key]} at ${alt.l.name}`;
+      if (alt.cu === 0)
+        ruled.push({ what, why: "making do with what they have", fear: false });
+      else if (alt.av)
+        ruled.push({ what, why: "not after last time", fear: true });
+      else if (alt.dz)
+        ruled.push({
+          what,
+          why: `too risky, ${alt.dz} of them about`,
+          fear: true,
+        });
+      else if (alt.cu < 1)
+        ruled.push({ what, why: "too far to risk the trip", fear: true });
     }
     return bb ? [bb, bs] : null;
   };
@@ -585,6 +613,13 @@ function think(s) {
   else opts.push({ kind: "patrol", v: RULES.decisions.patrol });
   opts.sort((a, b) => b.v - a.v);
   const o = opts[0];
+  if (far)
+    ruled.push({
+      what: `Go to ${far.l.name}`,
+      why: `too far from ${far.dep.first}`,
+      fear: false,
+    });
+  recordChoices(s, opts, ruled, scared, hv);
   // a family decision shaped by a child or elderly relative: not going that far from them
   if (
     far &&

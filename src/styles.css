@@ -830,3 +830,44 @@ table.fates {
   font-size: 12px;
   opacity: 0.7;
 }
+
+/* survivor file: why they did it */
+.why {
+  margin: 2px 0 6px;
+  padding-left: 18px;
+  font-size: 12px;
+}
+.why li {
+  margin: 1px 0;
+  opacity: 0.85;
+}
+.why li span {
+  display: block;
+  opacity: 0.7;
+  font-size: 11px;
+}
+.why li em {
+  opacity: 0.6;
+  font-style: normal;
+  font-size: 11px;
+}
+.why li.chosen {
+  opacity: 1;
+}
+.why li.chosen b::before {
+  content: "✓ ";
+  color: #7fd37f;
+}
+.why li.out {
+  opacity: 0.45;
+  list-style: none;
+  margin-left: -14px;
+}
+.why li.out b {
+  text-decoration: line-through;
+  font-weight: normal;
+}
+.why small {
+  font-weight: normal;
+  opacity: 0.6;
+}

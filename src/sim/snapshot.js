@@ -255,6 +255,7 @@ function fileView(s) {
     skills: s.skills ? { ...s.skills } : null,
     topSkills: topSkills(s),
     backpack: !!s.backpack,
+    why: s.why || null,
     weapon: weapon(s) ? RULES.items[weapon(s)].one : s.gun ? "shotgun" : "",
     wear: weaponWear(s),
     load: load(s),

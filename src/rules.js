@@ -1516,6 +1516,12 @@ const RULES = {
     truncheon: { kill: 0.4, wear: 80 },
   },
   // searching the dead
+  // the survivor file's "why they did it" list (only for showing; never changes a decision)
+  choices: {
+    keep: 5, // options kept from the last decision
+    keepRuled: 4, // places ruled out, shown greyed
+    feltAt: 40, // hunger, thirst or tiredness this high is named as the reason
+  },
   dead: {
     range: 10, // tiles: a body this close is worth going through
     weight: 0.5, // how much they want to (against food, shelter and the rest)

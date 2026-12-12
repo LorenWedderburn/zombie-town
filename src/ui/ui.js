@@ -124,6 +124,7 @@ function fileUI() {
   <div class="bars">${barHTML("Knows", f.aw, "#ffd34d").replace(`<em>${Math.round(f.aw)}</em>`, `<em></em>`)}${barHTML("Health", Math.max(0, s.hp), "#e8584a")}${barHTML("Hunger", s.hunger, "#e0a94a")}${barHTML("Thirst", s.thirst, "#5aa9e6")}${barHTML("Tiredness", f.fatigue, "#9b8be0")}${barHTML("Fear", f.fear, "#d46fb0")}${barHTML("Dread", f.dread, "#8a5f9e")}</div>
   <div class="inv"><span class="tag">Food ${inv.food}</span><span class="tag">Water ${inv.water}</span><span class="tag">Bandages ${inv.meds}</span><span class="tag">Ammo ${inv.ammo}</span><span class="tag">Planks ${inv.planks}</span><span class="tag">Kills ${f.kills}</span></div>
   ${carryHTML(f)}
+  ${whyHTML(f)}
   <h3>Memories</h3>${memoriesHTML(f)}`;
   $("fRel").innerHTML = `<h3>Relationships</h3><div class="rels">${others
     .map((r) => {
@@ -159,6 +160,19 @@ function bodyHTML(f) {
   const bars0 = `<h4>Body</h4>` + Object.entries(f.body).map(bar).join("");
   const bars = bars0 + at + sk;
   return `${f.charLine ? `<div class="fam">${esc(f.charLine)}${f.topSkills.length ? ` Good at ${esc(f.topSkills.join(", "))}.` : ""}</div>` : ""}<div class="fam">${esc(f.bodyLine || "Nothing unusual about their health.")} <a href="#" class="statsTog" onclick="this.parentNode.nextElementSibling.hidden=!(window.__ztStats=!window.__ztStats);return false">stats</a></div><div class="bars"${window.__ztStats ? "" : " hidden"}>${bars}</div>`;
+}
+// the last decision: what they weighed up, the chosen one marked, the ruled-out ones greyed
+function whyHTML(f) {
+  const w = f.why;
+  if (!w) return "";
+  return `<h3>Why they did it <small>${esc(w.at)}</small></h3><ol class="why">${w.top
+    .map(
+      (o) =>
+        `<li class="${o.chosen ? "chosen" : ""}"><b>${esc(o.what)}</b> <em>${o.v}</em><span>${esc(o.why)}</span></li>`,
+    )
+    .join(
+      "",
+    )}${w.ruled.map((o) => `<li class="out"><b>${esc(o.what)}</b><span>${esc(o.why)}</span></li>`).join("")}</ol>${w.fear ? `<div class="fam">${esc(w.fear)}</div>` : ""}`;
 }
 function carryHTML(f) {
   if (!f.room) return "";

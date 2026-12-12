@@ -1,0 +1,139 @@
+// Why they did it (Session 11a): a record of each survivor's last decision for the survivor file.
+// think() in mind.js scores a list of options; this keeps the top few with one plain-English
+// reason each, plus the places that were ruled out and why. Reading only, never deciding:
+// nothing here draws random numbers or changes a score, so a fixed seed replays exactly.
+// Light detail: townsfolk have no list; only named survivors think, so only they get one.
+import { G } from "../state.js";
+import { stampAt } from "./time.js";
+import { zNear } from "./movement.js";
+import { RULES } from "../rules.js";
+
+const R = RULES.choices;
+
+// what each kind of option is, as a short phrase
+const LABEL = {
+  food: "Get food",
+  water: "Get water",
+  meds: "Fetch medicine",
+  arm: "Find a gun",
+  planks: "Collect planks",
+  fortify: "Board up",
+  rest: "Rest",
+  movein: "Move in",
+  guard: "Keep watch",
+  help: "Help",
+  heal: "Bandage",
+  ask: "Ask for food from",
+  escort: "Cover",
+  work: "Go to work",
+  home: "Stay in",
+  evacuate: "Evacuate to",
+  patrol: "Keep watch",
+  visit: "Visit",
+  body: "Search a body",
+  check: "Check on a sick stranger",
+  care: "Look after",
+  carry: "Help",
+  shelter: "Take shelter",
+  petfood: "Eat pet food",
+};
+
+const label = (o) => {
+  const l = LABEL[o.kind] || o.kind;
+  if (o.p && o.p.first) return `${l} ${o.p.first}`;
+  if (o.kind === "movein" && o.mv) return `Move in with ${o.mv.first}`;
+  if (o.b && o.kind !== "patrol" && o.kind !== "home")
+    return /to$|from$|^Visit$/.test(l)
+      ? `${l} ${o.b.name}`
+      : `${l} at ${o.b.name}`;
+  return l;
+};
+
+const HOME = {
+  lounge: "put their feet up",
+  sit: "sit down for a bit",
+  cook: "potter in the kitchen",
+  window: "watch the street",
+  wash: "get washed",
+  read: "read",
+};
+
+// one reason, from what they were feeling and the place itself
+function reason(s, o) {
+  const h = Math.round(s.hunger),
+    t = Math.round(s.thirst);
+  let r =
+    {
+      food: h >= R.feltAt ? `hungry (${h})` : "running low on food",
+      water: t >= R.feltAt ? `thirsty (${t})` : "running low on water",
+      meds: "running low on bandages",
+      arm: "wants something to defend themselves with",
+      planks: "the house needs boarding up",
+      fortify: "the house needs boarding up",
+      rest: s.fatigue >= R.feltAt ? "tired" : "somewhere safe to be",
+      movein: "doesn't want to be alone",
+      guard: "someone should be watching",
+      help: "they're in trouble",
+      heal: "they're hurt",
+      ask: "out of food",
+      escort: "asked to come along",
+      work: "on shift",
+      evacuate: "it's not safe here any more",
+      patrol: "nothing better to do",
+      visit: "fancied some company",
+      body: "they won't be needing it now",
+      check: "looks unwell",
+      care: "needs looking after",
+      carry: "can't manage on their own",
+      shelter: "too dangerous to be out",
+      petfood: "desperate",
+    }[o.kind] || "";
+  if (o.kind === "home") r = `wants to ${HOME[o.act] || "be at home"}`;
+  if (o.b && o.kind !== "home") {
+    const dz = zNear(o.b.cx, o.b.cy, RULES.decisions.zombiesNearPlace);
+    if (dz)
+      r =
+        o.kind === "patrol" || o.kind === "guard"
+          ? `${dz} of them about`
+          : `${r}, even with ${dz} of them about`;
+  }
+  return r;
+}
+
+// keep the top options and the ruled-out ones from this decision
+function recordChoices(s, opts, ruled, scared, hv) {
+  const top = opts.slice(0, R.keep).map((o, i) => ({
+    what: label(o),
+    v: Math.round(o.v * 100) / 100,
+    why: reason(s, o),
+    chosen: i === 0,
+  }));
+  const seen = new Set(),
+    out = [];
+  for (const r of ruled) {
+    const k = r.what + r.why;
+    if (seen.has(k)) continue;
+    seen.add(k);
+    out.push(r);
+    if (out.length >= R.keepRuled - 1) break;
+  }
+  if (s.home && hv !== s.home && !s.home.lost)
+    out.unshift({
+      what: `Go home to ${s.home.name}`,
+      why: "too risky",
+      fear: true,
+    });
+  const risky = out.filter((r) => r.fear).length;
+  s.why = {
+    at: stampAt(G.clock),
+    top,
+    ruled: out,
+    fear: scared
+      ? `Frightened: sticking close to ${hv.name}${risky ? `, and ${risky} place${risky > 1 ? "s" : ""} ruled out as too risky` : ""}.`
+      : risky
+        ? `${risky} place${risky > 1 ? "s" : ""} ruled out as too risky.`
+        : "",
+  };
+}
+
+export { recordChoices, LABEL };
