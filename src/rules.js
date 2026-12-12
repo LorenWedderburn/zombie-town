@@ -435,6 +435,31 @@ const RULES = {
   // ---- The radio: driven by reports reaching the authorities ----
   // Bites, turnings, hospital admissions, arrests and officers being bitten each add reports, with a
   // roll for whether anyone calls it in. A broadcast goes out once enough pile up, after a delay.
+  // ---- The arc of an outbreak (src/sim/arc.js) ----
+  // Four stages, worked out from what's happening, never scheduled: before (normal life, one sick
+  // man), strange days (people turning here and there, nobody sure what it is), the outbreak (the
+  // dead everywhere) and the aftermath (a few people left, holed up). Small things in the strange
+  // days nudge people's unease, and the uneasy make early choices by character.
+  arc: {
+    strangeAt: 2, // the dead walking (counting patient zero) that start the strange days
+    outbreakShare: 0.05, // share of the starting town dead and walking that starts the outbreak
+    aftermathShare: 0.15, // share of the starting town still alive and well that starts the aftermath
+    neighbourRange: 30, // tiles: a missing townsperson living this close to a survivor's home gets noticed
+    missingWorry: 6, // unease (awareness points) from a neighbour who has gone missing
+    sickColleagueWorry: 4, // ...from hearing someone at work went home with a fever
+    sirenRange: 40, // tiles: a police car this close at night is heard
+    sirenWorry: 3, // ...unease from sirens in the night
+    choiceHour: 7, // hours: the uneasy make their early choices for the day at this time
+    keepHomeAt: 25, // awareness: a parent this uneasy keeps children home from school
+    stockUpSelfPres: 6, // self-preservation this high (or wits from stockUpWits) and uneasy: a big shop, just in case
+    stockUpWits: 7,
+    stockUpExtra: 2, // food and water they aim to keep on them that day, above the usual
+    laughOffStubborn: 7, // stubbornness this high and wits this low: laughs it off, and the unease fades a little
+    laughOffWits: 4,
+    laughOffDrop: 8,
+    leaveChance: 0.003, // chance per hour a townsperson who has seen it heads for the station to leave town (strange days and outbreak)
+  },
+
   radio: {
     reportChance: 0.45, // chance a report reaches the authorities, unless stated below
     reportSpread: [0.6, 1.4], // each report counts for this range times its weight

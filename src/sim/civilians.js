@@ -15,6 +15,7 @@ import { civSick } from "./sickness.js";
 function civWhere(a) {
   const h = (hour() + a.off + 24) % 24,
     d = dayNo();
+  if (a.leaving) return a.leaving; // off to the station to leave town (arc.js)
   if (a.hide) return a.home;
   if (a.type === "i") return civSick(a); // home, the GP or A&E (sickness.js)
   if (a.shift) {

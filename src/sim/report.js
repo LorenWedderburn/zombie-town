@@ -1,4 +1,5 @@
 // Builds the end-of-run report: outcome, timeline, fates, awards, bonds and notable moments.
+import { arcReport } from "./arc.js";
 import { ATTRS, CIRCLES, SKILLS } from "./character.js";
 import { capacity } from "./body.js";
 import { knowledgeReport } from "./knowledge.js";
@@ -249,6 +250,8 @@ function buildReport() {
   return {
     town: G.townName,
     outcome,
+    arc: arcReport(),
+    leftTown: G.leftTown || 0,
     secrets,
     told,
     ...grudgesAndDebts(),
@@ -330,6 +333,10 @@ function reportText(r) {
     r.outcome,
     "",
     ...r.stats.map(([k, v]) => `${k}: ${v}`),
+    "",
+    "HOW THE OUTBREAK UNFOLDED",
+    ...r.arc.map((x) => `${x.t}  ${x.name}`),
+    ...(r.leftTown ? [`${r.leftTown} townsfolk left town on the train.`] : []),
     "",
     "TIMELINE",
     ...r.timeline.map((e) => `${e.t}  ${e.txt}`),

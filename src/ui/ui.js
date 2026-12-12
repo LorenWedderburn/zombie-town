@@ -411,6 +411,7 @@ async function showReport() {
     <div><h3>Awards</h3><div class="awards">${r.awards.map((a) => `<div><b>${esc(a.title)}</b>: ${esc(a.name)}<p>${esc(a.why)}</p></div>`).join("") || '<p class="empty">No standouts yet.</p>'}</div></div></div>
   <div class="cols"><div><h3>Strongest bonds</h3><ul class="pairs">${r.bonds.map((b) => `<li><span>${esc(b.txt)} <em>${esc(b.k)}</em></span><b class="up">+${b.d}</b></li>`).join("") || '<li class="empty">None yet.</li>'}</ul></div>
     <div><h3>Worst fallings-out</h3><ul class="pairs">${r.rifts.map((b) => `<li><span>${esc(b.txt)} <em>${esc(b.k)}</em></span><b class="down">${b.d}</b></li>`).join("") || '<li class="empty">None yet.</li>'}</ul></div></div>
+  <div><h3>How the outbreak unfolded</h3><ul class="tl">${(r.arc || []).map((x) => `<li><time>${esc(x.t)}</time><span>${esc(x.name)}</span></li>`).join("")}${r.leftTown ? `<li><span>${r.leftTown} townsfolk left town on the train.</span></li>` : ""}</ul></div>
   <div><h3>What people came to believe</h3><ul class="tl">${r.beliefs.map((t) => `<li><span>${esc(t)}</span></li>`).join("")}</ul></div>
   <div><h3>Notable moments</h3><ul class="tl">${r.stories.map((e) => `<li><time>${esc(e.t)}</time><span>${esc(e.txt)}</span></li>`).join("") || '<li class="empty">Nothing yet.</li>'}</ul></div>
   <div><h3>Your interventions</h3><ul class="tl">${r.actions.map((a) => `<li><span>${esc(a)}</span></li>`).join("") || '<li class="empty">None: this run can be replayed from its two seeds alone.</li>'}</ul></div>

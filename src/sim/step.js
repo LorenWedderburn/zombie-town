@@ -1,4 +1,5 @@
 // One simulation tick for the whole world.
+import { arcHour } from "./arc.js";
 import { G } from "../state.js";
 import { detailTick, lightTick } from "./detail.js";
 import { DAY, DT, TS, dist, pick, rnd } from "../core.js";
@@ -64,6 +65,7 @@ function step() {
     }
     G.hist.push({ c: G.clock, s: G.S.filter(alive).length, civ: c + p, z, i });
     if (z > G.peakZ) G.peakZ = z;
+    arcHour();
   }
   radioTick();
   wardsTick();

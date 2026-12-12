@@ -217,7 +217,10 @@ function think(s) {
   const add = (kind, r) => {
     if (r) opts.push({ kind, b: r[0], v: r[1] });
   };
-  if (s.inv.food < RULES.decisions.restockBelow)
+  const stock =
+    RULES.decisions.restockBelow +
+    (s.stockUp === dayNo() ? RULES.arc.stockUpExtra : 0);
+  if (s.inv.food < stock)
     add(
       "food",
       best(
@@ -225,7 +228,7 @@ function think(s) {
         (s.hunger / 100) ** RULES.decisions.curve * RULES.decisions.food * sc,
       ),
     );
-  if (s.inv.water < RULES.decisions.restockBelow)
+  if (s.inv.water < stock)
     add(
       "water",
       best(
@@ -285,7 +288,13 @@ function think(s) {
     if (z)
       opts.push({ kind: "check", p: z[0], v: RULES.decisions.checkOnSick });
   }
-  if (s.job && s.job !== s.home && kn === 0 && !night) {
+  if (
+    s.job &&
+    s.job !== s.home &&
+    kn === 0 &&
+    !night &&
+    s.keptHome !== dayNo()
+  ) {
     const h = hour();
     if (
       h >= RULES.decisions.workStart - RULES.decisions.workSetOff &&

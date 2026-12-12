@@ -1,4 +1,5 @@
 // Creates households, relationships, civilians, police and zombies for a run.
+import { arcReset } from "./arc.js";
 import { G } from "../state.js";
 import { DAY, pick, ri, rnd, shuffle } from "../core.js";
 import { P } from "../settings.js";
@@ -51,6 +52,7 @@ function reset(townSeed, runSeed, replay = []) {
   G.logs = [];
   G.events = [];
   G.hist = [];
+  arcReset();
   G.peakZ = 0;
   G.shots = [];
   G.amps = [];
