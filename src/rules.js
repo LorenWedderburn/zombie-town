@@ -559,6 +559,7 @@ const RULES = {
       pubWithin: 80, // tiles: only someone this close to a pub goes out to it
       pubTurns: [14, 16], // ...and collapse there
       hospitalTurns: [10, 18], // hours after 6am: taken to A&E, they turn on the ward
+      hospitalWithin: 70, // tiles: only someone living this close goes to A&E
     },
   },
   zombies: {

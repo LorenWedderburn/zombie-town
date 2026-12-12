@@ -3,7 +3,7 @@ import { deadReset, placeGuns } from "./dead.js";
 import { giveBag, giveItem, stockBuilding } from "./items.js";
 import { arcReset } from "./arc.js";
 import { G } from "../state.js";
-import { DAY, pick, ri, rnd, shuffle } from "../core.js";
+import { DAY, W, pick, ri, rnd, shuffle, zone } from "../core.js";
 import { P } from "../settings.js";
 import { random, useRunSeed, useTownSeed } from "../rng.js";
 import { giveLooks, nameOf } from "./looks.js";
@@ -501,11 +501,12 @@ function choosePatientZero() {
   for (const a of G.ag)
     if (a.home && (a.type === "c" || a.type === "s"))
       lives.set(a.home, (lives.get(a.home) || 0) + 1);
+  // in town, among people: out on a farm or in a hamlet the outbreak can burn itself out, and it
+  // is meant to be inevitable
   const homely = (a) =>
     a.home &&
-    (a.home.kind === "house" ||
-      a.home.kind === "farmhouse" ||
-      a.home.kind === "flats");
+    (a.home.kind === "house" || a.home.kind === "flats") &&
+    zone[Math.floor(a.home.cy) * W + Math.floor(a.home.cx)] === 1;
   const pubs = G.L.filter((l) => l.kind === "pub"),
     hospital = G.L.find((l) => l.kind === "hospital");
   const nearPub = (a) =>
@@ -531,14 +532,19 @@ function choosePatientZero() {
       const p = nearPub(a);
       return Math.hypot(p.cx - a.home.cx, p.cy - a.home.cy) < PZ.pubWithin;
     },
-    hospital: (a) => homely(a) && a.ageGroup !== "child" && !!hospital,
+    hospital: (a) =>
+      homely(a) &&
+      a.ageGroup !== "child" &&
+      !!hospital &&
+      Math.hypot(hospital.cx - a.home.cx, hospital.cy - a.home.cy) <
+        PZ.hospitalWithin,
   };
   // where first, then who: the named survivors some of the time, townsfolk otherwise
-  const W = PZ.where;
-  let r = random() * Object.values(W).reduce((x, y) => x + y, 0),
+  const WH = PZ.where;
+  let r = random() * Object.values(WH).reduce((x, y) => x + y, 0),
     where = "family";
-  for (const k in W) {
-    r -= W[k];
+  for (const k in WH) {
+    r -= WH[k];
     if (r < 0) {
       where = k;
       break;
