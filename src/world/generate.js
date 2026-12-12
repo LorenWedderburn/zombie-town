@@ -72,7 +72,7 @@ function paint(pts, r, tile) {
   for (let i = 0; i < pts.length - 1; i++) {
     const [x1, y1] = pts[i],
       [x2, y2] = pts[i + 1],
-      n = Math.ceil(Math.hypot(x2 - x1, y2 - y1) * 3);
+      n = Math.max(1, Math.ceil(Math.hypot(x2 - x1, y2 - y1) * 3)); // at least once: a single spot (disc) too
     for (let k = 0; k <= n; k++) {
       const x = x1 + ((x2 - x1) * k) / n,
         y = y1 + ((y2 - y1) * k) / n;
@@ -2272,6 +2272,287 @@ function genTown() {
       );
   }
 
+  // ---- the empty east (Ren): a second small lake, two villages with a school and a few shops, and a
+  // retail park with a cinema on the second town's outskirts. Each goes in the most open ground left,
+  // joined to the nearest road.
+  {
+    const E = RULES.eastFill,
+      N = W * H,
+      clr = new Int16Array(N);
+    // how far each tile is from anything built (roads, buildings, water, the railway)
+    const clearance = () => {
+      clr.fill(-1);
+      let h = 0,
+        t = 0;
+      for (let i = 0; i < N; i++)
+        if (
+          map[i] !== GRASS ||
+          bid[i] >= 0 ||
+          i % W === 0 ||
+          i % W === W - 1 ||
+          i < W ||
+          i >= N - W // the map's edge counts as built: nothing tucked against it
+        ) {
+          clr[i] = 0;
+          Q[t++] = i;
+        }
+      while (h < t) {
+        const c = Q[h++],
+          cx = c % W,
+          cy = (c / W) | 0;
+        for (const [dx, dy] of D4) {
+          const nx = cx + dx,
+            ny = cy + dy;
+          if (nx < 0 || ny < 0 || nx >= W || ny >= H) continue;
+          const n = ny * W + nx;
+          if (clr[n] >= 0) continue;
+          clr[n] = clr[c] + 1;
+          Q[t++] = n;
+        }
+      }
+    };
+    // the most open spot in the east with at least `need` tiles clear all round, or null
+    const openSpot = (need, near) => {
+      clearance();
+      let best = -1,
+        bv = -1e9;
+      for (let y = need; y < H - need; y += 3)
+        for (let x = Math.floor(W * E.from); x < W - need; x += 3) {
+          const v =
+            clr[y * W + x] +
+            random() * 4 -
+            (near ? Math.hypot(x - near.cx, y - near.cy) * E.nearPull : 0);
+          if (clr[y * W + x] >= need && v > bv) {
+            bv = v;
+            best = y * W + x;
+          }
+        }
+      return best < 0 ? null : { x: best % W, y: (best / W) | 0 };
+    };
+    // the main road network (the biggest joined-up piece): lanes join that, not some stray farm track
+    const net = new Uint8Array(N);
+    {
+      let bestN = 0,
+        bestI = -1;
+      const lab = new Int32Array(N).fill(-1);
+      for (let i = 0, id = 0; i < N; i++) {
+        if (map[i] !== ROAD || lab[i] >= 0) continue;
+        let h = 0,
+          t = 0;
+        Q[t++] = i;
+        lab[i] = id;
+        while (h < t) {
+          const c = Q[h++];
+          for (const d of [-1, 1, -W, W]) {
+            const n = c + d;
+            if (
+              n < 0 ||
+              n >= N ||
+              lab[n] >= 0 ||
+              (map[n] !== ROAD && map[n] !== PAVE)
+            )
+              continue;
+            lab[n] = id;
+            Q[t++] = n;
+          }
+        }
+        if (t > bestN) {
+          bestN = t;
+          bestI = id;
+        }
+        id++;
+      }
+      for (let i = 0; i < N; i++)
+        if (lab[i] === bestI && map[i] === ROAD) net[i] = 1;
+    }
+    // a lane from (x, y) to the nearest road, across open ground
+    const joinUp = (x, y) => {
+      const s0 = y * W + x;
+      prev.fill(-2);
+      let h = 0,
+        t = 0,
+        hit = -1;
+      Q[t++] = s0;
+      prev[s0] = -1;
+      while (h < t && hit < 0) {
+        const c = Q[h++],
+          cx = c % W,
+          cy = (c / W) | 0;
+        for (const [dx, dy] of D4) {
+          const nx = cx + dx,
+            ny = cy + dy;
+          if (nx < 1 || ny < 1 || nx >= W - 1 || ny >= H - 1) continue;
+          const n = ny * W + nx;
+          if (prev[n] !== -2) continue;
+          const tt = map[n];
+          if (net[n]) {
+            prev[n] = c;
+            hit = n;
+            break;
+          }
+          // over open ground, through hedges, over the railway and the river (a bridge), never
+          // into a lake or a building
+          if (
+            bid[n] >= 0 ||
+            LAKE.has(n) ||
+            !(
+              tt === GRASS ||
+              tt === TREE ||
+              tt === CROP ||
+              tt === RAIL ||
+              tt === HEDGE ||
+              tt === PAVE ||
+              tt === WATER
+            )
+          )
+            continue;
+          prev[n] = c;
+          Q[t++] = n;
+        }
+      }
+      if (hit < 0) return null;
+      const pts = [];
+      let k = 0;
+      for (let c = hit; c >= 0; c = prev[c], k++)
+        if (k % 6 === 0 || prev[c] < 0)
+          pts.push([(c % W) + 0.5, ((c / W) | 0) + 0.5]);
+      return add(pts, 0.9, { country: 1, name: "lane" });
+    };
+    const LAKES = shuffle(["Fen Mere", "Holt Water", "Reedmere", "Swan Pool"]),
+      VNAMES = shuffle(E.villages.map((v) => v.slice())),
+      SHOPS = ["bakery", "newsagent", "chippy", "butcher", "pharmacy"];
+    // the lake: a few overlapping pools with trees round the shore
+    {
+      const q = openSpot(E.lakeClear);
+      if (q) {
+        const parts = [[q.x, q.y, rnd(...E.lakeSize)]];
+        for (let k = 0; k < 3; k++)
+          parts.push([
+            q.x + rnd(-8, 8),
+            q.y + rnd(-6, 6),
+            rnd(E.lakeSize[0] * 0.6, E.lakeSize[1] * 0.8),
+          ]);
+        for (const [x, y, r] of parts) disc(x, y, r, WATER);
+        for (const [x, y, r] of parts)
+          for (let yy = Math.floor(y - r); yy <= y + r; yy++)
+            for (let xx = Math.floor(x - r); xx <= x + r; xx++)
+              if (map[yy * W + xx] === WATER) LAKE.add(yy * W + xx); // later roads go round
+        for (const [x, y, r] of parts)
+          for (let a = 0; a < Math.PI * 2; a += 0.25) {
+            const tx = Math.round(x + Math.cos(a) * (r + 2)),
+              ty = Math.round(y + Math.sin(a) * (r + 2));
+            if (map[ty * W + tx] === GRASS && random() < 0.5) set(tx, ty, TREE);
+          }
+        const lk = loc("place", q.x - 2, q.y - 2, 4, 4, "farm");
+        lk.name = lk.base = LAKES[0];
+        lk.lake = true;
+      }
+    }
+    // two villages: a street with a pub, a school, a few shops and houses either side
+    for (let v = 0; v < 2; v++) {
+      const q = openSpot(E.villageClear);
+      if (!q) break;
+      const [vname, pubName] = VNAMES[v],
+        a = random() * Math.PI,
+        dx = Math.cos(a),
+        dy = Math.sin(a),
+        L = E.streetLength / 2;
+      // the lane out to the nearest road first (from the street's end), then the street itself
+      joinUp(Math.round(q.x - dx * L), Math.round(q.y - dy * L));
+      const street = add(
+        wiggle(q.x - dx * L, q.y - dy * L, q.x + dx * L, q.y + dy * L, 6, 0.12),
+        1,
+        { country: 1, vill: 1, name: vname + " Street" },
+      );
+      SAMP.push(...samples(street));
+      const here = (sm) => sm.rd === street;
+      const place = loc("place", q.x - 2, q.y - 2, 4, 4, "farm");
+      place.name = place.base = vname;
+      const civic = (kind, w, h, name) => {
+        const l = claim(
+          q.x + rnd(-L, L) * dx,
+          q.y + rnd(-L, L) * dy,
+          w,
+          h,
+          2,
+          1,
+          L + 10,
+          (r) => building(kind, r.x0, r.y0, r.w, r.h, "civic", true, r.door),
+          here,
+        );
+        if (l && name) l.name = l.base = name;
+        return l;
+      };
+      civic("school", 12, 9, vname + " Primary School");
+      civic("pub", 8, 6, pubName);
+      civic("grocery", 7, 6, vname + " Stores");
+      for (const k of shuffle(SHOPS.slice()).slice(0, E.shops)) civic(k, 6, 6);
+      for (let k = 0; k < E.houses; k++)
+        claim(
+          q.x + rnd(-L, L) * dx,
+          q.y + rnd(-L, L) * dy,
+          8,
+          8,
+          2,
+          1,
+          L + 10,
+          (r) => building("house", r.x0, r.y0, r.w, r.h, "res", false, r.door),
+          here,
+        );
+    }
+    // the retail park: big sheds round a car park, off a main road on the second town's outskirts
+    // the retail park: big sheds behind a car park, on open ground out past the second town, with a
+    // service road along the front joined to the nearest road
+    {
+      const q = openSpot(E.retailClear, G.MR3);
+      if (q) {
+        const r = {
+          x0: Math.round(q.x - E.retailW / 2),
+          y0: Math.round(q.y - E.retailH / 2),
+          w: E.retailW,
+          h: E.retailH,
+        };
+        for (let y = r.y0; y < r.y0 + r.h; y++)
+          for (let x = r.x0; x < r.x0 + r.w; x++) set(x, y, PAVE);
+        const front = r.y0 + r.h + 1;
+        add(
+          [
+            [r.x0 - 3, front + 0.5],
+            [r.x0 + r.w + 3, front + 0.5],
+          ],
+          1,
+          { country: 1, name: E.retailName },
+        );
+        joinUp(r.x0 + r.w + 4, front);
+        const cin = building(
+          "cinema",
+          r.x0 + 1,
+          r.y0 + 1,
+          18,
+          14,
+          "civic",
+          true,
+          "s",
+        );
+        if (cin) cin.name = cin.base = E.cinemaName;
+        let x = r.x0 + 21;
+        for (const k of E.retailUnits) {
+          if (x + 11 > r.x0 + r.w) break;
+          building(k, x, r.y0 + 1, 11, 12, "civic", true, "s");
+          x += 12;
+        }
+        const rp = loc(
+          "place",
+          r.x0 + r.w / 2 - 2,
+          r.y0 + r.h - 6,
+          4,
+          4,
+          "civic",
+        );
+        rp.name = rp.base = E.retailName;
+      }
+    }
+  }
   for (let k = 0; k < (W * H - ZN) / RULES.countryside.fieldEvery; k++) {
     const x = ri(4, W - 14),
       y = ri(3, H - 12);

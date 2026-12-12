@@ -284,6 +284,7 @@ function reset(townSeed, runSeed, replay = []) {
       "chippy",
       "library",
       "leisure",
+      "cinema",
       "supermarket",
     ].includes(l.kind),
   );

@@ -157,6 +157,7 @@ const JOBTITLES = {
   library: ["Librarian"],
   petrol: ["Petrol station attendant"],
   leisure: ["Lifeguard", "Fitness instructor"],
+  cinema: ["Projectionist", "Cinema usher"],
   station: ["Ticket inspector"],
   church: ["Vicar", "Church warden"],
   hardware: ["DIY store assistant"],

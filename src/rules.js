@@ -599,6 +599,7 @@ const RULES = {
       hospital: 30,
       school: 15, // teachers and staff
       leisure: 8,
+      cinema: 6,
       garden: 6,
       surgery: 6,
       carehome: 12,
@@ -1106,6 +1107,29 @@ const RULES = {
     policeAfter: 1.5, // ...and before a neighbour asks the police to (if nobody has opened up by then)
     minTrust: 20, // the friend must trust them at least this much (family count for more)
     weight: 1.1, // how much the friend wants to go (compare RULES.decisions: rest 1.3, patrol 0.12)
+  },
+  // ---- the empty east (generate.js): a second lake, two villages and a retail park with a cinema ----
+  eastFill: {
+    from: 0.5, // only the eastern part of the map, from this far across
+    lakeClear: 22, // tiles of open ground the lake needs round it
+    lakeSize: [8, 12], // radius of the lake's main pool
+    villageClear: 34, // tiles of open ground a village needs round it
+    streetLength: 70, // tiles: the village street
+    shops: 2, // small shops besides the village stores
+    houses: 14, // houses along the village street
+    villages: [
+      ["Great Oakley", "The Fox and Hounds"],
+      ["Stoke Ferring", "The Bell"],
+      ["Marston Green", "The Rising Sun"],
+      ["Ashwell", "The White Swan"],
+    ],
+    retailClear: 40, // tiles of open ground the retail park needs round its middle
+    nearPull: 0.1, // how strongly it's drawn towards the second town (open ground counts more)
+    retailW: 64, // size of the retail park, car park included
+    retailH: 34,
+    retailUnits: ["hardware", "clothes", "sports", "outdoor"], // the big sheds beside the cinema
+    retailName: "Eastgate Retail Park",
+    cinemaName: "The Picture House",
   },
   // ---- Rowing boats and the island in the lake (src/sim/boats.js) ----
   boats: {
@@ -1962,6 +1986,7 @@ const RULES = {
     library: { water: 4 },
     surgery: { water: 4, meds: 12 },
     leisure: { food: 6, water: 20, meds: 4 },
+    cinema: { food: 20, water: 20 }, // popcorn, sweets and fizzy drinks
     carehome: { food: 10, water: 10, meds: 10 },
     flats: { food: 8, water: 8, meds: 2, planks: 2 },
     station: { food: 4, water: 6 },

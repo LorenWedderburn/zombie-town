@@ -281,6 +281,11 @@ function furnish() {
           }
         });
         break;
+      case "cinema":
+        // rows of seats facing the screen, a sweets counter by the door
+        aisles(big, "bench");
+        along(big, "counter", 1);
+        break;
       case "leisure":
         for (const i of inner(big)) if (!busy.has(i)) put("pool", i);
         onWall(big, "bench", 6);

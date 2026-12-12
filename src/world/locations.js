@@ -148,6 +148,11 @@ const KIND = {
     f: [204, 224, 220],
     st: () => stockFor("surgery"),
   },
+  cinema: {
+    name: "Cinema",
+    f: [150, 120, 150],
+    st: () => stockFor("cinema"),
+  },
   leisure: {
     name: "Leisure centre",
     f: [170, 196, 210],

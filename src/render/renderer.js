@@ -345,6 +345,7 @@ function render() {
     "station",
     "supermarket",
     "leisure",
+    "cinema",
     "farmhouse",
     "petrol",
     "park",
