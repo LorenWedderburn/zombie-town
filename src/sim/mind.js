@@ -1,4 +1,5 @@
 // Utility AI: how a survivor scores options and picks a goal, and what happens on arrival.
+import { bedtimeNow } from "./sleep.js";
 import { inCircle, practise, skillMul } from "./character.js";
 import { regroup, sound } from "./sounds.js";
 import { G } from "../state.js";
@@ -483,7 +484,7 @@ function think(s) {
   const fat = has(s, "Night owl") ? RULES.traits["Night owl"].rest : 1,
     restV =
       ((s.fatigue / 100) ** 2 * RULES.decisions.rest * fat +
-        (night ? RULES.decisions.restAtNight : 0)) *
+        (bedtimeNow(s) ? RULES.decisions.restAtNight : 0)) *
       (s.hunger > RULES.decisions.starvingAt ||
       s.thirst > RULES.decisions.starvingAt
         ? RULES.decisions.restWhenStarving

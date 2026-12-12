@@ -1,4 +1,5 @@
 // Names, traits, relationship kinds and trust helpers.
+import { giveBedtime } from "./sleep.js";
 import { G } from "../state.js";
 import { clamp, pick, ri, rnd } from "../core.js";
 import { random } from "../rng.js";
@@ -232,6 +233,7 @@ function profiles(house) {
           ? " at " + place.name
           : "");
     giveCharacter(s);
+    giveBedtime(s);
     s.persona = PERSONA.slice()
       .sort(() => random() - 0.5)
       .slice(0, 2)

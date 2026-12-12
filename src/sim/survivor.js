@@ -38,7 +38,7 @@ import {
   tireMul,
   walkPace,
 } from "./body.js";
-import { sleepTick, stirs } from "./sleep.js";
+import { sleepTick, slept, stirs } from "./sleep.js";
 import { pinnedTick, rescueTick } from "./mauling.js";
 import { believes } from "./knowledge.js";
 import { remember } from "./memories.js";
@@ -333,7 +333,7 @@ function survivor(s, night) {
   }
   if (s.sleeping) {
     if (
-      (s.fatigue < RULES.needs.wakeRested && darkness() < 0.5) ||
+      (s.fatigue < RULES.needs.wakeRested && slept(s)) ||
       s.hunger > RULES.needs.wakeDesperate ||
       s.thirst > RULES.needs.wakeDesperate
     ) {

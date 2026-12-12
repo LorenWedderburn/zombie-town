@@ -966,6 +966,15 @@ const RULES = {
       "Early riser": 1,
       "Up in the night": 1,
     },
+    // bedtimes: everyone has their own usual time (hours, past midnight written as 24+), moved a
+    // little either way each night; how long they sleep depends on age
+    bedtime: [21.5, 23.5], // usual bedtime for most adults
+    bedtimeNightOwl: [23.5, 25.5], // ...for a Night owl
+    bedtimeEarlyRiser: [20.5, 22], // ...for an Early riser
+    bedtimeChild: [19.5, 21], // ...for a child (older children a bit later)
+    bedtimeElderly: -0.5, // the elderly turn in this much earlier
+    bedtimeJitter: 0.75, // hours either way, rolled fresh each night
+    sleepFor: { child: [9, 11], adult: [7, 8.5], elderly: [6.5, 8] }, // hours of sleep they need
     upInTheNight: 0.35, // chance per hour, midnight to 5am, that someone who's "Up in the night" gets up
     earlyRiserAt: 5, // hour an Early riser wakes, if they're not worn out
     earlyRiserTired: 60, // ...unless their tiredness is above this

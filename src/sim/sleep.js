@@ -9,6 +9,7 @@
 //
 // Light detail (once Session 7 exists): townsfolk sleep on the clock and only these sounds and
 // attacks wake them.
+import { G } from "../state.js";
 import { has } from "./people.js";
 import { KNOW } from "./awareness.js";
 import { hour, log, say } from "./time.js";
@@ -18,6 +19,43 @@ import { random } from "../rng.js";
 import { RULES } from "../rules.js";
 
 const R = RULES.sleep;
+
+// Bedtimes: each survivor has a usual time to turn in and a usual length of sleep, set once; the
+// actual time moves a little each night. bedtimeNow(s) says whether it's past their bedtime tonight,
+// and slept(s) whether they've had their usual night.
+function giveBedtime(s) {
+  const r = has(s, "Night owl")
+    ? R.bedtimeNightOwl
+    : has(s, "Early riser")
+      ? R.bedtimeEarlyRiser
+      : s.ageGroup === "child"
+        ? R.bedtimeChild
+        : R.bedtime;
+  s.bedAt =
+    r[0] +
+    random() * (r[1] - r[0]) +
+    (s.ageGroup === "elderly" ? R.bedtimeElderly : 0);
+  if (s.ageGroup === "child") s.bedAt += Math.max(0, s.age - 10) * 0.2;
+  const f = R.sleepFor[s.ageGroup || "adult"];
+  s.sleepFor = f[0] + random() * (f[1] - f[0]);
+}
+// hours since tonight's bedtime (negative before it), with tonight's wobble
+function sinceBed(s) {
+  if (s.bedAt == null) return 0;
+  const n = Math.floor(((G.clock / DAY) * 24 + 6 - 12) / 24); // a "night" runs noon to noon
+  if (s.bedNight !== n) {
+    s.bedNight = n;
+    s.bedTonight = s.bedAt + (random() * 2 - 1) * R.bedtimeJitter;
+  }
+  let h = hour();
+  if (h < 12) h += 24;
+  return h - s.bedTonight;
+}
+const bedtimeNow = (s) => {
+  const h = sinceBed(s);
+  return h >= 0 && h < (s.sleepFor ?? 8);
+};
+const slept = (s) => !bedtimeNow(s);
 
 // Chance per second that `s`, asleep, wakes with one of the dead `d` tiles away.
 function wakeRate(s, d) {
@@ -105,4 +143,4 @@ function sleepTick(s, dt) {
   }
 }
 
-export { wakeRate, stirs, wake, sleepTick };
+export { wakeRate, stirs, wake, sleepTick, giveBedtime, bedtimeNow, slept };
