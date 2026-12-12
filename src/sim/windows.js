@@ -121,7 +121,14 @@ function curtainsToDo(l, closed) {
   const out = [];
   for (const i of l.win || []) {
     const w = G.WIN.get(i);
-    if (w && w.curtain && !w.broken && !!w.closed !== closed) out.push(i);
+    if (
+      w &&
+      w.curtain &&
+      !w.broken &&
+      !!w.closed !== closed &&
+      !(G.clock < (w.noReach ?? -1)) // nobody can get to it just now (furniture in the way)
+    )
+      out.push(i);
   }
   return out;
 }

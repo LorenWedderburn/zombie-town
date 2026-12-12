@@ -905,8 +905,20 @@ function curtainJob(s, b, closed) {
     left,
     until: G.clock + RULES.curtains.giveUpAfter,
   };
+  const was = s.status,
+    wasGoal = s.goal,
+    wasPath = s.path,
+    wasThink = s.thinkT;
   s.status = `${closed ? "Drawing" : "Opening"} the curtains at ${b.name}`;
   nextCurtain(s);
+  // none of them could be reached: get on with whatever they were doing
+  if (!s.goal) {
+    s.status = was;
+    s.goal = wasGoal;
+    s.path = wasPath;
+    s.thinkT = wasThink;
+    return false;
+  }
   return true;
 }
 function nextCurtain(s) {
@@ -922,7 +934,9 @@ function nextCurtain(s) {
       s.path = p;
       return;
     }
-    g.left.shift(); // can't get to that one
+    // can't get to that one: leave it be for a while rather than keep trying
+    const w = G.WIN.get(g.left.shift());
+    if (w) w.noReach = G.clock + RULES.curtains.retryAfter;
   }
   s.goal = null;
   s.path = null;

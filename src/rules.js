@@ -1699,6 +1699,7 @@ const RULES = {
   // curtains are drawn by hand, window by window
   curtains: {
     giveUpAfter: 60, // seconds: if it's taking longer than this they leave the rest
+    retryAfter: 1920, // seconds (a day): a window nobody could get to (furniture in the way) is left alone this long
   },
   // the survivor file's "why they did it" list (only for showing; never changes a decision)
   choices: {
