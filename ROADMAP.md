@@ -153,6 +153,64 @@ These produce a story on almost every run and build on systems that already exis
 
 ---
 
+# Wave 1b: ideas from the county video (planned, not yet approved)
+
+Ideas taken from a county-scale zombie sim video (Vince's gun shop, Dana's stairwell, the highway jam, Ruth and her hens). Zombie town already has most of what made that video work: nerve, skills, sound drawing the dead into hordes, holing up, trust, hidden bites and the island. These sessions add what it had and we don't. Some are new sessions below; the rest are folded into existing sessions (marked **Video idea** there) rather than duplicated.
+
+Where each idea lands, in the suggested order:
+
+| Idea                              | Where                         | Rough size       |
+| --------------------------------- | ----------------------------- | ---------------- |
+| A visible list of choices         | Session 11a (new)             | ~30 min          |
+| Lit windows and the sleeping dead | Session 11b (new)             | ~40 min          |
+| Power and water failing           | Session 11c (new)             | ~45 min          |
+| Noise lures                       | Session 11d (new)             | ~40 min          |
+| Traffic jams on the roads out     | Session 16, widened           | ~1 h             |
+| Trust that outlives people        | Session 13, added             | ~20 min on top   |
+| Gatekeeping, radio and raids      | Sessions 29, 30 and 14, added | no extra session |
+
+How they fit the four stages of the arc: **Before** shows lit windows and normal evenings. **Strange days** adds a few cautious people filling the bath or keeping the curtains shut. **Outbreak** is where lit windows draw the dead on the first nights, everyone tries the main road out at once and jams it, and the first lures are tried. **Aftermath** is the dark town: no power, no tap water, generators as a dilemma, sleeping dead waiting in stockrooms, groups choosing who gets in, raids, and opinions of the dead still shifting.
+
+---
+
+## Session 11a: Why they did it
+
+> Show each survivor's choices in the survivor file. `think()` in `src/sim/mind.js` already scores a list of options before picking one; keep the top five from the last decision (the option, its score, and one plain-English reason such as "hungry", "too far from Lily" or "not after last time") and send them with the selected survivor's file in the snapshot. Show them as a short list with the chosen one marked and the ones that were ruled out greyed with why ("Go home: too risky"). Also note in the file how fear is narrowing the list. This must not change behaviour: the report for a fixed seed must be identical before and after, and `npm run check-seed` must pass. Light detail: light-detail townsfolk have no list; only survivors and full-detail people do.
+
+**Done when:** selecting a survivor shows what they considered and why they picked what they did, and a fixed-seed report is unchanged.
+
+**Why first:** it costs nothing in behaviour and makes every later session easier to judge, like the video's "Vince never picked the bunker".
+
+---
+
+## Session 11b: Lit windows and the sleeping dead
+
+> (1) Lights: after dark, rooms with someone awake in them have the light on. A lit window can be seen by the dead from much further than a person (`RULES.lights.seenFrom`, a street or two), and draws them like a quiet sound that doesn't stop. Cautious, perceptive or aware people turn lights off or close the curtains once they know what's out there; the careless and the unaware don't, so the first nights of the outbreak take the lit houses. Show lit windows on the map at night. (2) The sleeping dead: one of the dead with nothing to see or hear for a while (`RULES.zombies.restAfter`) stops swaying and wandering and stands still where it is, indoors or out, until a sound, a light or a person wakes it. So a dark stockroom or a quiet house can hold the dead waiting, and scavenging becomes tense. Log a survivor walking in on sleeping dead. Light detail: a light-detail home counts as lit if anyone is home and awake after dark (from the timetable), and only full-detail dead look for lights.
+
+**Done when:** a seeded run shows the dead gathering at a lit house on the first outbreak night, and a survivor disturbing dead that were standing still inside a building.
+
+**Builds on:** windows and curtains, `sounds.js` (the idle sway and `heardAt`), sleep and bedtimes.
+
+---
+
+## Session 11c: Power and water failing
+
+> Add town-wide power and water. Neither fails on a fixed day: once the outbreak stage begins, each day there's a growing chance the grid goes (`RULES.utilities`, tuned so it's usually between days 6 and 12), and the water pressure fails a few days after that. With the power off, lights go out (Session 11b) except for candles, torches and generators; fridges stop, so fresh food spoils faster (Session 10); landlines die once phones exist (Session 14). With the water off, taps stop, so homes no longer refill drinking water. Before it fails, people with wits, self-preservation or a warning from someone they trust fill the bath and every pan: a big one-off store of water in that home, which is exactly the small, smart act that saves a household later. Generators (farms, the hardware shop, a few homes) bring the lights back but are a loud, steady sound that draws the dead; whether to run one is a dilemma a household weighs by character. Log the power going, the taps running dry and who filled the bath. Make the switches the same ones the toolbox's "cut the power or water" will use (Session 23). Light detail: power and water are town-wide flags, so light-detail homes follow them at no extra cost; only full-detail people fill baths or run generators.
+
+**Done when:** a seeded run shows the power failing, then the water, someone who filled the bath drinking from it days later, and a generator drawing the dead.
+
+---
+
+## Session 11d: Leading the dead away
+
+> Survivors with enough wits and nerve can make a noise on purpose to draw the dead away from somewhere they need: their bolt hole, a shop they want to search, or a friend who is trapped. Options go from small to big, each a sound with its own reach in `rules.js`: banging a pot or throwing tins, setting off a car alarm, a radio left playing, or driving off slowly with the horn going to lead a whole horde out of town. It's risky: the one making the noise can be cornered, and a lure that goes wrong brings the dead to the wrong door. Groups can plan one (one lures, others search) once leaders exist. Add it as an option in `think()` scored by the dead near what they want, and log it as a story moment. Light detail: only survivors and full-detail people make lures; light-detail townsfolk never do.
+
+**Done when:** a seeded run shows a survivor drawing the dead off a building with a noise and someone else getting in while they're gone, or a lure going wrong.
+
+**Builds on:** `sounds.js` (reach and hordes), cars and `hearCars`, the items from Session 10 (pots, tins, radios).
+
+---
+
 ## Session 12: Zombie lifecycle
 
 > Model each zombie as a dead person getting older. Freshly turned zombies are fast and can run for their first day or two, then decay into shamblers over the following weeks: slower, weaker, easier to put down. Cold speeds up decay (once seasons exist, hook into temperature; until then, use time). Zombies keep traits of who they were: a police officer in a stab vest is hard to put down, someone in heavy work clothes is tougher, a child is small and easy to miss. Named survivors who turn keep their name as "what was once Maya", and fresh turnings inside a house are deadly because of the speed. All numbers go in `rules.js`. Show freshness when you tap a zombie. Make patient zero vary each run: sometimes a named survivor, sometimes a townsperson; at home with family, living alone, or falling ill at work, the pub or the hospital; turning overnight in bed or collapsing in public in front of strangers. Patient zero always gets a roster card (a townsperson gets a temporary one with a name and a short bio) so you can follow them.
@@ -167,6 +225,7 @@ These produce a story on almost every run and build on systems that already exis
 
 **Done when:** a seeded run has a false rumour that draws people somewhere dangerous, and the report traces who told whom.
 
+**Video idea, trust that outlives people:** opinions of the dead don't freeze when they die. News about what someone did travels by word of mouth like any rumour ("she held the door so we could get out", "he took the car and left the kids"), so a survivor can learn it days later and change how they feel about them: grief can sour into anger, or a grudge can soften. This changes how the living treat that person's family and friends too. Log it as a memory moment ("Only found out today what Tom did at the bridge."). Light detail: the news reaches light-detail people like any rumour.
 ---
 
 ## Session 14: Phones and walkie-talkies
@@ -175,6 +234,7 @@ These produce a story on almost every run and build on systems that already exis
 
 **Done when:** a seeded run shows a warning or rumour spreading by phone, calls failing as the network jams, a 999 report feeding the radio, and a "last call" in the report.
 
+**Video idea:** careless radio talk is how a big group finds a small one. Anyone who mentions their base on an open channel can be overheard, and that location can feed a raid (Session 30).
 ---
 
 ## Session 15: Medical needs
@@ -185,12 +245,15 @@ These produce a story on almost every run and build on systems that already exis
 
 ---
 
-## Session 16: Vehicle fixes
+## Session 16: Vehicle fixes and the roads out
 
 > Two fixes. (1) Refuelling: survivors whose car is low on fuel can stop at the petrol station, with fuel stock limited. (2) Vehicles shouldn't drive through each other: slow down and queue behind a vehicle ahead in the same lane, and treat wrecks as obstacles to route around.
 
 **Done when:** a seeded run shows at least one refuel in the log, and at 1× speed cars visibly queue rather than overlap.
 
+**Video idea, traffic jams:** (3) Give the map one main road out of town and a couple of country lanes, each reaching a map edge where cars leave the run. When the outbreak stage starts, many townsfolk and some survivors try to drive out at once, mostly by the main road. Queueing makes the jam; a collision makes a wreck that blocks a lane for good. Idling engines in a long queue are a steady noise that draws the dead (`hearCars`), so a jam can turn into a disaster. Stuck drivers weigh waiting, leaving the car and walking, or, with a high driving skill and the right vehicle, going off road across a field to a farm track. People banging on the windows of someone who drives off without them is a grudge moment. Light detail: townsfolk leaving in light detail join the back of the queue as parked cars at no cost and switch to full detail when the dead come near. A police roadblock checking for bites fits the police update when that's done.
+
+**Done when (added):** a seeded run shows the main road jammed on the first outbreak morning, the dead drawn to the queue, and at least one driver getting out another way.
 ---
 
 # Long-run slice: make 50-day runs real
@@ -253,6 +316,7 @@ Straight after Wave 1, so every later ingredient can be judged by whether it mak
 
 **Done when:** each tool works in a run, appears in the report as my doing, and a replay of that run reproduces it exactly.
 
+**Note:** the power and water cut should flip the same switches Session 11c adds, rather than building its own.
 ---
 
 ## Session 24: Saved runs and replays
@@ -305,6 +369,7 @@ Straight after Wave 1, so every later ingredient can be judged by whether it mak
 
 **Done when:** a seeded 60-day run shows a group growing around a leader, a hard call, and the group splintering, all traceable in the report.
 
+**Video idea, gatekeeping:** the leader decides who gets let in, weighing what they bring (medicine, mechanics, farming, a gun), how many mouths there already are and what the group has heard about them. Turning someone away, or letting in someone with a hidden bite, are hard calls that are logged and remembered.
 ---
 
 ## Session 30: Factions and debts
@@ -313,6 +378,7 @@ Straight after Wave 1, so every later ingredient can be judged by whether it mak
 
 **Done when:** a seeded run has two factions competing over a supply site, and at least one debt repaid.
 
+**Video idea, raids:** a big group that is short of food can raid a small one whose base it has heard about (overheard radio, rumours, a careless supply runner), and groups with radios can call each other to trade or warn. Raids stay medium by default: a stand-off, theft or being driven out, with deaths rare.
 ---
 
 ## Session 31: Hoarding and lying

@@ -6,6 +6,8 @@ import { gpu, gpuDraw } from "./gpu.js";
 import { alive } from "../sim/people.js";
 import { darkAt } from "../sim/time.js";
 import { VK } from "../sim/vehicles.js";
+import { FIGURES_FROM, FOOT_DROP, paint } from "./figures.js";
+import { canvasPen, drawContents, drawPiece } from "./furniture.js";
 
 const cv = document.getElementById("cv"),
   ctx = cv.getContext("2d");
@@ -96,6 +98,18 @@ function drawVehicle(v, X, Y, k, dark) {
 function drawBase(ox, oy, vw, vh, k, w, h, X, Y) {
   ctx.imageSmoothingEnabled = false;
   ctx.drawImage(town, ox * T, oy * T, vw * T, (vw * T * h) / w, 0, 0, w, h);
+  // furniture and what's in it (furniture.js), just what's on screen
+  const pen = canvasPen(ctx, X, Y, k),
+    inView = (f) =>
+      f.x >= ox - 1 && f.y >= oy - 1 && f.x <= ox + vw && f.y <= oy + vh;
+  for (const l of V.L)
+    if (l.furn) for (const f of l.furn) if (inView(f)) drawPiece(pen, f);
+  for (let i = 0; i < V.boxes.length; i++)
+    if (V.boxes[i]) {
+      const l = V.L[V.boxRefs[i * 2]],
+        f = l && l.furn && l.furn[V.boxRefs[i * 2 + 1]];
+      if (f && inView(f)) drawContents(pen, f, V.boxes[i]);
+    }
   for (const l of V.L)
     if (l.bar > 0) {
       ctx.globalAlpha = 0.4 + l.bar / 170;
@@ -136,6 +150,28 @@ function drawBase(ox, oy, vw, vh, k, w, h, X, Y) {
         ctx.fillRect(px, py + k * (0.12 + p * 0.28), k, k * 0.17);
     }
   }
+}
+// names show under everyone from this many pixels per tile
+const NAMES_FROM = 34;
+const KIND = ["c", "p", "i", "z"];
+// what to call someone who isn't a named survivor (looks.js); the dead from out of town have no name
+function folkName(f, code) {
+  const l = f && f.look;
+  if (!l || !l.first) return code === 3 ? null : "";
+  return l.police ? `${l.rank} ${l.first} ${l.sur}` : `${l.first} ${l.sur}`;
+}
+// the people (not survivors) on screen, furthest back first: [y, x, index into V.dots]
+function onScreen(ox, oy, vw, vh) {
+  const src = V.dots,
+    out = [];
+  for (let j = 0; j < src.length; j += 4) {
+    const p = V.was.get(src[j + 3]),
+      [x, y] = lerp(p && p[0], p && p[1], src[j], src[j + 1]);
+    if (x < ox - 1 || y < oy - 1 || x > ox + vw + 1 || y > oy + vh + 2)
+      continue;
+    out.push([y, x, j]);
+  }
+  return out.sort((a, b) => a[0] - b[0]);
 }
 function render() {
   const dpr = Math.min(2, devicePixelRatio || 1),
@@ -201,7 +237,15 @@ function render() {
     ctx.stroke();
   }
   ctx.globalAlpha = 1;
-  for (const [t, c] of gpu.ready
+  // zoomed in, everyone is a little figure (figures.js); the graphics card draws the townsfolk
+  const figMode = k >= FIGURES_FROM,
+    seen = figMode ? onScreen(ox, oy, vw, vh) : null;
+  if (figMode && !gpu.ready)
+    for (const [y, x, j] of seen) {
+      const f = V.folk.get(V.dots[j + 3]);
+      paint(ctx, X(x), Y(y + FOOT_DROP), k, f && f.look, KIND[V.dots[j + 2]]);
+    }
+  for (const [t, c] of gpu.ready || figMode
     ? []
     : [
         ["c", "#8fb3d9"],
@@ -227,7 +271,17 @@ function render() {
   for (const s of V.S) {
     if (s.gone) continue;
     const R2 = r * 1.7;
-    if (!s.inCar) {
+    if (!s.inCar && figMode)
+      paint(
+        ctx,
+        X(s.dx),
+        Y(s.dy + FOOT_DROP),
+        k,
+        s.look,
+        s.type === "s" ? "c" : s.type,
+        s.type === "i" ? null : s.col,
+      );
+    else if (!s.inCar) {
       ctx.beginPath();
       ctx.arc(X(s.dx), Y(s.dy), R2, 0, 7);
       ctx.fillStyle =
@@ -241,7 +295,17 @@ function render() {
       ctx.strokeStyle = "#fff";
       ctx.lineWidth = 2 * dpr;
       ctx.beginPath();
-      ctx.arc(X(s.dx), Y(s.dy), (s.inCar ? k * 1.2 : R2) + 4 * dpr, 0, 7);
+      if (figMode && !s.inCar)
+        ctx.ellipse(
+          X(s.dx),
+          Y(s.dy + FOOT_DROP * 0.4),
+          k * 0.62,
+          k * 0.85,
+          0,
+          0,
+          7,
+        );
+      else ctx.arc(X(s.dx), Y(s.dy), (s.inCar ? k * 1.2 : R2) + 4 * dpr, 0, 7);
       ctx.stroke();
     }
   }
@@ -316,9 +380,41 @@ function render() {
       );
     }
   }
+  // right in close, everyone's name under their feet
+  if (figMode && k >= NAMES_FROM) {
+    ctx.font = `600 ${Math.max(9 * dpr, k * 0.26)}px Barlow,sans-serif`;
+    // a name is skipped if it would sit on top of one already drawn (survivors' go first)
+    const taken = [];
+    const tag = (t, x, y, col) => {
+      const tw = ctx.measureText(t).width,
+        fh = Math.max(9 * dpr, k * 0.26),
+        r = [x - tw / 2 - 3, y, x + tw / 2 + 3, y + fh * 1.2];
+      if (
+        taken.some(
+          (o) => r[0] < o[2] && r[2] > o[0] && r[1] < o[3] && r[3] > o[1],
+        )
+      )
+        return;
+      taken.push(r);
+      ctx.fillStyle = "#000a";
+      ctx.fillRect(x - tw / 2 - 3, y, tw + 6, fh * 1.2);
+      ctx.fillStyle = col;
+      ctx.fillText(t, x, y + fh * 0.95);
+    };
+    for (const s of V.S)
+      if (!s.gone && !s.inCar)
+        tag(s.name, X(s.dx), Y(s.dy + FOOT_DROP) + k * 0.12, "#fff3b0");
+    let n = 0;
+    for (const [y, x, j] of seen) {
+      if (n++ > 200) break;
+      const f = V.folk.get(V.dots[j + 3]),
+        nm = folkName(f, V.dots[j + 2]);
+      if (nm) tag(nm, X(x), Y(y + FOOT_DROP) + k * 0.12, "#e8e4d6");
+    }
+  }
   ctx.textAlign = "left";
   if (sel && !sel.gone && sel.th && sel.thT > -20)
     bubble(X(sel.dx), Y(sel.dy), sel.th, dpr);
 }
 
-export { cv, ctx, cam, view, label, bubble, drawVehicle, render };
+export { cv, ctx, cam, view, label, bubble, drawVehicle, render, folkName };

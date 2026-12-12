@@ -17,6 +17,41 @@ import { GRUDGES, MEMTXT } from "./memories.js";
 import { RULES } from "../rules.js";
 
 const TYPE = { c: 0, p: 1, i: 2, z: 3 };
+// the kinds of thing a cupboard or shelf can hold, one bit each, for the icons on furniture
+// (src/render/furniture.js)
+const CATS = [
+  "food",
+  "drink",
+  "medical",
+  "weapon",
+  "tools",
+  "ammo",
+  "clothing",
+  "comfort",
+  "fuel",
+];
+const CATBIT = Object.fromEntries(CATS.map((c, i) => [c, 1 << i]));
+// every container that is a piece of furniture, in a fixed order: [building, furniture index, ...]
+function boxRefs() {
+  const r = [];
+  for (const l of G.L)
+    if (l.store)
+      for (const b of l.store.boxes) if (b.f != null) r.push(l.id, b.f);
+  return r;
+}
+// what each of those holds now, as bits (same order as boxRefs)
+function boxMasks() {
+  const out = [];
+  for (const l of G.L)
+    if (l.store)
+      for (const b of l.store.boxes)
+        if (b.f != null) {
+          let m = 0;
+          for (const id in b.items) m |= CATBIT[RULES.items[id].cat] || 0;
+          out.push(m);
+        }
+  return Uint16Array.from(out);
+}
 // a label for each person, so the screen can follow the same dot from one snapshot to the next
 // (only the screen uses it; the simulation never sees it)
 const ids = new WeakMap();
@@ -25,6 +60,18 @@ const uid = (a) => {
   let i = ids.get(a);
   if (!i) ids.set(a, (i = nextId++));
   return i;
+};
+// what the screen needs to draw and name someone who isn't a named survivor (looks.js); sent once
+// per person, the first time they show up
+let sentFolk = new WeakSet();
+const folkView = (a) => {
+  sentFolk.add(a);
+  return {
+    id: uid(a),
+    look: a.look || null,
+    home: a.home ? a.home.id : -1,
+    job: a.job && a.job !== a.home ? a.job.id : -1,
+  };
 };
 const plain = (o) => {
   const r = {};
@@ -63,7 +110,10 @@ function townView() {
       col: s.col,
       age: s.age,
       home: s.home.id,
+      look: s.look || null,
     })),
+    folk: G.ag.filter((a) => !a.name).map(folkView),
+    boxRefs: boxRefs(),
   };
 }
 
@@ -79,7 +129,8 @@ function frameView(selId, wantSlow) {
     i = 0,
     z = 0,
     n = 0;
-  const dots = new Float32Array(G.ag.length * 4);
+  const dots = new Float32Array(G.ag.length * 4),
+    folk = [];
   for (const a of G.ag) {
     if (a.dead) continue;
     if (a.type === "c" || a.type === "p") c++;
@@ -90,6 +141,7 @@ function frameView(selId, wantSlow) {
     dots[n * 4 + 1] = a.y;
     dots[n * 4 + 2] = TYPE[a.type];
     dots[n * 4 + 3] = uid(a);
+    if (!sentFolk.has(a)) folk.push(folkView(a));
     n++;
   }
   // the event log: only lines added since the last snapshot (all of them for a new run)
@@ -111,6 +163,7 @@ function frameView(selId, wantSlow) {
     radioT: G.radioT,
     counts: { c, i, z, al: G.S.filter(alive).length },
     dots: dots.subarray(0, n * 4),
+    folk: folk.length ? folk : null,
     V: G.V.map((v) => ({
       kind: v.kind,
       x: v.x,
@@ -146,6 +199,7 @@ function frameView(selId, wantSlow) {
   if (wantSlow || winTick < 0) {
     winTick = G.tick;
     f.WIN = [...G.WIN.values()].map(plain);
+    f.boxes = boxMasks();
   }
   const s = G.S[selId];
   if (s && wantSlow) f.file = fileView(s);
@@ -232,6 +286,7 @@ function fileView(s) {
 
 // a new run: the next snapshots start the log, windows and journal afresh
 function resetViews() {
+  sentFolk = new WeakSet();
   logRun = null;
   logSent = 0;
   winTick = -1;
@@ -239,4 +294,4 @@ function resetViews() {
   jLast = null;
 }
 
-export { townView, frameView, resetViews, DAY };
+export { townView, frameView, resetViews, DAY, CATS };

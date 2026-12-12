@@ -1,5 +1,6 @@
 // One simulation tick for the whole world.
 import { leaveBody } from "./dead.js";
+import { nameOf } from "./looks.js";
 import { keysFromBody, keysHour } from "./keys.js";
 import { comfortEvening, spoilDay } from "./items.js";
 import { arcHour } from "./arc.js";
@@ -313,10 +314,11 @@ function step() {
           if (a.pz) {
             a.pz = false;
             a.p0 = true;
-            const w = a.bedL || a.home;
+            const w = a.bedL || a.home,
+              who = nameOf(a);
             log(
               null,
-              `${w.kind === "hospital" ? "At the hospital" : "At " + w.name}, someone who was sick in bed got back up. They aren't themselves.`,
+              `${w.kind === "hospital" ? "At the hospital" : "At " + w.name}, ${who ? who + ", who was" : "someone who was"} sick in bed, got back up. They aren't themselves.`,
               0,
               "turn",
             );

@@ -6,6 +6,7 @@ import { G } from "../state.js";
 import { DAY, pick, ri, rnd, shuffle } from "../core.js";
 import { P } from "../settings.js";
 import { random, useRunSeed, useTownSeed } from "../rng.js";
+import { giveLooks, nameOf } from "./looks.js";
 import { RULES } from "../rules.js";
 import { staffHospital } from "./shifts.js";
 import { countHomes, inside, mk, quietSpot } from "./movement.js";
@@ -406,6 +407,7 @@ function reset(townSeed, runSeed, replay = []) {
       G.ag.push(z);
     }
   }
+  giveLooks(runSeed); // names and faces: a generator of their own, so the run is unchanged
   if (G.onReset) G.onReset();
   log(
     null,
@@ -428,7 +430,7 @@ function reset(townSeed, runSeed, replay = []) {
     if (a.pz && !a.name)
       log(
         null,
-        `At ${a.home.name}, someone woke up this morning burning with fever and has gone back to bed.`,
+        `At ${a.home.name}, ${nameOf(a) || "someone"} woke up this morning burning with fever and has gone back to bed.`,
         0,
         "start",
       );

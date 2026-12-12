@@ -21,6 +21,7 @@ import { RESK, access, inL, zInside, zNear } from "./movement.js";
 import { alive, rel, trust } from "./people.js";
 import { darkness, log, say } from "./time.js";
 import { note } from "./journal.js";
+import { nameOf } from "./looks.js";
 import { RULES } from "../rules.js";
 
 const R = RULES.holeUp;
@@ -64,13 +65,22 @@ const safeHere = (l) =>
 function company(s, l) {
   const named = G.S.filter((o) => o !== s && alive(o) && inL(o, l));
   let civs = 0;
-  for (const a of G.ag) if (a.type === "c" && !a.dead && inL(a, l)) civs++;
-  return { named, civs };
+  const folk = [];
+  for (const a of G.ag)
+    if (a.type === "c" && !a.dead && inL(a, l)) {
+      civs++;
+      if (folk.length < R.namesInLog) folk.push(a);
+    }
+  return { named, civs, folk };
 }
 
-function withWhom({ named, civs }) {
+// "with Tom, Dave Hollis, Priya Shah and 3 others": survivors by first name, townsfolk in full
+// (looks.js), so you can see who a new group is made of
+function withWhom({ named, civs, folk }) {
   const bits = named.map((o) => o.first);
-  if (civs) bits.push(civs === 1 ? "a stranger" : `${civs} strangers`);
+  for (const a of folk) bits.push(nameOf(a) || "a stranger");
+  const rest = civs - folk.length;
+  if (rest > 0) bits.push(rest === 1 ? "one other" : `${rest} others`);
   if (!bits.length) return "";
   return (
     " with " +

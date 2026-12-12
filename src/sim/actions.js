@@ -8,6 +8,7 @@ import { G } from "../state.js";
 import { H, W, rnd } from "../core.js";
 import { mk, solid } from "./movement.js";
 import { log, stamp } from "./time.js";
+import { giveLook } from "./looks.js";
 
 const SIDES = ["west", "east", "north", "south"];
 
@@ -18,7 +19,7 @@ function queueAction(kind, data) {
 
 function apply(act) {
   if (act.kind === "drop") {
-    if (!solid(act.x, act.y)) G.ag.push(mk("z", act.x, act.y));
+    if (!solid(act.x, act.y)) G.ag.push(giveLook(mk("z", act.x, act.y)));
   } else if (act.kind === "horde") {
     // the UI chose the side; where along it each zombie appears is the simulation's roll
     const side = act.side;
@@ -27,7 +28,7 @@ function apply(act) {
       const x = side === 0 ? 0.5 : side === 1 ? W - 0.5 : rnd(1, W - 1),
         y = side === 2 ? 0.5 : side === 3 ? H - 0.5 : rnd(1, H - 1);
       if (!solid(x, y)) {
-        G.ag.push(mk("z", x, y));
+        G.ag.push(giveLook(mk("z", x, y)));
         n++;
       }
     }
