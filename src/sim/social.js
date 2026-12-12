@@ -273,6 +273,7 @@ function infect(v) {
   report(RULES.radio.namedBitten.weight);
   v.type = "i";
   v.t = t;
+  v.t0 = t; // for how far the sickness has got (body.js)
   v.goal = null;
   v.sleeping = false;
   v.guarding = false;

@@ -6,7 +6,7 @@
 import { bagItems, listOf, weapon } from "./items.js";
 import { weaponWear } from "./weapons.js";
 import { ATTRS, CIRCLES, characterLine, topSkills } from "./character.js";
-import { bodyLine, load, room } from "./body.js";
+import { bodyLine, load, room, stat } from "./body.js";
 import { G } from "../state.js";
 import { DAY, bid, map } from "../core.js";
 import { KNOW, KNOWL } from "./awareness.js";
@@ -246,7 +246,10 @@ function fileView(s) {
     dread: s.dread || 0,
     inv: { ...s.inv },
     ageGroup: s.ageGroup,
-    body: s.body ? { ...s.body } : null,
+    // as they are now: lower while a bite takes hold (body.js)
+    body: s.body
+      ? Object.fromEntries(Object.keys(s.body).map((k) => [k, stat(s, k)]))
+      : null,
     bodyLine: bodyLine(s),
     attrs:
       s.care == null ? null : Object.fromEntries(ATTRS.map((k) => [k, s[k]])),

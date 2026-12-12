@@ -14,6 +14,7 @@ import {
   ACTH,
   ACTXT,
   furnSpot,
+  sleepSpot,
   spotPath,
   windowSpot,
 } from "./home-life.js";
@@ -33,7 +34,7 @@ import { bandage, infect, offer } from "./social.js";
 import { darkness, dayNo, hour, log, say } from "./time.js";
 import { note } from "./journal.js";
 import { pickCar } from "./vehicles.js";
-import { noise, setCurtains } from "./windows.js";
+import { besideWindow, curtainsToDo, noise } from "./windows.js";
 import { random } from "../rng.js";
 import { RULES } from "../rules.js";
 import {
@@ -152,6 +153,7 @@ const GL = {
   patrol: "Keeping watch",
   visit: "Visiting",
   body: "Searching a body",
+  curtains: "Drawing the curtains at",
   check: "Checking on a sick-looking stranger",
   care: "Going to look after",
   carry: "Helping",
@@ -634,7 +636,7 @@ function think(s) {
       "family",
     );
   }
-  if (s.goal && s.goal.kind === "carry") return;
+  if (s.goal && (s.goal.kind === "carry" || busyWithCurtains(s))) return;
   const same =
     s.goal && s.goal.kind === o.kind && s.goal.b === o.b && s.goal.p === o.p;
   if (same && s.path && !o.p) return;
@@ -650,7 +652,7 @@ function think(s) {
         : o.kind === "work"
           ? furnSpot(o.b, ACT.work)
           : o.kind === "rest" || o.kind === "movein"
-            ? furnSpot(o.b, ACT.sleep)
+            ? sleepSpot(s, o.b)
             : o.kind === "guard" || o.kind === "patrol"
               ? windowSpot(o.b)
               : -1;
@@ -817,6 +819,43 @@ function release(s) {
     s.esc = null;
   }
 }
+// Drawing the curtains is a job, not a switch: they walk to each window in turn (nearest first) and
+// open or shut it, a moment at each. Then they get on with what they were doing.
+function curtainJob(s, b, closed) {
+  const left = curtainsToDo(b, closed);
+  if (!left.length) return false;
+  s.goal = {
+    kind: "curtains",
+    b,
+    closed,
+    left,
+    until: G.clock + RULES.curtains.giveUpAfter,
+  };
+  s.status = `${closed ? "Drawing" : "Opening"} the curtains at ${b.name}`;
+  nextCurtain(s);
+  return true;
+}
+function nextCurtain(s) {
+  const g = s.goal;
+  while (g.left.length) {
+    g.left.sort(
+      (a, c) =>
+        Math.hypot((a % W) - s.x, Math.floor(a / W) - s.y) -
+        Math.hypot((c % W) - s.x, Math.floor(c / W) - s.y),
+    );
+    const p = spotPath(s, besideWindow(g.b, g.left[0]));
+    if (p) {
+      s.path = p;
+      return;
+    }
+    g.left.shift(); // can't get to that one
+  }
+  s.goal = null;
+  s.path = null;
+  s.thinkT = 0;
+}
+const busyWithCurtains = (s) =>
+  s.goal && s.goal.kind === "curtains" && G.clock < s.goal.until;
 function arrive(s) {
   const g = s.goal,
     b = g.b;
@@ -850,14 +889,21 @@ function arrive(s) {
         );
       }
     }
-    if (KNOW(s) >= 1 || darkness() > 0.5) setCurtains(b, true);
+    // curtains first: they go round the windows before getting into bed
+    if ((KNOW(s) >= 1 || darkness() > 0.5) && curtainJob(s, b, true)) return;
     s.sleeping = true;
     s.status = "Asleep at " + b.name;
     say(s, "Zzz…");
     return;
   }
+  if (g.kind === "curtains") {
+    const w = G.WIN.get(g.left.shift());
+    if (w && w.curtain && !w.broken) w.closed = g.closed;
+    nextCurtain(s);
+    return;
+  }
   if (g.kind === "guard") {
-    setCurtains(b, true);
+    if (curtainJob(s, b, true)) return;
     s.guarding = true;
     s.status = "On watch at " + b.name;
     return;
@@ -1227,4 +1273,5 @@ export {
   arrive,
   finish,
   arrivePerson,
+  curtainJob,
 };

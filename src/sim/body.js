@@ -51,7 +51,15 @@ function townBody(c) {
   c.sp *= R.townPace[c.ageGroup];
 }
 
-const mul = (s, k, per) => (s.body ? 1 + (s.body[k] - R.mid) * per : 1);
+// How far the sickness has taken hold in someone bitten: 0 just bitten, 1 about to turn.
+const sickness = (s) =>
+  (s.type === "i" || s.hidBite) && s.t0 > 0
+    ? Math.min(1, Math.max(0, 1 - s.t / s.t0))
+    : 0;
+// a stat as it is now: the bitten get weaker, slower and shorter of breath as the fever takes hold
+const stat = (s, k) =>
+  s.body ? Math.max(1, s.body[k] - sickness(s) * R.sickLoss) : R.mid;
+const mul = (s, k, per) => (s.body ? 1 + (stat(s, k) - R.mid) * per : 1);
 const walkPace = (s) => mul(s, "speed", R.walkPer);
 const runPace = (s) =>
   mul(s, "speed", R.runPer) * mul(s, "stamina", R.runStaminaPer);
@@ -122,6 +130,8 @@ const bodyLine = (s) =>
     : "";
 
 export {
+  sickness,
+  stat,
   giveBody,
   townBody,
   walkPace,

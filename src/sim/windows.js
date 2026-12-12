@@ -8,6 +8,8 @@ import {
   WATER,
   WINDOW,
   map,
+  bid,
+  fb,
   pick,
   rnd,
 } from "../core.js";
@@ -114,4 +116,31 @@ function setCurtains(l, closed) {
     }
 }
 
-export { placeWindows, winOpen, winOpaque, noise, smash, setCurtains };
+// the windows in l whose curtain isn't yet open or shut as wanted (curtains are drawn by hand: mind.js)
+function curtainsToDo(l, closed) {
+  const out = [];
+  for (const i of l.win || []) {
+    const w = G.WIN.get(i);
+    if (w && w.curtain && !w.broken && !!w.closed !== closed) out.push(i);
+  }
+  return out;
+}
+// where to stand to reach window i of building l: the floor just inside it
+function besideWindow(l, i) {
+  for (const d of [-1, 1, -W, W]) {
+    const n = i + d;
+    if (bid[n] === l.id && map[n] === FLOOR && !fb[n]) return n;
+  }
+  return -1;
+}
+
+export {
+  placeWindows,
+  winOpen,
+  winOpaque,
+  noise,
+  smash,
+  setCurtains,
+  curtainsToDo,
+  besideWindow,
+};

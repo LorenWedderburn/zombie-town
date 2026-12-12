@@ -530,6 +530,7 @@ const RULES = {
     reach: 0.7, // tiles: close enough to bite
     attackGap: [2, 3.5], // seconds between attacks
     hitDamage: 25, // health lost when an attack doesn't break the skin
+    infectedMauled: 0.25, // beats (about 6 in-game minutes): a bitten townsperson set on by the dead rises this soon (named ones lose health instead)
     checkOnSickHurt: 20, // health lost by someone who walks up to a "sick" stranger and gets away
     idleFor: [15, 45], // seconds a zombie stands and sways
     wanderFor: [4, 12], // seconds it shuffles on before standing again
@@ -833,6 +834,7 @@ const RULES = {
     childUnder: 16, // younger than this is a child
     elderlyFrom: 67, // this age and older is elderly
     mid: 5.5, // the ordinary value of a stat: no effect either way
+    sickLoss: 5, // stat points lost by the time a bitten person turns (falling steadily from the bite)
     ranges: {
       child: {
         speed: [6, 9],
@@ -1549,6 +1551,10 @@ const RULES = {
     truncheon: { kill: 0.4, wear: 80 },
   },
   // searching the dead
+  // curtains are drawn by hand, window by window
+  curtains: {
+    giveUpAfter: 60, // seconds: if it's taking longer than this they leave the rest
+  },
   // the survivor file's "why they did it" list (only for showing; never changes a decision)
   choices: {
     keep: 5, // options kept from the last decision

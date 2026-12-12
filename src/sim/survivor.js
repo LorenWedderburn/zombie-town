@@ -5,7 +5,15 @@ import { weapon } from "./items.js";
 import { G } from "../state.js";
 import { DT, TS, bid, clamp, dist, pick, rnd, ti } from "../core.js";
 import { KNOW, learn } from "./awareness.js";
-import { arrive, arrivePerson, dropGoal, finish, fled, think } from "./mind.js";
+import {
+  arrive,
+  arrivePerson,
+  curtainJob,
+  dropGoal,
+  finish,
+  fled,
+  think,
+} from "./mind.js";
 import {
   bfs,
   follow,
@@ -27,7 +35,7 @@ import {
   missingTick,
 } from "./encounters.js";
 import { boardS, carFree } from "./vehicles.js";
-import { noise, setCurtains } from "./windows.js";
+import { noise } from "./windows.js";
 import { random } from "../rng.js";
 import { RULES } from "../rules.js";
 import { diaryEat } from "./diary.js";
@@ -366,7 +374,7 @@ function survivor(s, night) {
         random() < RULES.needs.openCurtainsChance
       ) {
         const l = G.L[bid[ti(s)]];
-        if (l) setCurtains(l, false);
+        if (l) curtainJob(s, l, false);
       }
     }
     return;
@@ -471,7 +479,11 @@ function survivor(s, night) {
     return;
   }
   s.thinkT -= DT;
-  if ((s.thinkT <= 0 || !s.goal) && !(s.goal && s.goal.kind === "carry")) {
+  if (
+    (s.thinkT <= 0 || !s.goal) &&
+    !(s.goal && s.goal.kind === "carry") &&
+    !(s.goal && s.goal.kind === "curtains" && G.clock < s.goal.until)
+  ) {
     s.thinkT = RULES.decisions.thinkEvery;
     think(s);
   }

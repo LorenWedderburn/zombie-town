@@ -82,6 +82,47 @@ function bedSpot(a, l) {
   const free = beds.map((f) => f.y * W + f.x).filter((t) => !taken.has(t));
   return free.length ? pick(free) : pick(beds.map((f) => f.y * W + f.x));
 }
+// Where s sleeps in building l. Partners share the double bed (two bed tiles side by side), one
+// side each; everyone else gets a bed of their own and keeps it night after night.
+function sleepSpot(s, l) {
+  if (!l || !l.furn) return -1;
+  const beds = l.furn
+    .filter((f) => ACT.sleep.includes(f.t))
+    .map((f) => f.y * W + f.x);
+  if (!beds.length) return -1;
+  const bedSet = new Set(beds),
+    double = beds.find((t) => bedSet.has(t + 1) || bedSet.has(t + W));
+  const pair =
+    double == null
+      ? null
+      : [double, bedSet.has(double + 1) ? double + 1 : double + W];
+  // a partner sleeping here too
+  const mate = G.S.find(
+    (o) =>
+      o !== s &&
+      o.type === "s" &&
+      G.R[o.id] &&
+      G.R[o.id][s.id] &&
+      G.R[o.id][s.id].k === "partner" &&
+      !o.gone &&
+      (o.home === l || o.haven === l),
+  );
+  if (mate && (s.home === l || s.haven === l))
+    // the double if there is one; if not, they squeeze into the main bedroom's bed together
+    return pair ? pair[s.id < mate.id ? 0 : 1] : beds[0];
+  // a bed of their own: the one they had last time here, or one nobody else has claimed
+  if (s.bed && s.bed.l === l.id && bedSet.has(s.bed.t)) return s.bed.t;
+  const claimed = new Set(
+    G.S.filter((o) => o !== s && o.bed && o.bed.l === l.id).map((o) => o.bed.t),
+  );
+  const single = beds.filter((t) => !pair || !pair.includes(t)),
+    t =
+      single.find((b) => !claimed.has(b)) ??
+      beds.find((b) => !claimed.has(b)) ??
+      pick(beds);
+  s.bed = { l: l.id, t };
+  return t;
+}
 function windowSpot(l) {
   if (!l || !l.win || !l.win.length) return -1;
   for (const i of shuffle([...l.win]))
@@ -137,4 +178,5 @@ export {
   windowSpot,
   spotPath,
   civSpot,
+  sleepSpot,
 };

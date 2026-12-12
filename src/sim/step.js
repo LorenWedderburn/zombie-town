@@ -148,7 +148,13 @@ function step() {
       const n = sense(
         a,
         night ? RULES.zombies.sightNight : RULES.zombies.sightDay,
-        (b) => !b.inCar && (b.type === "c" || b.type === "s" || b.type === "p"),
+        // anyone still alive, the bitten included: the dead don't care who's already infected
+        (b) =>
+          !b.inCar &&
+          (b.type === "c" ||
+            b.type === "s" ||
+            b.type === "p" ||
+            b.type === "i"),
       );
       a.chase = !!n;
       if (!n && G.movers.length) {
@@ -173,6 +179,13 @@ function step() {
           if (v.name) wake(v, "bitten"); // nobody sleeps through that (sleep.js)
           if (v.name && (v.pinned || tryGrab(v))) {
             // several of them on someone: they get hold of them (mauling.js)
+          } else if (v.type === "i") {
+            // already bitten: no new bite, they just tear at them
+            if (v.name) {
+              v.hp -= RULES.zombies.hitDamage;
+              say(v, "Get off me!");
+              if (v.hp <= 0) turn(v, "was torn apart and rose again");
+            } else v.t = Math.min(v.t, RULES.zombies.infectedMauled * TS);
           } else if (random() < P.bite / 100) {
             a.p0 = false;
             // bitten while still trying to reach someone they loved
