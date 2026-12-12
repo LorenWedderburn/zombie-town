@@ -1273,6 +1273,7 @@ const RULES = {
       use: "food",
       cat: "food",
       kg: 0.5,
+      spoils: 3,
     },
     cereal: {
       one: "box of cereal",
@@ -1294,6 +1295,7 @@ const RULES = {
       use: "food",
       cat: "food",
       kg: 1,
+      spoils: 5,
     },
     chips: {
       one: "portion of chips",
@@ -1301,6 +1303,14 @@ const RULES = {
       use: "food",
       cat: "food",
       kg: 0.3,
+      spoils: 0.5,
+    },
+    petfood: {
+      one: "tin of dog food",
+      many: "tins of dog food",
+      use: "petfood",
+      cat: "food",
+      kg: 0.4,
     },
     water: {
       one: "bottle of water",
@@ -1421,6 +1431,31 @@ const RULES = {
       kg: 1,
     },
   },
+  // fresh food (items with `spoils`, in days) goes off: each day, each one has a 1-in-`spoils` chance
+  // of going in the bin. Pet food is only eaten when someone is this hungry and has nothing else.
+  petFoodHunger: 85,
+  // comfort items: how much dread one eases, and whether it's used up (a book can be read again)
+  comfort: {
+    book: {
+      dread: 6,
+      keep: true,
+      line: "got lost in a book for a while",
+    },
+    cigarettes: { dread: 8, line: "smoked a cigarette with shaking hands" },
+    whisky: { dread: 12, line: "poured a whisky to steady their nerves" },
+    useAt: 30, // dread this high, at home in the evening, and they reach for one (once a day)
+    pickUpAt: 25, // dread this high and room to carry it: they pocket comfort items they find
+  },
+  // furniture that blocks the way (you walk round it, not through it)
+  furniture: { blocks: ["shelf", "rack", "counter"] },
+  // door keys: everyone has their own; a household gives a spare to someone they trust this much,
+  // and keys can be taken from the body of someone who has been put down
+  keys: {
+    spareTrust: 70, // trust a resident needs in someone to hand them a spare key
+    spareChance: 0.15, // chance per hour, while together, that they actually do
+    takeFromBody: 3, // tiles: a survivor this close to a put-down neighbour takes their keys
+    forceFront: 4, // extra seconds forcing a locked front door
+  },
   // which furniture holds which categories, and where it is in a log line (`shop`: in a shop or workplace)
   containers: {
     counter: {
@@ -1472,12 +1507,15 @@ const RULES = {
       ammo: ["round"],
       planks: ["plank"],
       guns: ["shotgun"],
+      petfood: ["petfood"],
     },
     house: {
       food: ["beans", "soup", "bread", "cereal", "crisps", "chocolate"],
       water: ["water", "juice", "pop", "beer"],
       meds: ["bandage", "painkillers"],
       extra: [
+        ["petfood", { chance: 0.3 }],
+        ["petfood", { chance: 0.2 }],
         ["knife", [0, 1]],
         ["candles", [0, 1]],
         ["book", [0, 2]],

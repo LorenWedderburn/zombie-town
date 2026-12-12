@@ -176,6 +176,7 @@ function reset(townSeed, runSeed, replay = []) {
         biteSpot: null,
       });
       giveBag(s, s.inv); // the starting counts become real items (items.js)
+      s.keys = [home.id]; // the key to their own front door (keys.js)
       s.name = s.first + " " + sur;
       if (home.kind === "farmhouse" && !has(s, "Farmer"))
         s.traits.push("Farmer");

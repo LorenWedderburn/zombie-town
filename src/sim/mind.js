@@ -163,7 +163,7 @@ const canUse = (s, l) =>
       rel(l.owner, s).t >= RULES.trust.letIn;
 const overrun = (l) =>
   zInside(l) > 0 || (l.bar === 0 && zNear(l.cx, l.cy, 5) > 3);
-const SUPPLY = new Set(["food", "water", "meds", "planks", "arm"]);
+const SUPPLY = new Set(["food", "water", "meds", "planks", "arm", "petfood"]);
 function think(s) {
   const night = darkness() > 0.5,
     fk = has(s, "Cowardly")
@@ -227,6 +227,15 @@ function think(s) {
       "food",
       best(
         "food",
+        (s.hunger / 100) ** RULES.decisions.curve * RULES.decisions.food * sc,
+      ),
+    );
+  // desperate, and no food anywhere they'd look: pet food
+  if (s.hunger > RULES.petFoodHunger && s.inv.food === 0 && !s.inv.petfood)
+    add(
+      "petfood",
+      best(
+        "petfood",
         (s.hunger / 100) ** RULES.decisions.curve * RULES.decisions.food * sc,
       ),
     );
@@ -773,6 +782,7 @@ function arrive(s) {
     if (g.kind === "movein" && g.mv && alive(g.mv)) {
       s.home = b;
       s.haven = null;
+      if (!(s.keys = s.keys || []).includes(b.id)) s.keys.push(b.id);
       trust(g.mv, s, RULES.trust.moveIn);
       log(
         s,
@@ -880,7 +890,11 @@ function arrive(s) {
       ? RULES.searching.fortifyTime
       : RULES.searching.searchTime +
         RULES.itemSearch.openTime *
-          toOpen(b, g.kind === "arm" ? "ammo" : g.kind);
+          toOpen(b, g.kind === "arm" ? "ammo" : g.kind) +
+        // a locked front door to force first
+        (RESK.has(b.kind) && !b.broken && access(s, b) === "break"
+          ? RULES.keys.forceFront
+          : 0);
   s.status =
     g.kind === "fortify" ? "Boarding up the doors" : "Searching " + b.name;
 }
@@ -955,6 +969,10 @@ function finish(s) {
     const q = take("food", RULES.searching.food),
       w = take("water", RULES.searching.foodWater);
     got = q ? `${q} food` + (w ? ` and ${w} water` : "") : "";
+  }
+  if (g.kind === "petfood") {
+    const q = take("petfood", RULES.searching.food);
+    got = q ? `${q} tins of dog food` : "";
   }
   if (g.kind === "water") {
     const q = take("water", RULES.searching.water);

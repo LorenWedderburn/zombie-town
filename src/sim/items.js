@@ -18,7 +18,7 @@ import { pick, ri } from "../core.js";
 const I = RULES.items,
   CON = RULES.containers,
   LOOT = RULES.loot;
-const USES = ["food", "water", "meds", "ammo", "planks", "guns"];
+const USES = ["food", "water", "meds", "ammo", "planks", "guns", "petfood"];
 
 // a store: containers of items, with running totals per use so asking is cheap
 function makeStore(boxes) {
@@ -129,6 +129,8 @@ const bagKg = (s) => {
   for (const id in b) w += I[id].kg * b[id];
   return w;
 };
+const comfortItem = (s) =>
+  Object.keys(bagItems(s)).find((id) => RULES.comfort[id]);
 const weapon = (s) => Object.keys(bagItems(s)).find((id) => I[id].melee);
 
 // "a, b and c"
@@ -188,6 +190,17 @@ function searchFor(s, l, use, want, room) {
         break;
       }
     }
+  // someone whose nerves are frayed pockets a comfort if there's one to hand
+  if ((s.dread || 0) >= RULES.comfort.pickUpAt && !comfortItem(s))
+    for (const b of st.boxes) {
+      const id = Object.keys(b.items).find((i) => RULES.comfort[i]);
+      if (id && I[id].kg <= room()) {
+        removeItem(st, b, id);
+        addItem(s.bag, s.bag.boxes[0], id);
+        found.push({ where: b.name, items: { [id]: 1 } });
+        break;
+      }
+    }
   if (got < want && st.tot[use] > 0) left = true;
   return { got, found, left };
 }
@@ -202,7 +215,46 @@ const toOpen = (l, use) =>
       : 0,
   );
 
+// Once a day at dawn fresh food goes off, in cupboards and in pockets alike.
+function spoilDay(G, log) {
+  const rot = (st, who) => {
+    for (const b of st.boxes)
+      for (const id of Object.keys(b.items)) {
+        const d = I[id].spoils;
+        if (!d) continue;
+        let n = 0;
+        for (let k = 0; k < b.items[id]; k++) if (random() < 1 / d) n++;
+        if (!n) continue;
+        removeItem(st, b, id, n);
+        if (who)
+          log(
+            who,
+            `${who.first} threw out ${n === 1 ? `a ${I[id].one}` : `${n} ${I[id].many}`} that had gone off.`,
+            0,
+            "spoil",
+          );
+      }
+  };
+  for (const l of G.L) if (l.store) rot(l.store, null);
+  for (const s of G.S) if (s.bag && s.type !== "z" && !s.gone) rot(s.bag, s);
+}
+
+// In the evening, at home, someone with dread on their mind reaches for a comfort (once a day).
+function comfortEvening(s, day, log) {
+  const C = RULES.comfort;
+  if ((s.dread || 0) < C.useAt || s.comfortDay === day) return;
+  const id = comfortItem(s);
+  if (!id) return;
+  s.comfortDay = day;
+  s.dread = Math.max(0, s.dread - C[id].dread);
+  if (!C[id].keep) removeItem(s.bag, s.bag.boxes[0], id);
+  log(s, `${s.first} ${C[id].line}.`, 0, "comfort");
+}
+
 export {
+  spoilDay,
+  comfortEvening,
+  comfortItem,
   USES,
   stockBuilding,
   giveBag,

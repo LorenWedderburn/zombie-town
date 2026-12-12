@@ -26,7 +26,8 @@ const ROAD = 0,
   RAIL = 10,
   WINDOW = 11;
 const map = new Uint8Array(W * H),
-  bid = new Int16Array(W * H);
+  bid = new Int16Array(W * H),
+  fb = new Uint8Array(W * H); // 1 where furniture blocks the way (shelves, counters: see furnish.js)
 const rnd = (a, b) => a + random() * (b - a),
   ri = (a, b) => Math.floor(rnd(a, b + 1)),
   pick = (a) => a[Math.floor(random() * a.length)];
@@ -70,6 +71,7 @@ export {
   RAIL,
   WINDOW,
   map,
+  fb,
   bid,
   rnd,
   ri,

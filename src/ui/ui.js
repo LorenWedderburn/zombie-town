@@ -166,7 +166,7 @@ function carryHTML(f) {
     parts = ["pockets", f.backpack ? "backpack" : "", "arms"]
       .filter(Boolean)
       .join(", ");
-  return `<div class="fam">Carrying ${f.load.toFixed(1)} of ${cap.toFixed(1)} kg (${parts}${f.backpack ? "" : "; no backpack"})${f.bag ? `: ${esc(f.bag)}` : ""}</div>`;
+  return `<div class="fam">Carrying ${f.load.toFixed(1)} of ${cap.toFixed(1)} kg (${parts}${f.backpack ? "" : "; no backpack"})${f.bag ? `: ${esc(f.bag)}` : ""}</div>${f.keys && f.keys.length ? `<div class="fam">Keys to ${esc(f.keys.join(", "))}</div>` : ""}`;
 }
 // The event log: new lines go on top without rebuilding the rest, so you can scroll back and
 // read older entries while the run carries on (rebuilding it every line made that impossible).

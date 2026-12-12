@@ -1,4 +1,6 @@
 // One simulation tick for the whole world.
+import { keysFromBody, keysHour } from "./keys.js";
+import { comfortEvening, spoilDay } from "./items.js";
 import { arcHour } from "./arc.js";
 import { G } from "../state.js";
 import { detailTick, lightTick } from "./detail.js";
@@ -33,7 +35,7 @@ import { alive } from "./people.js";
 import { inCells, officer } from "./police.js";
 import { infect, turn } from "./social.js";
 import { survivor } from "./survivor.js";
-import { darkness, log, say } from "./time.js";
+import { darkness, dayNo, hour, log, say } from "./time.js";
 import { note, watchNeeds } from "./journal.js";
 import { dreadTick } from "./dread.js";
 import { patientRose, wardsTick } from "./wards.js";
@@ -66,6 +68,17 @@ function step() {
     G.hist.push({ c: G.clock, s: G.S.filter(alive).length, civ: c + p, z, i });
     if (z > G.peakZ) G.peakZ = z;
     arcHour();
+    keysHour();
+    const hr = Math.floor(hour());
+    if (hr === 6) spoilDay(G, log);
+    if (hr >= 19 && hr <= 23)
+      for (const s of G.S)
+        if (
+          alive(s) &&
+          !s.sleeping &&
+          (inL(s, s.home) || (s.haven && inL(s, s.haven)))
+        )
+          comfortEvening(s, dayNo(), log);
   }
   radioTick();
   wardsTick();
@@ -344,6 +357,7 @@ function step() {
     if (a.dead && a.name) {
       a.gone = true;
       log(a, `What was once ${a.first} was put down.`, 0, "putdown");
+      keysFromBody(a);
     }
   // patient zero can't be put down before it has bitten anyone: it gets back up, so a run can't end before it starts
   for (const a of G.ag)

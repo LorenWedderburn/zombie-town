@@ -89,6 +89,18 @@ function survivor(s, night) {
         ]),
       );
   }
+  // nothing else left: the dog food in the cupboard
+  if (s.hunger > RULES.petFoodHunger && s.inv.food === 0 && s.inv.petfood > 0) {
+    s.inv.petfood--;
+    s.hunger = Math.max(0, s.hunger - RULES.needs.eatAmount);
+    log(
+      s,
+      `${s.first} ate a tin of dog food. It had come to that.`,
+      0,
+      "petfood",
+    );
+    say(s, "Don't look at me like that.");
+  }
   if (s.thirst > RULES.needs.drinkAt && s.inv.water > 0) {
     s.inv.water--;
     s.thirst = Math.max(0, s.thirst - RULES.needs.drinkAmount);

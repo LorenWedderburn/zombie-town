@@ -202,6 +202,7 @@ function fileView(s) {
     backpack: !!s.backpack,
     load: load(s),
     bag: listOf(bagItems(s)),
+    keys: (s.keys || []).map((id) => G.L[id].name),
     room: room(s),
     kills: s.kills,
     memories: (s.memories || [])

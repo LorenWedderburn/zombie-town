@@ -1,12 +1,24 @@
 // Rooms and furniture: splits buildings into rooms, gives each a purpose and places furniture to match.
 import { G } from "../state.js";
-import { DOOR, FLOOR, T, W, WALL, bid, map, pick, shuffle } from "../core.js";
+import {
+  DOOR,
+  FLOOR,
+  T,
+  W,
+  WALL,
+  bid,
+  fb,
+  map,
+  pick,
+  shuffle,
+} from "../core.js";
+import { RULES } from "../rules.js";
 import { rooms } from "./locations.js";
 import { random } from "../rng.js";
 
 // Splits each building into rooms, gives each room a purpose (living room, kitchen, bedroom, bathroom,
 // or the building's own use: pews, shelves, desks, racking...) and places furniture to match.
-// For now furniture is decoration only; the items session turns it into containers.
+// Furniture holds items (sim/items.js), and shelves, racking and counters block the way (fb).
 const FURN_COL = [
   "#8e3b46",
   "#3b6e8e",
@@ -18,6 +30,8 @@ const FURN_COL = [
   "#4a4a62",
 ];
 function furnish() {
+  fb.fill(0);
+  const blocks = new Set(RULES.furniture.blocks);
   for (const l of G.L) {
     l.furn = [];
     if (["park", "place", "field", "concourse"].includes(l.kind)) continue;
@@ -82,6 +96,7 @@ function furnish() {
       if (i == null || busy.has(i)) return false;
       busy.add(i);
       l.furn.push({ t, x: i % W, y: Math.floor(i / W), o: side(i), c: col });
+      if (blocks.has(t)) fb[i] = 1;
       return true;
     };
     const edge = (r) => shuffle(r.filter((i) => side(i) && !busy.has(i))),
@@ -288,7 +303,33 @@ function furnish() {
             scatter(r, "table", 1);
           });
     }
+    unblockIfCut(l, tiles);
   }
+}
+// Furniture may only block the way if every bit of floor can still be reached from the doors;
+// where it would cut part of a building off, that building's furniture doesn't block at all.
+function unblockIfCut(l, tiles) {
+  if (!tiles.some((i) => fb[i])) return;
+  const seen = new Set(),
+    q = [];
+  for (const i of tiles)
+    for (const d of [-1, 1, -W, W])
+      if (map[i + d] === DOOR && !fb[i] && !seen.has(i)) {
+        seen.add(i);
+        q.push(i);
+      }
+  while (q.length) {
+    const c = q.pop();
+    for (const d of [-1, 1, -W, W]) {
+      const n = c + d;
+      if (bid[n] === l.id && map[n] === FLOOR && !fb[n] && !seen.has(n)) {
+        seen.add(n);
+        q.push(n);
+      }
+    }
+  }
+  if (tiles.some((i) => !fb[i] && !seen.has(i)))
+    for (const i of tiles) fb[i] = 0;
 }
 function drawFurn(g, f) {
   const X = f.x * T,

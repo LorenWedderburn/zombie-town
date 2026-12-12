@@ -1,6 +1,7 @@
 // Collision, spatial hash, line of sight, BFS pathfinding and steering.
 import { G } from "../state.js";
 import {
+  fb,
   CROP,
   DOOR,
   DT,
@@ -38,7 +39,7 @@ const solid = (x, y) => {
     const w = G.WIN.get(i);
     return !(w && winOpen(w));
   }
-  return t === WALL || t === TREE || t === FENCE || t === WATER;
+  return t === WALL || t === TREE || t === FENCE || t === WATER || fb[i] === 1;
 };
 const opaque = (x, y) => {
   const i = Math.floor(y) * W + Math.floor(x),
@@ -49,7 +50,8 @@ const opaque = (x, y) => {
   }
   return t === WALL || t === TREE;
 };
-const isIn = (c, id) => bid[c] === id && (map[c] === FLOOR || map[c] === CROP);
+const isIn = (c, id) =>
+  bid[c] === id && !fb[c] && (map[c] === FLOOR || map[c] === CROP);
 function blocked(a, x, y) {
   if (x < 0 || y < 0 || x >= W || y >= H) return true;
   {
@@ -280,7 +282,7 @@ function bfs(sx, sy, goal, pass) {
         if (!pass(n)) continue;
       } else {
         const tt = map[n];
-        if (tt === WALL || tt === TREE || tt === FENCE || tt === WATER)
+        if (tt === WALL || tt === TREE || tt === FENCE || tt === WATER || fb[n])
           continue;
         if (tt === WINDOW && !winOpen(G.WIN.get(n))) continue;
         if (!resOK(n, b0)) continue;
@@ -302,6 +304,7 @@ function countHomes() {
 function access(a, l) {
   if (!RESK.has(l.kind) || a.home === l || a.type === "p") return "key";
   if (a.type !== "s") return null;
+  if (a.keys && a.keys.includes(l.id)) return "key"; // a spare, or one taken from a body (keys.js)
   if (a.guestAt === l) return "letin"; // they knocked and were let in (see grudges.js)
   const res = G.S.filter((o) => o !== a && alive(o) && o.home === l);
   if (res.length)
@@ -417,7 +420,8 @@ function flowTo(l) {
       const n = ny * W + nx;
       if (f[n] !== FNONE) continue;
       const tt = map[n];
-      if (tt === WALL || tt === TREE || tt === FENCE || tt === WATER) continue;
+      if (tt === WALL || tt === TREE || tt === FENCE || tt === WATER || fb[n])
+        continue;
       if (tt === WINDOW && !winOpen(G.WIN.get(n))) continue;
       const b = bid[n];
       if (b >= 0 && (home || b !== l.id)) {
@@ -435,7 +439,8 @@ function flowTo(l) {
 }
 const passNow = (n) => {
   const tt = map[n];
-  if (tt === WALL || tt === TREE || tt === FENCE || tt === WATER) return false;
+  if (tt === WALL || tt === TREE || tt === FENCE || tt === WATER || fb[n])
+    return false;
   return tt !== WINDOW || winOpen(G.WIN.get(n));
 };
 // one step towards l; false when the map can't get them there (they fall back to a full search)
