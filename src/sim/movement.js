@@ -49,6 +49,25 @@ const solid = (x, y) => {
     fb[i] === 1
   );
 };
+// Climbing (Ren): survivors fit enough scramble over furniture (beds, cabinets, counters) and vault
+// fences and hedges, slowly, but never for everyday trips or shortcuts. Only two reasons: escaping
+// (something is after them: fences and furniture alike), or reaching something in the room they're in
+// that furniture is in front of (the curtains): furniture only, at home (a house, flat or farmhouse:
+// in a shop or warehouse some windows can stay out of reach), and only when there's no ordinary way.
+// The dead and ordinary townsfolk can't.
+const climby = (i) => map[i] === FENCE || map[i] === HEDGE || fb[i] === 1;
+const fitness = (a) => (a.body ? (a.body.strength + a.body.speed) / 2 : 5);
+const canClimb = (a) =>
+  !!a &&
+  a.type === "s" &&
+  fitness(a) >= RULES.climbing.minFitness &&
+  !(a.ageGroup === "child" && (a.age ?? 10) < RULES.climbing.minAge);
+const climbSpeed = (a) =>
+  Math.max(
+    0.15,
+    RULES.climbing.speed * (1 + (fitness(a) - 5.5) * RULES.climbing.perFitness),
+  );
+let CLIMB = 0; // while a search may climb: 1 furniture only, 2 furniture and fences
 const opaque = (x, y) => {
   const i = Math.floor(y) * W + Math.floor(x),
     t = map[i];
@@ -100,8 +119,16 @@ function blocked(a, x, y) {
       return true;
     }
   }
-  if (solid(x, y)) return true;
   const i = Math.floor(y) * W + Math.floor(x);
+  if (
+    solid(x, y) &&
+    !(
+      climby(i) &&
+      canClimb(a) &&
+      (chased(a) || (fb[i] === 1 && !!a.path && a.path.includes(i)))
+    )
+  )
+    return true;
   if (a.jail && bid[i] !== a.jail.id) return true;
   if (map[i] === DOOR && a.type === "z") {
     const l = G.L[bid[i]];
@@ -306,14 +333,8 @@ function bfs(sx, sy, goal, pass, reach = 1e9) {
         if (!pass(n)) continue;
       } else {
         const tt = map[n];
-        if (
-          tt === WALL ||
-          tt === TREE ||
-          tt === FENCE ||
-          tt === HEDGE ||
-          tt === WATER ||
-          fb[n]
-        )
+        if (tt === WALL || tt === TREE || tt === WATER) continue;
+        if (fb[n] ? !CLIMB : (tt === FENCE || tt === HEDGE) && CLIMB < 2)
           continue;
         if (tt === WINDOW && !winOpen(G.WIN.get(n))) continue;
         if (!resOK(n, b0)) continue;
@@ -321,6 +342,24 @@ function bfs(sx, sy, goal, pass, reach = 1e9) {
       prev[n] = c;
       seen[n] = stamp;
       Q[t++] = n;
+    }
+  }
+  // no ordinary way: someone fit enough tries again, over furniture and fences
+  // no ordinary way: someone fit enough tries again, climbing: anything when escaping, otherwise only
+  // furniture, and only to reach something in the building they're already in
+  if (!pass && !CLIMB && canClimb(BQ.who)) {
+    const mode = BQ.chased
+      ? 2
+      : b0 >= 0 && BQ.dest === b0 && RESK.has(G.L[b0].kind)
+        ? 1
+        : 0;
+    if (mode) {
+      CLIMB = mode;
+      try {
+        return bfs(sx, sy, goal, pass, reach);
+      } finally {
+        CLIMB = 0;
+      }
     }
   }
   return null;
@@ -631,6 +670,9 @@ const pathToP = (s, o) => {
   return p;
 };
 function slide(a, sp) {
+  // clambering over something: much slower
+  if (a.type === "s" && climby(Math.floor(a.y) * W + Math.floor(a.x)))
+    sp *= climbSpeed(a);
   const dx = Math.cos(a.a) * sp * DT,
     dy = Math.sin(a.a) * sp * DT;
   if (!blocked(a, a.x + dx, a.y)) a.x += dx;
@@ -662,6 +704,7 @@ const inL = (s, l) => bid[ti(s)] === l.id;
 
 export {
   solid,
+  canClimb,
   opaque,
   isIn,
   blocked,

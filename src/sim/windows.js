@@ -138,6 +138,11 @@ function besideWindow(l, i) {
     const n = i + d;
     if (bid[n] === l.id && map[n] === FLOOR && !fb[n]) return n;
   }
+  // furniture in front of it: whoever can climb stands on that
+  for (const d of [-1, 1, -W, W]) {
+    const n = i + d;
+    if (bid[n] === l.id && map[n] === FLOOR) return n;
+  }
   return -1;
 }
 

@@ -1697,6 +1697,13 @@ const RULES = {
   },
   // searching the dead
   // curtains are drawn by hand, window by window
+  // climbing over furniture and vaulting fences and hedges (survivors only; see movement.js)
+  climbing: {
+    minFitness: 3, // average of strength and speed needed to climb at all
+    minAge: 6, // children younger than this can't
+    speed: 0.35, // share of walking speed while clambering over something, for an ordinary build...
+    perFitness: 0.08, // ...and this much better (or worse) per point of fitness above (below) ordinary
+  },
   curtains: {
     giveUpAfter: 60, // seconds: if it's taking longer than this they leave the rest
     retryAfter: 1920, // seconds (a day): a window nobody could get to (furniture in the way) is left alone this long
