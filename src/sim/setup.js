@@ -72,14 +72,19 @@ function reset(townSeed, runSeed, replay = []) {
   G.sel = null;
   // the town is bigger than its population for now (Session 6): people live in the homes nearest
   // the centre, and the outskirts stand empty until there are more people
+  // (with two towns, nearest either centre; the second town is smaller, so its distances count for more)
+  const fromCentre = (l) =>
+    Math.min(
+      Math.hypot(l.cx - G.MR.cx, l.cy - G.MR.cy),
+      G.MR3
+        ? Math.hypot(l.cx - G.MR3.cx, l.cy - G.MR3.cy) /
+            RULES.townShape.second.size
+        : 1e9,
+    );
   const central = (ls, n) =>
     ls
       .slice()
-      .sort(
-        (a, b) =>
-          Math.hypot(a.cx - G.MR.cx, a.cy - G.MR.cy) -
-          Math.hypot(b.cx - G.MR.cx, b.cy - G.MR.cy),
-      )
+      .sort((a, b) => fromCentre(a) - fromCentre(b))
       .slice(0, n);
   const homes = shuffle(
       central(
@@ -325,7 +330,11 @@ function reset(townSeed, runSeed, replay = []) {
         null,
       );
   const findJob = (home) => {
-    const open = G.JOBS.filter((l) => room.get(l) > 0);
+    const open = G.JOBS.filter(
+      (l) =>
+        room.get(l) > 0 &&
+        Math.hypot(l.cx - home.cx, l.cy - home.cy) < C.maxCommute,
+    );
     if (!open.length) return home;
     const l =
       random() < C.jobNearby

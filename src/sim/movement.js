@@ -253,22 +253,31 @@ function zInside(l) {
 }
 const prev = new Int32Array(W * H),
   Q = new Int32Array(W * H),
-  D4 = [
-    [1, 0],
-    [-1, 0],
-    [0, 1],
-    [0, -1],
-  ];
-function bfs(sx, sy, goal, pass) {
+  seen = new Uint32Array(W * H);
+let stamp = 0;
+const D4 = [
+  [1, 0],
+  [-1, 0],
+  [0, 1],
+  [0, -1],
+];
+// reach (optional): give up beyond this many tiles across or down from the start, so a search for
+// somewhere close by that can't be got to doesn't trawl the whole map
+function bfs(sx, sy, goal, pass, reach = 1e9) {
   // someone nudged off the edge of the map has no route from where they stand
   if (!(sx >= 0 && sy >= 0 && sx < W && sy < H)) return null;
   const s = Math.floor(sy) * W + Math.floor(sx),
     b0 = bid[s];
-  prev.fill(-2);
+  // a fresh stamp marks this search's visited tiles, so the big arrays never need clearing
+  if (++stamp > 4e9) {
+    seen.fill(0);
+    stamp = 1;
+  }
   let h = 0,
     t = 0;
   Q[t++] = s;
   prev[s] = -1;
+  seen[s] = stamp;
   while (h < t) {
     const c = Q[h++];
     if (c !== s && goal(c)) {
@@ -286,8 +295,13 @@ function bfs(sx, sy, goal, pass) {
       const nx = cx + dx,
         ny = cy + dy;
       if (nx < 0 || ny < 0 || nx >= W || ny >= H) continue;
+      if (
+        Math.abs(nx - (s % W)) > reach ||
+        Math.abs(ny - ((s / W) | 0)) > reach
+      )
+        continue;
       const n = ny * W + nx;
-      if (prev[n] !== -2) continue;
+      if (seen[n] === stamp) continue;
       if (pass) {
         if (!pass(n)) continue;
       } else {
@@ -305,6 +319,7 @@ function bfs(sx, sy, goal, pass) {
         if (!resOK(n, b0)) continue;
       }
       prev[n] = c;
+      seen[n] = stamp;
       Q[t++] = n;
     }
   }
@@ -375,7 +390,8 @@ const FLOW = new Map(),
 // Homes are too many for one map each (Session 6), so they share a map per district: every home in a
 // DIST x DIST block of the town. People walk downhill on the district map until they're close, then
 // do a short search for the house itself (flowStep below).
-const FLOW_KEEP = 160, // walking maps kept at once (memory)
+const FLOW_KEEP = 300, // walking maps kept at once (memory)
+  FLOW_R = 220, // tiles: each map reaches this far round its destination
   DIST = 32,
   NEARHOME = 10; // tiles: from here they search for the house itself
 const district = (l) =>
@@ -392,7 +408,25 @@ function flowTo(l) {
     FLOW.set(key, f);
     return f;
   }
-  f = new Uint16Array(W * H).fill(FNONE);
+  // each map only covers a window round its destination (the whole map is too big to keep many of)
+  const mx = home
+      ? (Math.floor((l.x0 + l.w / 2) / DIST) + 0.5) * DIST
+      : l.x0 + l.w / 2,
+    my = home
+      ? (Math.floor((l.y0 + l.h / 2) / DIST) + 0.5) * DIST
+      : l.y0 + l.h / 2,
+    X0 = Math.max(0, Math.floor(mx - FLOW_R)),
+    Y0 = Math.max(0, Math.floor(my - FLOW_R)),
+    X1 = Math.min(W, Math.ceil(mx + FLOW_R)),
+    Y1 = Math.min(H, Math.ceil(my + FLOW_R)),
+    fw = X1 - X0,
+    a = new Uint16Array(fw * (Y1 - Y0)).fill(FNONE);
+  f = { a, X0, Y0, X1, Y1, fw };
+  const at = (i) => {
+    const x = i % W,
+      y = (i / W) | 0;
+    return x < X0 || x >= X1 || y < Y0 || y >= Y1 ? -1 : (y - Y0) * fw + x - X0;
+  };
   let h = 0,
     t = 0;
   if (home) {
@@ -400,9 +434,10 @@ function flowTo(l) {
     for (const o of G.L)
       if (RESK.has(o.kind) && district(o) === key)
         for (const [x, y] of o.doors) {
-          const i = y * W + x;
-          if (f[i] === FNONE) {
-            f[i] = 0;
+          const i = y * W + x,
+            j = at(i);
+          if (j >= 0 && a[j] === FNONE) {
+            a[j] = 0;
             Q[t++] = i;
           }
         }
@@ -418,29 +453,24 @@ function flowTo(l) {
         x++
       ) {
         const i = y * W + x;
-        if (isIn(i, l.id)) {
-          f[i] = 0;
+        if (isIn(i, l.id) && at(i) >= 0) {
+          a[at(i)] = 0;
           Q[t++] = i;
         }
       }
-    if (!t)
-      for (let i = 0; i < W * H; i++)
-        if (isIn(i, l.id)) {
-          f[i] = 0;
-          Q[t++] = i;
-        }
   }
   while (h < t) {
     const c = Q[h++],
-      v = f[c] + 1,
       cx = c % W,
-      cy = (c / W) | 0;
+      cy = (c / W) | 0,
+      v = a[(cy - Y0) * fw + cx - X0] + 1;
     for (const [dx, dy] of D4) {
       const nx = cx + dx,
         ny = cy + dy;
-      if (nx < 0 || ny < 0 || nx >= W || ny >= H) continue;
-      const n = ny * W + nx;
-      if (f[n] !== FNONE) continue;
+      if (nx < X0 || ny < Y0 || nx >= X1 || ny >= Y1) continue;
+      const n = ny * W + nx,
+        j = (ny - Y0) * fw + nx - X0;
+      if (a[j] !== FNONE) continue;
       const tt = map[n];
       if (
         tt === WALL ||
@@ -459,7 +489,7 @@ function flowTo(l) {
         // no shortcuts through other buildings on the shared route maps (the shopping centre's walkway excepted)
         if (!THROUGH.has(o.kind) && (tt === FLOOR || tt === DOOR)) continue;
       }
-      f[n] = v;
+      a[j] = v;
       Q[t++] = n;
     }
   }
@@ -481,6 +511,14 @@ const passNow = (n) => {
     return false;
   return tt !== WINDOW || winOpen(G.WIN.get(n));
 };
+// a route map's value at tile n (FNONE outside its window)
+const fv = (f, n) => {
+  const x = n % W,
+    y = (n / W) | 0;
+  return x < f.X0 || x >= f.X1 || y < f.Y0 || y >= f.Y1
+    ? FNONE
+    : f.a[(y - f.Y0) * f.fw + x - f.X0];
+};
 // one step towards l; false when the map can't get them there (they fall back to a full search)
 function flowStep(a, l, sp) {
   if (a.fl !== l) {
@@ -497,7 +535,7 @@ function flowStep(a, l, sp) {
     const f = flowTo(l),
       c = ti(a);
     let best = -1,
-      bv = f[c];
+      bv = fv(f, c);
     // nearly at a home's district doors, or close to the house: search the last stretch
     if (
       RESK.has(l.kind) &&
@@ -518,8 +556,8 @@ function flowStep(a, l, sp) {
       const p = bfs(
         a.x,
         a.y,
-        (n) => f[n] !== FNONE,
-        (n) => passNow(n) && (bid[n] === b || f[n] !== FNONE),
+        (n) => fv(f, n) !== FNONE,
+        (n) => passNow(n) && (bid[n] === b || fv(f, n) !== FNONE),
       );
       if (!p || !p.length) return false;
       a.path = p;
@@ -536,8 +574,8 @@ function flowStep(a, l, sp) {
         (d === -1 && c % W === 0)
       )
         continue;
-      if (f[n] < bv && passNow(n)) {
-        bv = f[n];
+      if (fv(f, n) < bv && passNow(n)) {
+        bv = fv(f, n);
         best = n;
       }
     }

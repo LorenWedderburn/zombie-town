@@ -605,6 +605,7 @@ const RULES = {
       church: 2,
       police: 2,
     },
+    maxCommute: 200, // tiles: nobody takes a job further from home than this (they work from home instead)
     elderlyWork: 0.1, // chance someone of pension age still works
     hoursOffset: 1, // each civilian's day runs up to this many hours early or late
     carChance: 0.4, // chance a civilian owns a car
@@ -1026,8 +1027,35 @@ const RULES = {
   },
   // the town's outline: a lumpy oval round the market square, off to one side of the map
   townShape: {
-    x: [0.3, 0.4], // where the market square sits across the map (share of its width)...
-    y: [0.4, 0.55], // ...and down it
+    x: [0.2, 0.3], // where the market square sits across the map (share of its width)...
+    y: [0.3, 0.7], // ...and down it
+    // a second, smaller town across the countryside, joined to the first by the main road
+    second: {
+      x: [0.66, 0.8], // where its centre sits across the map...
+      y: [0.25, 0.75], // ...and down it
+      apart: 520, // tiles: at least this far from the first town's centre
+      size: 0.7, // its size next to the first town
+      // what it gets round its square: kind, width, depth, and how far out (tiles) it may go
+      shops: [
+        ["grocery", 8, 6, 25],
+        ["pub", 8, 6, 25],
+        ["bakery", 6, 6, 25],
+        ["newsagent", 6, 5, 25],
+        ["pharmacy", 7, 6, 25],
+        ["chippy", 6, 5, 25],
+        ["takeaway", 6, 5, 30],
+        ["butcher", 6, 6, 30],
+        ["barber", 6, 5, 30],
+        ["charity", 6, 6, 30],
+        ["foodcourt", 9, 7, 30],
+        ["surgery", 8, 6, 35],
+        ["church", 10, 9, 40],
+        ["supermarket", 18, 10, 45],
+        ["school", 16, 11, 50],
+        ["pub", 8, 6, 60],
+        ["carehome", 12, 9, 60],
+      ],
+    },
     rx: 185, // tiles: the town's reach east-west...
     ry: 165, // ...and north-south, before the lumps
     lumps: [0.12, 0.08, 0.05], // how lumpy the edge is (bigger is more ragged)
@@ -1045,9 +1073,9 @@ const RULES = {
     length: 70, // tiles: how long the estate road is
   },
   countryside: {
-    cottages: 8, // cottages on their own along the country road (fewer if there's no room)
-    farms: 7, // farmsteads down lanes off the country roads (each with its own fields)
-    edgeHouses: 18, // big houses dotted along the roads just beyond the edge of town...
+    cottages: 14, // cottages on their own along the country road (fewer if there's no room)
+    farms: 14, // farmsteads down lanes off the country roads (each with its own fields)
+    edgeHouses: 30, // big houses dotted along the roads just beyond the edge of town...
     edgeReach: 0.3, // ...within this share of the way out along each road
     fieldEvery: 1100, // one try at a field per this many square tiles of countryside
     copseEvery: 1300, // one copse of trees per this many square tiles of countryside

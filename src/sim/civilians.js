@@ -109,7 +109,13 @@ function civRoutine(a) {
     dist(a, a.car) < RULES.civilians.carWithin
   ) {
     const vt = ti(a.car),
-      pp = bfs(a.x, a.y, (c) => c === vt);
+      pp = bfs(
+        a.x,
+        a.y,
+        (c) => c === vt,
+        undefined,
+        RULES.civilians.carWithin * 2,
+      );
     if (pp) {
       a.toCar = a.car;
       a.vdest = l;

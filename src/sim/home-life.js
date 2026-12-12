@@ -133,7 +133,17 @@ function windowSpot(l) {
   return -1;
 }
 const spotPath = (a, t) =>
-  t >= 0 ? asWho(a, bid[t], () => bfs(a.x, a.y, (c) => c === t)) : null;
+  t >= 0
+    ? asWho(a, bid[t], () =>
+        bfs(
+          a.x,
+          a.y,
+          (c) => c === t,
+          undefined,
+          Math.abs((t % W) - a.x) + Math.abs(((t / W) | 0) - a.y) + 40,
+        ),
+      )
+    : null;
 // a tile beside a hospital bed, for staff on the ward
 function wardSpot(l) {
   if (!l || !l.furn) return -1;
