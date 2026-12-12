@@ -122,6 +122,10 @@ function giveBag(s, start) {
   });
   for (const k in start) s.inv[k] = start[k];
 }
+// put one item straight into someone's bag (a starting truncheon, say)
+const giveItem = (s, id) => addItem(s.bag, s.bag.boxes[0], id);
+// a melee weapon breaking: out of the bag
+const dropItem = (s, id) => removeItem(s.bag, s.bag.boxes[0], id);
 const bagItems = (s) => (s.bag ? s.bag.boxes[0].items : {});
 const bagKg = (s) => {
   let w = 0;
@@ -252,6 +256,8 @@ function comfortEvening(s, day, log) {
 }
 
 export {
+  giveItem,
+  dropItem,
   spoilDay,
   comfortEvening,
   comfortItem,

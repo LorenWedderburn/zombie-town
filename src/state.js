@@ -25,6 +25,8 @@ export const G = {
   sel: null,
   dropMode: false,
   kills: 0,
+  killsMelee: 0, // zombies put down in close combat by named survivors
+  killsGun: 0, // ... and by their gunfire
   logDirty: true,
   grid: [],
   bcI: 0,

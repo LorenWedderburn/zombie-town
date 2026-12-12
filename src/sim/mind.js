@@ -1,4 +1,5 @@
 // Utility AI: how a survivor scores options and picks a goal, and what happens on arrival.
+import { bodyNear, bodyWeight, searchBody } from "./dead.js";
 import { andList, listOf, searchFor, toOpen } from "./items.js";
 import { bedtimeNow } from "./sleep.js";
 import { inCircle, practise, skillMul } from "./character.js";
@@ -109,6 +110,7 @@ const TH = {
     "Need to get out of the house. {p}, maybe.",
     "Life goes on. Heading to {p}.",
   ],
+  body: ["Maybe they had something on them.", "They won't be needing it now."],
   check: [
     "That person looks really unwell. I should help.",
     "Hey! Are you alright?",
@@ -148,6 +150,7 @@ const GL = {
   evacuate: "Evacuating",
   patrol: "Keeping watch",
   visit: "Visiting",
+  body: "Searching a body",
   check: "Checking on a sick-looking stranger",
   care: "Going to look after",
   carry: "Helping",
@@ -230,6 +233,11 @@ function think(s) {
         (s.hunger / 100) ** RULES.decisions.curve * RULES.decisions.food * sc,
       ),
     );
+  // a body close by, with something on it (dead.js)
+  if (KNOW(s) > 0 && !child) {
+    const bd = bodyNear(s);
+    if (bd) opts.push({ kind: "body", p: bd, v: bodyWeight(s, bd) });
+  }
   // desperate, and no food anywhere they'd look: pet food
   if (s.hunger > RULES.petFoodHunger && s.inv.food === 0 && !s.inv.petfood)
     add(
@@ -990,7 +998,11 @@ function finish(s) {
     if (!s.gun && st.guns > 0) {
       st.guns--;
       s.gun = true;
-      got = "a gun";
+      got = "a shotgun";
+      finds.push({
+        where: b.kind === "police" ? "in the armoury" : "in a gun cabinet",
+        items: { shotgun: 1 },
+      });
       note(s, "foundGun", { place: b.name });
     }
     const q = take("ammo", RULES.searching.ammo);
@@ -1073,6 +1085,12 @@ function finish(s) {
 function arrivePerson(s) {
   const g = s.goal,
     o = g.p;
+  if (g.kind === "body") {
+    searchBody(s, o);
+    s.goal = null;
+    s.path = null;
+    return;
+  }
   if (g.kind === "heal" && s.inv.meds > 0 && o.hp < 100) {
     bandage(s, o);
   }

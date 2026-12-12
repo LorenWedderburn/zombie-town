@@ -1,5 +1,7 @@
 // Per-tick survivor update: needs, combat, fleeing, sleeping, following goals.
 import { practise, skillMul } from "./character.js";
+import { weaponMul, wearWeapon } from "./weapons.js";
+import { weapon } from "./items.js";
 import { G } from "../state.js";
 import { DT, TS, bid, clamp, dist, pick, rnd, ti } from "../core.js";
 import { KNOW, learn } from "./awareness.js";
@@ -186,6 +188,7 @@ function survivor(s, night) {
       if (random() < RULES.combat.panicShotHit * shotMul(s)) {
         z.dead = true;
         G.kills++;
+        G.killsGun++;
         s.kills++;
         credit(s, z);
         learn(s, RULES.combat.panicKillLearn);
@@ -270,6 +273,7 @@ function survivor(s, night) {
         practise(s, "firearms");
         z.dead = true;
         G.kills++;
+        G.killsGun++;
         s.kills++;
         credit(s, z);
       }
@@ -280,12 +284,14 @@ function survivor(s, night) {
       }
     } else if (d < RULES.combat.punchRange && s.cd <= 0) {
       s.cd = RULES.combat.punchGap;
+      const armed = weapon(s);
       if (
         random() <
         (has(s, "Brave")
           ? RULES.traits.Brave.punchKill
           : RULES.combat.punchKill) *
           fightMul(s) *
+          weaponMul(s) *
           skillMul(s, "melee") *
           (believes(s, "head")
             ? RULES.knowledge.headPunch
@@ -297,9 +303,11 @@ function survivor(s, night) {
         G.kills++;
         s.kills++;
         credit(s, z);
+        G.killsMelee++;
         practise(s, "melee", 2);
-        say(s, "Got one with my bare hands!");
+        say(s, armed ? "Got one!" : "Got one with my bare hands!");
       }
+      wearWeapon(s);
     }
     const flee =
       !s.gun || !s.inv.ammo
@@ -471,11 +479,13 @@ function survivor(s, night) {
     const gp = s.goal.p,
       ok =
         !gp ||
-        (s.goal.kind === "check"
-          ? gp.type === "z" && !gp.dead
-          : s.goal.kind === "care"
-            ? gp.type === "i" && !gp.gone && !gp.carer
-            : alive(gp));
+        (s.goal.kind === "body"
+          ? !gp.empty
+          : s.goal.kind === "check"
+            ? gp.type === "z" && !gp.dead
+            : s.goal.kind === "care"
+              ? gp.type === "i" && !gp.gone && !gp.carer
+              : alive(gp));
     if (!ok) {
       s.goal = null;
       return;

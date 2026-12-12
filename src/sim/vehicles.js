@@ -1,4 +1,5 @@
 // Vehicles: spawning, boarding, road-only driving on the left, deliveries, police patrols, roadkill and fuel.
+import { carGun } from "./dead.js";
 import { practise, skillMul } from "./character.js";
 import { G } from "../state.js";
 import {
@@ -273,6 +274,7 @@ function boardS(s, v) {
       "vehicle",
     );
   }
+  if (v.kind === "police") carGun(s, v);
   if (s.goal.kind === "evacuate") {
     const fam = G.S.filter(
       (o) =>

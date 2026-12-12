@@ -1,4 +1,5 @@
 // One simulation tick for the whole world.
+import { leaveBody } from "./dead.js";
 import { keysFromBody, keysHour } from "./keys.js";
 import { comfortEvening, spoilDay } from "./items.js";
 import { arcHour } from "./arc.js";
@@ -358,6 +359,9 @@ function step() {
       a.gone = true;
       log(a, `What was once ${a.first} was put down.`, 0, "putdown");
       keysFromBody(a);
+      leaveBody(a);
+    } else if (a.dead && a.pname && a.type === "z") {
+      leaveBody(a); // an officer's body, with their gun (dead.js)
     }
   // patient zero can't be put down before it has bitten anyone: it gets back up, so a run can't end before it starts
   for (const a of G.ag)

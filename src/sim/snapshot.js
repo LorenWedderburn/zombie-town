@@ -3,7 +3,8 @@
 // snapshot: positions every frame, slower-changing things (windows, the selected survivor's file)
 // less often, and the town itself once per run. Nothing here changes the simulation or draws on its
 // random numbers, so taking snapshots never affects a run.
-import { bagItems, listOf } from "./items.js";
+import { bagItems, listOf, weapon } from "./items.js";
+import { weaponWear } from "./weapons.js";
 import { ATTRS, CIRCLES, characterLine, topSkills } from "./character.js";
 import { bodyLine, load, room } from "./body.js";
 import { G } from "../state.js";
@@ -200,6 +201,8 @@ function fileView(s) {
     skills: s.skills ? { ...s.skills } : null,
     topSkills: topSkills(s),
     backpack: !!s.backpack,
+    weapon: weapon(s) ? RULES.items[weapon(s)].one : s.gun ? "shotgun" : "",
+    wear: weaponWear(s),
     load: load(s),
     bag: listOf(bagItems(s)),
     keys: (s.keys || []).map((id) => G.L[id].name),

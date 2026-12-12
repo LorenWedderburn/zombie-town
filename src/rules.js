@@ -692,7 +692,7 @@ const RULES = {
     },
     "Ex-cop": {
       shotHit: 0.15, // added to the chance a shot hits
-      startAmmo: 12, // they start with a gun and this many rounds
+      startAmmo: 0, // no gun in retirement: they keep their old truncheon instead
       startAwareness: 5, // extra awareness at the start
     },
     Athlete: {
@@ -1363,6 +1363,20 @@ const RULES = {
       cat: "weapon",
       kg: 3,
     },
+    pistol: {
+      one: "pistol",
+      many: "pistols",
+      use: "guns",
+      cat: "weapon",
+      kg: 1,
+    },
+    truncheon: {
+      one: "truncheon",
+      many: "truncheons",
+      cat: "weapon",
+      kg: 0.6,
+      melee: true,
+    },
     hammer: {
       one: "hammer",
       many: "hammers",
@@ -1455,6 +1469,34 @@ const RULES = {
     spareChance: 0.15, // chance per hour, while together, that they actually do
     takeFromBody: 3, // tiles: a survivor this close to a put-down neighbour takes their keys
     forceFront: 4, // extra seconds forcing a locked front door
+  },
+  // ---- Guns are rare, and most fights are close (src/sim/dead.js, survivor.js) ----
+  // A fictional English town: guns only in a licensed home or two, the farms, the police armoury,
+  // the police cars and on the officers themselves. Everything else is bats, tools and knives.
+  guns: {
+    licensedHomes: [1, 2], // homes with a licensed shotgun (and a few shells) in a cabinet
+    licensedAmmo: [4, 10],
+    carAmmo: 10, // rounds in the shotgun locked in each police car
+    officerAmmo: [6, 12], // rounds an officer carries
+  },
+  // melee weapons: how much better a swing is with one (added to 1, so 0.6 is 60% better) and how
+  // many swings before it breaks
+  weapons: {
+    bat: { kill: 0.6, wear: 40 },
+    hammer: { kill: 0.45, wear: 70 },
+    crowbar: { kill: 0.7, wear: 90 },
+    knife: { kill: 0.3, wear: 25 },
+    truncheon: { kill: 0.4, wear: 80 },
+  },
+  // searching the dead
+  dead: {
+    range: 10, // tiles: a body this close is worth going through
+    weight: 0.5, // how much they want to (against food, shelter and the rest)
+    weightGun: 1.1, // ...when there might be a gun on it and they haven't got one
+    refuseKnown: 0.6, // chance someone won't search a body they knew (less if they put themselves first)
+    witnessRange: 8, // tiles: who sees it happen
+    witnessTrust: -10, // trust lost by someone who watches a friend or relative's body being searched
+    witnessDread: 6, // dread for anyone who watches
   },
   // which furniture holds which categories, and where it is in a log line (`shop`: in a shop or workplace)
   containers: {
@@ -1627,13 +1669,12 @@ const RULES = {
       food: [1, 5],
       water: [1, 5],
       meds: { chance: 0.3, n: 1 },
-      ammo: { chance: 0.12, range: [3, 8] },
       planks: [0, 2],
     },
-    farmhouse: { food: 8, water: 6, meds: 1, ammo: 10, planks: 4, guns: 1 },
+    farmhouse: { food: 8, water: 6, meds: 1, ammo: 10, planks: 4, guns: 1 }, // the farmer's shotgun
     barn: { food: 20, water: 10, planks: 40 },
     field: { food: [8, 14] },
-    police: { food: 4, water: 6, meds: 4, ammo: 150, guns: 6 },
+    police: { food: 4, water: 6, meds: 4, ammo: 60, guns: 3 }, // the armoury
     hardware: { water: 4, planks: 70 },
     hospital: { food: 4, water: 15, meds: 30 },
     church: { food: 10, water: 15, meds: 3, planks: 6 },
@@ -1647,7 +1688,7 @@ const RULES = {
     grocery: { food: 60, water: 50 },
     foodcourt: { food: 25, water: 30 },
     pharmacy: { water: 10, meds: 25 },
-    sports: { water: 6, ammo: 80, guns: 4 },
+    sports: { water: 6 }, // no guns in an English sports shop
     outdoor: { food: 6, water: 20, meds: 4, planks: 10 },
     supermarket: { food: 120, water: 80, meds: 4 },
     pub: { food: 8, water: 20 },

@@ -210,6 +210,10 @@ function buildReport() {
     ["Townsfolk left", `${civNow} of ${civStart}`],
     ["Peak zombies", G.peakZ],
     ["Zombies put down", G.kills],
+    [
+      "  by survivors hand to hand / with guns",
+      `${G.killsMelee} / ${G.killsGun}`,
+    ],
     ["Bites", n("bite") + n("hide")],
     ["Acts of kindness", n("share") + n("heal")],
     ["Refusals", n("refuse")],

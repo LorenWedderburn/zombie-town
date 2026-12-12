@@ -1,5 +1,6 @@
 // Creates households, relationships, civilians, police and zombies for a run.
-import { giveBag, stockBuilding } from "./items.js";
+import { deadReset, placeGuns } from "./dead.js";
+import { giveBag, giveItem, stockBuilding } from "./items.js";
 import { arcReset } from "./arc.js";
 import { G } from "../state.js";
 import { DAY, pick, ri, rnd, shuffle } from "../core.js";
@@ -54,6 +55,7 @@ function reset(townSeed, runSeed, replay = []) {
   G.events = [];
   G.hist = [];
   arcReset();
+  deadReset();
   G.peakZ = 0;
   G.shots = [];
   G.amps = [];
@@ -62,6 +64,8 @@ function reset(townSeed, runSeed, replay = []) {
   G.maulings = []; // people dragged down by the dead (mauling.js) // amputation attempts this run (amputation.js)
   G.clock = 0;
   G.kills = 0;
+  G.killsMelee = 0;
+  G.killsGun = 0;
   G.ended = false;
   G.running = true;
   G.sel = null;
@@ -181,8 +185,7 @@ function reset(townSeed, runSeed, replay = []) {
       if (home.kind === "farmhouse" && !has(s, "Farmer"))
         s.traits.push("Farmer");
       if (has(s, "Ex-cop")) {
-        s.gun = true;
-        s.inv.ammo = RULES.traits["Ex-cop"].startAmmo;
+        giveItem(s, "truncheon"); // no gun in retirement (dead.js: guns are rare)
         s.awBase += RULES.traits["Ex-cop"].startAwareness;
       }
       if (has(s, "Medic")) s.inv.meds = RULES.traits.Medic.startMeds;
@@ -359,6 +362,7 @@ function reset(townSeed, runSeed, replay = []) {
   G.official = 0;
   G.bcPend = -1;
   spawnVehicles(house);
+  placeGuns(); // a licensed shotgun or two, and the police cars' (dead.js)
   // patient zero: someone who woke up feverish at home this morning and will turn in the small hours, among their family
   const fams = shuffle(
     G.ag.filter(
