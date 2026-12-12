@@ -8,7 +8,7 @@
 // The island is a refuge the dead can't reach: survivors who know about it may make for it once
 // things are bad (mind.js weighs it like any other choice). Light-detail townsfolk never use boats.
 import { G } from "../state.js";
-import { DT, W, WATER, map, pick } from "../core.js";
+import { DT, W, WATER, map, pick, zone } from "../core.js";
 import { bfs } from "./movement.js";
 import { practise } from "./character.js";
 import { log, say } from "./time.js";
@@ -163,14 +163,24 @@ function boatGoal(s) {
   return true;
 }
 
-// does s know there's an island hut and a boathouse? (set once at setup: people living nearby, and a few others)
+// does s know there's an island hut and a boathouse? The island is a feature of its town, so
+// everyone living in that town knows it; people from the other town or the countryside only
+// sometimes do. Set once, the first time it matters.
+const townOf = (x, y) => {
+  if (!zone[Math.floor(y) * W + Math.floor(x)]) return 0;
+  if (!G.MR3) return 1;
+  return Math.hypot(x - G.MR.cx, y - G.MR.cy) <=
+    Math.hypot(x - G.MR3.cx, y - G.MR3.cy) / RULES.townShape.second.size
+    ? 1
+    : 2;
+};
 function knowsIsland(s) {
   if (!G.LAKE) return false;
   if (s.knowsIsle == null) {
-    const b = boathouse();
+    const b = boathouse(),
+      t = townOf(b.cx, b.cy);
     s.knowsIsle =
-      Math.hypot(s.home.cx - b.cx, s.home.cy - b.cy) < R().knownWithin ||
-      random() < R().knownChance;
+      (t && townOf(s.home.cx, s.home.cy) === t) || random() < R().knownChance;
   }
   return s.knowsIsle;
 }

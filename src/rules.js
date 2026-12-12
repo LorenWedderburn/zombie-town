@@ -1078,8 +1078,7 @@ const RULES = {
     perSkill: 0.12, // ...and this much faster for each point of skill above it
     reach: 120, // tiles: how far a crossing may wander
     walkReach: 30, // tiles: the last stretch on foot to a boat
-    knownWithin: 250, // tiles: people living this close to the boathouse know about the island...
-    knownChance: 0.3, // ...as do this share of everyone else
+    knownChance: 0.3, // everyone living in the lake's town knows the island; this share of everyone else does too
     choose: 1.25, // weight of making for the island once frightened (compare RULES.holeUp.seekShelter: 1)...
     considerWithin: 200, // tiles: only those this close to the boathouse think of it
     perTile: 0.0015, // ...less this much for every tile they are from the boathouse
