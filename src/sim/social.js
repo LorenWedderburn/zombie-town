@@ -1,4 +1,5 @@
 // Sharing, refusing, bandaging, stealing, warnings, rescues and grief.
+import { inCircle, practise, skillMul } from "./character.js";
 import { G } from "../state.js";
 import { TS, dist, pick, rnd } from "../core.js";
 import { learn, report, witness } from "./awareness.js";
@@ -29,8 +30,9 @@ function willing(s, o, key) {
   const need = key === "food" ? s.hunger : s.thirst;
   return (
     rel(s, o).t / 100 +
-      (has(s, "Generous") ? RULES.traits.Generous.share : 0) -
-      (has(s, "Selfish") ? RULES.traits.Selfish.share : 0) +
+      ((RULES.body.mid - (s.selfPreservation ?? 5.5)) *
+        RULES.character.shareSelfPres +
+        (inCircle(s, o) ? 1 : -1) * RULES.character.shareCircle) +
       (s.inv[key] >= RULES.social.shareSpareAt ? RULES.social.shareSpare : 0) -
       (need > RULES.social.shareNeedyAt ? RULES.social.shareNeedy : 0) -
       hoarding(s) >
@@ -89,8 +91,10 @@ function bandage(s, o) {
     100,
     o.hp +
       (has(s, "Medic") ? RULES.traits.Medic.bandage : RULES.healing.bandage) *
-        healMul(o),
+        healMul(o) *
+        skillMul(s, "medicine"),
   );
+  practise(s, "medicine");
   trust(o, s, RULES.trust.bandageReceiver);
   trust(s, o, RULES.trust.bandageGiver);
   log(s, `${s.first} patched up ${o.first}'s wounds.`, 1, "heal");
@@ -184,7 +188,8 @@ function trySteal(s, o, r) {
     s.inv.food === 0 &&
     o.inv.food >= RULES.social.stealVictimFood &&
     r.t < stealFromTrust(s) &&
-    (has(s, "Selfish") || random() < stealChance(s))
+    ((s.selfPreservation >= RULES.character.stealSelfPres && !inCircle(s, o)) ||
+      random() < stealChance(s))
   ))
     return;
   if (o.sleeping) {

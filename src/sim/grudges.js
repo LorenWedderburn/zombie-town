@@ -10,6 +10,7 @@
 // - leave them behind: they won't run to help, or cover a supply run for, someone they hold a grudge against;
 // - remember out loud: when they come face to face again, the log says what they remember.
 // All the numbers are in RULES.grudges (and the grudge memories in RULES.memories).
+import { inCircle } from "./character.js";
 import { G } from "../state.js";
 import { RULES } from "../rules.js";
 import { random } from "../rng.js";
@@ -104,7 +105,8 @@ function knock(s) {
             (R.openTrust * t) / 100 -
             ((o.fear || 0) / 100) * R.openFear -
             (l.stock.food < R.openLowFood ? R.openShortOfFood : 0) -
-            ((o.selfPreservation ?? 5) / 10) * R.openSelfPreservation);
+            ((o.selfPreservation ?? 5) / 10) * R.openSelfPreservation +
+            (inCircle(o, s) ? RULES.character.letInCircle : 0));
   if (open) {
     s.guestAt = l;
     trust(s, o, R.letInTrust);
@@ -174,7 +176,7 @@ function tookLast(s, l) {
   say(saw[0], "That was the last of it!");
   say(
     s,
-    has(s, "Selfish")
+    s.selfPreservation >= RULES.character.lastFoodSelfPres
       ? "First come, first served."
       : "I'm sorry. I'm so hungry.",
   );
@@ -200,9 +202,10 @@ function grudgeTalk(s, o) {
     const x = G.S[m.who],
       k = o.id + ":" + x.id;
     if (!x || !alive(x) || s.warnedOff[k] || !remembers(s, x, m.kind)) continue;
-    if (random() >= R.warnOffChance) return;
+    const tem = 1 + ((s.temper ?? 5.5) - 5.5) * RULES.character.temperGrudge;
+    if (random() >= R.warnOffChance * tem) return;
     s.warnedOff[k] = d;
-    const drop = R.warnOffDrop * (rel(o, s).t / 100);
+    const drop = R.warnOffDrop * (rel(o, s).t / 100) * tem;
     trust(o, x, -drop);
     log(
       s,

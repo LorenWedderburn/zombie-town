@@ -807,3 +807,8 @@ table.fates {
 .fates .lost {
   color: var(--mute);
 }
+#file h4 {
+  margin: 10px 0 4px;
+  font-size: 12px;
+  opacity: 0.7;
+}

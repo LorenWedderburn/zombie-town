@@ -1,4 +1,5 @@
 // Builds the end-of-run report: outcome, timeline, fates, awards, bonds and notable moments.
+import { ATTRS, CIRCLES, SKILLS } from "./character.js";
 import { capacity } from "./body.js";
 import { knowledgeReport } from "./knowledge.js";
 import { ampReport } from "./amputation.js";
@@ -53,6 +54,12 @@ function buildReport() {
   tl.sort((a, b) => a.c - b.c);
   const fates = G.S.map((s) => ({
     name: `${s.name}, ${s.age}`,
+    character: s.skills
+      ? `Circle of care: ${CIRCLES[s.care].toLowerCase()}. ` +
+        ATTRS.map((k) => `${k} ${s[k]}`).join(", ") +
+        ". Skills: " +
+        SKILLS.map((k) => `${k} ${Math.floor(s.skills[k])}`).join(", ")
+      : "",
     body: s.body
       ? `${s.ageGroup}: speed ${s.body.speed}, strength ${s.body.strength}, stamina ${s.body.stamina}, health ${s.body.health}, carries ${capacity(s).toFixed(1)} kg`
       : "",
@@ -330,7 +337,7 @@ function reportText(r) {
     "WHAT HAPPENED TO EVERYONE",
     ...r.fates.map(
       (f) =>
-        `${f.name}: ${f.fate}. Kills ${f.kills}, helped others ${f.helped} times, saved ${f.saved}. Understood: ${f.knew}. Body: ${f.body}`,
+        `${f.name}: ${f.fate}. Kills ${f.kills}, helped others ${f.helped} times, saved ${f.saved}. Understood: ${f.knew}. Body: ${f.body}. ${f.character}`,
     ),
     "",
     "AWARDS",

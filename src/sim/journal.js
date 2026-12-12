@@ -4,7 +4,7 @@
 // watching them, so clicking anyone shows their whole story so far. Each entry is one line about
 // what happened ("Priya shared water with me.") plus, usually, a short inner reaction in their own
 // voice ("There are still good people."). Which reaction they have depends on who they are:
-// honesty, self-preservation, traits like Selfish or Brave, and their personality words.
+// honesty, self-preservation, traits like Brave, and their personality words.
 //
 // The log only ever writes down what the simulation has already decided. It never changes a
 // decision and never draws from the simulation's random numbers (reactions are picked by a fixed
@@ -31,8 +31,8 @@ function tone(s) {
     sp = s.selfPreservation ?? 5,
     ho = s.honesty ?? 5;
   return {
-    hard: t.includes("Selfish") || sp >= 8,
-    soft: t.includes("Generous") || sp <= 3,
+    hard: sp >= 8,
+    soft: sp <= 3,
     honest: ho >= 8,
     liar: ho <= 3,
     nervy: t.includes("Cowardly") || p.includes("anxious"),

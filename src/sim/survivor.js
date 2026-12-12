@@ -1,4 +1,5 @@
 // Per-tick survivor update: needs, combat, fleeing, sleeping, following goals.
+import { practise, skillMul } from "./character.js";
 import { G } from "../state.js";
 import { DT, TS, bid, clamp, dist, pick, rnd, ti } from "../core.js";
 import { KNOW, learn } from "./awareness.js";
@@ -98,8 +99,10 @@ function survivor(s, night) {
       100,
       s.hp +
         (has(s, "Medic") ? RULES.traits.Medic.bandage : RULES.healing.bandage) *
-          healMul(s),
+          healMul(s) *
+          skillMul(s, "medicine"),
     );
+    practise(s, "medicine");
     say(s, "Patched myself up.");
   }
   if (s.inCar) {
@@ -249,8 +252,10 @@ function survivor(s, night) {
         ((night ? RULES.combat.shotHitNight : RULES.combat.shotHitDay) +
           (has(s, "Ex-cop") ? RULES.traits["Ex-cop"].shotHit : 0) +
           (believes(s, "head") ? RULES.knowledge.headShot : 0)) *
-          shotMul(s)
+          shotMul(s) *
+          skillMul(s, "firearms")
       ) {
+        practise(s, "firearms");
         z.dead = true;
         G.kills++;
         s.kills++;
@@ -269,6 +274,7 @@ function survivor(s, night) {
           ? RULES.traits.Brave.punchKill
           : RULES.combat.punchKill) *
           fightMul(s) *
+          skillMul(s, "melee") *
           (believes(s, "head")
             ? RULES.knowledge.headPunch
             : believes(s, "body")
@@ -279,6 +285,7 @@ function survivor(s, night) {
         G.kills++;
         s.kills++;
         credit(s, z);
+        practise(s, "melee", 2);
         say(s, "Got one with my bare hands!");
       }
     }

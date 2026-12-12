@@ -219,7 +219,9 @@ function discover(h, o) {
       S.care +
         r +
         (has(o, "Medic") ? S.careMedic : 0) +
-        (has(o, "Generous") ? S.careGenerous : 0) +
+        (o.selfPreservation <= RULES.character.careSoftAt
+          ? S.careGenerous
+          : 0) +
         (kn < 2 ? S.careUnaware : 0),
     ],
     ["quarantine", S.quarantine + (kn === 2 ? S.quarantineKnows : 0)],
@@ -227,7 +229,9 @@ function discover(h, o) {
       "out",
       shares
         ? S.throwOut * (1 - r) +
-          (has(o, "Selfish") ? S.throwOutSelfish : 0) +
+          (o.selfPreservation >= RULES.character.throwOutHardAt
+            ? S.throwOutSelfish
+            : 0) +
           (has(o, "Cowardly") ? S.throwOutCowardly : 0) +
           (kn === 2 ? S.throwOutKnows : 0)
         : 0,

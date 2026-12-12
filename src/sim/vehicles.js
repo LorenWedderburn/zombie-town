@@ -1,4 +1,5 @@
 // Vehicles: spawning, boarding, road-only driving on the left, deliveries, police patrols, roadkill and fuel.
+import { practise, skillMul } from "./character.js";
 import { G } from "../state.js";
 import {
   DT,
@@ -413,9 +414,10 @@ function vehicleStep(v) {
       )
         return;
       v.hp -=
-        v.kind === "truck"
+        (v.kind === "truck"
           ? RULES.vehicles.roadkillDamageTruck
-          : RULES.vehicles.roadkillDamage;
+          : RULES.vehicles.roadkillDamage) / skillMul(dr, "driving");
+      practise(dr, "driving");
       v.spd *= RULES.vehicles.roadkillSlowdown;
       if (random() < RULES.vehicles.roadkillChance) {
         z.dead = true;

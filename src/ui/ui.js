@@ -136,15 +136,28 @@ function fileUI() {
 // age group, body in words, and every stat as a small bar behind a toggle
 function bodyHTML(f) {
   if (!f.body) return "";
-  const bars = Object.entries(f.body)
-    .map(([k, v]) =>
-      barHTML(k[0].toUpperCase() + k.slice(1), v * 10, "#7fbf7f").replace(
-        `<em>${v * 10}</em>`,
-        `<em>${v}</em>`,
-      ),
-    )
-    .join("");
-  return `<div class="fam">${esc(f.bodyLine || "Nothing unusual about their health.")} <a href="#" class="statsTog" onclick="this.parentNode.nextElementSibling.hidden=!(window.__ztStats=!window.__ztStats);return false">stats</a></div><div class="bars"${window.__ztStats ? "" : " hidden"}>${bars}</div>`;
+  const bar = ([k, v]) =>
+      barHTML(
+        k[0].toUpperCase() +
+          k
+            .slice(1)
+            .replace(/([A-Z])/g, " $1")
+            .toLowerCase(),
+        v * 10,
+        "#7fbf7f",
+      ).replace(`<em>${v * 10}</em>`, `<em>${Math.floor(v)}</em>`),
+    sk = f.skills
+      ? `<h4>Skills</h4>` +
+        Object.entries(f.skills)
+          .map((e) => bar(e).replace("#7fbf7f", "#e0b25a"))
+          .join("")
+      : "",
+    at = f.attrs
+      ? `<h4>Character</h4>` + Object.entries(f.attrs).map(bar).join("")
+      : "";
+  const bars0 = `<h4>Body</h4>` + Object.entries(f.body).map(bar).join("");
+  const bars = bars0 + at + sk;
+  return `${f.charLine ? `<div class="fam">${esc(f.charLine)}${f.topSkills.length ? ` Good at ${esc(f.topSkills.join(", "))}.` : ""}</div>` : ""}<div class="fam">${esc(f.bodyLine || "Nothing unusual about their health.")} <a href="#" class="statsTog" onclick="this.parentNode.nextElementSibling.hidden=!(window.__ztStats=!window.__ztStats);return false">stats</a></div><div class="bars"${window.__ztStats ? "" : " hidden"}>${bars}</div>`;
 }
 function carryHTML(f) {
   if (!f.room) return "";

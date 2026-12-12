@@ -1,4 +1,5 @@
 // Utility AI: how a survivor scores options and picks a goal, and what happens on arrival.
+import { inCircle, practise, skillMul } from "./character.js";
 import { regroup, sound } from "./sounds.js";
 import { G } from "../state.js";
 import { H, W, clamp, dist, pick, rnd, ti } from "../core.js";
@@ -339,7 +340,10 @@ function think(s) {
       d = dist(s, o);
     if (
       d < RULES.decisions.helpRange &&
-      (r >= RULES.decisions.helpTrust || remembers(s, o, "saved")) &&
+      (r >= RULES.decisions.helpTrust ||
+        remembers(s, o, "saved") ||
+        (inCircle(s, o) &&
+          s.selfPreservation <= RULES.character.helpCircleSelfPres)) &&
       !leaveBehind(s, o, "help") &&
       ((s.gun && s.inv.ammo > 0) ||
         has(s, "Brave") ||
@@ -870,11 +874,13 @@ function finish(s) {
   const g = s.goal,
     b = g.b,
     st = b.stock,
-    m = has(s, "Scavenger")
-      ? RULES.traits.Scavenger.haul
-      : b.kind === "field" && has(s, "Farmer")
-        ? RULES.traits.Farmer.harvest
-        : 1;
+    field = b.kind === "field",
+    m =
+      (has(s, "Scavenger")
+        ? RULES.traits.Scavenger.haul
+        : field && has(s, "Farmer")
+          ? RULES.traits.Farmer.harvest
+          : 1) * skillMul(s, field ? "farming" : "scavenging");
   let got = "",
     item = null,
     left = null;
@@ -937,7 +943,11 @@ function finish(s) {
   if (g.kind === "fortify") {
     s.inv.planks -= RULES.searching.planksPerJob;
     if (b.bar < 100) {
-      b.bar = Math.min(100, b.bar + RULES.searching.doorBoard);
+      b.bar = Math.min(
+        100,
+        b.bar + RULES.searching.doorBoard * skillMul(s, "carpentry"),
+      );
+      practise(s, "carpentry");
       log(s, `${s.first} boarded up the doors at ${b.name}.`, 0, "fortify");
       say(s, "That should hold them.");
     } else {
@@ -961,6 +971,7 @@ function finish(s) {
       }
     }
   } else if (got) {
+    practise(s, field ? "farming" : "scavenging");
     log(
       s,
       `${s.first} ${b.kind === "field" ? "harvested" : "found"} ${got} at ${b.name}.`,

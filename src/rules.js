@@ -403,7 +403,7 @@ const RULES = {
     stealHunger: 85, // a starving survivor with no food may steal
     stealFromTrust: 25, // ...from someone they trust less than this
     stealVictimFood: 2, // ...who has at least this much food
-    stealChance: 0.25, // chance they do it (Selfish people always do)
+    stealChance: 0.25, // chance they do it (very self-preserving people always do: see character)
     stealGap: 30, // seconds before trying anything else after stealing
     // passing on what you know: see RULES.knowledge
     warnAgain: 30, // seconds before talking to the same person about the outbreak again
@@ -672,8 +672,6 @@ const RULES = {
       keepRunningSpeed: 2.6,
       walk: 1.6,
     },
-    Generous: { share: 0.3 }, // added to their willingness to share
-    Selfish: { share: 0.35 }, // taken off their willingness to share (and they steal when starving)
     Farmer: {
       field: 1.4, // fields are this much more tempting
       harvest: 1.5, // harvests this much more
@@ -748,11 +746,55 @@ const RULES = {
 
   // ---- Character attributes: numbers from 1 to 10, random for each survivor for now ----
   character: {
-    honesty: [1, 10], // how readily they tell the truth when it costs them
-    selfPreservation: [1, 10], // how much they put their own survival first
-    perception: [1, 10], // how much they notice about the people around them
-    stubbornness: [1, 10], // how hard they dig their heels in once they've made up their mind
-    persuasion: [1, 10], // how good they are at talking people round
+    // attributes, 1 to 10, each rolled from this range then nudged by age (see ageShift)
+    honesty: [1, 10], // how readily they tell the truth when it costs them (hiding a bite)
+    selfPreservation: [1, 10], // how much they put their own survival first (sharing, stealing, letting people in)
+    perception: [1, 10], // how much they notice about the people around them (spotting a hidden bite)
+    stubbornness: [1, 10], // how hard they dig their heels in once they've made up their mind (going to hospital)
+    persuasion: [1, 10], // how good they are at talking people round (getting someone to hospital)
+    nerve: [1, 10], // how steady they stay when it's frightening (stored, for Values and mood)
+    bravery: [1, 10], // how willing they are to walk into danger (stored, for Leaders and group runs)
+    wits: [1, 10], // how quickly they read a situation (stored, for Rumours)
+    resolve: [1, 10], // how long they keep going when things are grim (stored, for Values and mood)
+    leadership: [1, 10], // how readily others follow them (stored, for Leaders)
+    temper: [1, 10], // how quickly they flare up: grudges cut deeper (Memories)
+    // circle of care: whose survival they count alongside their own
+    // 0 themselves, 1 family, 2 friends too, 3 anyone they know, 4 everyone
+    circleWeights: [0.1, 0.3, 0.3, 0.2, 0.1], // chance of each circle
+    // age nudges, added to the roll and kept within 1 to 10
+    ageShift: {
+      child: { nerve: -2, wits: -2, leadership: -3, resolve: -1, temper: 1 },
+      elderly: { wits: 1, resolve: 2, leadership: 1, temper: -1, nerve: 1 },
+    },
+    // how these change decisions
+    shareSelfPres: 0.07, // willingness to share, per point of self-preservation below/above ordinary (5.5)
+    shareCircle: 0.2, // added to willingness to share with someone inside their circle (taken off outside it)
+    stealSelfPres: 9, // self-preservation this high: a starving survivor always steals from someone outside their circle
+    lastFoodSelfPres: 7, // self-preservation this high: shrugs off taking the last of the food
+    careSoftAt: 3, // self-preservation this low: more likely to care for a bitten housemate
+    throwOutHardAt: 8, // self-preservation this high: more likely to throw them out
+    letInCircle: 0.25, // added to the chance of opening the door to someone inside their circle
+    helpCircleSelfPres: 4, // self-preservation this low or lower: rush to help anyone in their circle under attack
+    temperGrudge: 0.06, // a grudge's weight, per point of temper above or below ordinary
+  },
+
+  // ---- Skills: grow with use, 0 to 10 (src/sim/character.js) ----
+  // Each skill nudges what it's used for by this much per point above 3 (or below).
+  skills: {
+    start: [0, 2], // everyone starts with a little of everything (children: none of the dangerous ones)
+    jobBoost: 4, // a job or trait that uses a skill adds about this much
+    elderlyBoost: [1, 3], // the elderly bring extra in two of cooking, carpentry, farming, medicine and mechanics
+    gain: 0.15, // skill gained each time it's used successfully
+    milestones: [4, 6, 8], // log a line when a skill passes these
+    effect: {
+      scavenging: 0.06, // more found per search
+      medicine: 0.06, // more health back from a bandage
+      melee: 0.08, // better chance of putting a zombie down bare-handed
+      firearms: 0.05, // better chance a shot hits
+      carpentry: 0.08, // stronger barricades per job
+      farming: 0.06, // more from a harvest
+      driving: 0.08, // less damage to the car when ploughing through the dead
+    },
   },
 
   // ---- Bodies: age groups and physical stats (src/sim/body.js) ----
@@ -1029,12 +1071,12 @@ const RULES = {
     // what the finder does: each option gets a weight and one is picked at random by weight
     care: 0.4, // look after them as best they can (plus how much the finder trusts them)
     careMedic: 0.5, // extra for a Medic
-    careGenerous: 0.3, // extra for someone Generous
+    careGenerous: 0.3, // extra for someone who puts others first (low self-preservation)
     careUnaware: 0.4, // extra if the finder doesn't yet know what a bite means
     quarantine: 0.4, // lock them in a room at home
     quarantineKnows: 0.6, // extra if the finder knows the truth
     throwOut: 0.6, // make them leave (times how little the finder trusts them)
-    throwOutSelfish: 0.4, // extra for someone Selfish
+    throwOutSelfish: 0.4, // extra for someone whose survival comes first (high self-preservation)
     throwOutCowardly: 0.4, // extra for someone Cowardly
     throwOutKnows: 0.3, // extra if the finder knows the truth
     // trust: finding out someone lied hurts; how they're treated matters to them

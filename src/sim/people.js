@@ -4,6 +4,7 @@ import { clamp, pick, ri, rnd } from "../core.js";
 import { random } from "../rng.js";
 import { RULES } from "../rules.js";
 import { giveBody } from "./body.js";
+import { giveCharacter } from "./character.js";
 
 const FIRST = [
   "Maya",
@@ -76,8 +77,6 @@ const TRAITS = [
   "Scavenger",
   "Ex-cop",
   "Athlete",
-  "Generous",
-  "Selfish",
   "Farmer",
 ];
 // everyone also has one sleep habit (see sleep.js), shown with their traits
@@ -89,10 +88,7 @@ const SLEEP = [
   "Early riser",
   "Up in the night",
 ];
-const CLASH = [
-  ["Brave", "Cowardly"],
-  ["Generous", "Selfish"],
-];
+const CLASH = [["Brave", "Cowardly"]];
 // ages, jobs, personality and a short bio for each named survivor
 const TRAITDESC = {
   Brave: "fights rather than flees; better odds up close",
@@ -102,8 +98,6 @@ const TRAITDESC = {
   "Night owl": "tires slowly and sees better at night",
   "Ex-cop": "starts with a gun and shoots straighter",
   Athlete: "runs faster",
-  Generous: "quick to share what they have",
-  Selfish: "slow to share, may steal when desperate",
   Farmer: "harvests more from the fields",
   "Light sleeper": "wakes at the slightest sound",
   "Heavy sleeper": "sleeps through almost anything",
@@ -119,8 +113,6 @@ const TRAITLINE = {
   "Night owl": "Has always come alive after dark.",
   "Ex-cop": "Spent years on the force.",
   Athlete: "Fit and quick on their feet.",
-  Generous: "Would give you the shirt off their back.",
-  Selfish: "Looks after number one.",
   Farmer: "Has worked the land for years.",
   "Light sleeper": "Wakes if a floorboard creaks.",
   "Heavy sleeper": "Could sleep through a thunderstorm.",
@@ -239,6 +231,7 @@ function profiles(house) {
         : place === s.home && place
           ? " at " + place.name
           : "");
+    giveCharacter(s);
     s.persona = PERSONA.slice()
       .sort(() => random() - 0.5)
       .slice(0, 2)
