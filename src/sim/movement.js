@@ -120,8 +120,10 @@ function blocked(a, x, y) {
     }
   }
   const i = Math.floor(y) * W + Math.floor(x);
+  const onIt = fb[i] === 1 && i === Math.floor(a.y) * W + Math.floor(a.x); // already up on it: free to get down
   if (
     solid(x, y) &&
+    !onIt &&
     !(
       climby(i) &&
       canClimb(a) &&
@@ -418,8 +420,96 @@ const asWho = (who, dest, fn) => {
 // a full search to somewhere. It reaches a little beyond the place, and if there's no way there it
 // isn't searched for again for a while (an unreachable place would otherwise trawl the whole map
 // every few seconds)
+// A long way off: walk the shared route map downhill instead of searching tile by tile (a search
+// across half the map is far too slow to do every time someone sets off). The last stretch to a
+// home is searched for as usual. Null if the route map doesn't reach them: then they search.
+function flowPath(a, l) {
+  const f = flowTo(l);
+  let c = ti(a),
+    v = fv(f, c);
+  const home = RESK.has(l.kind),
+    p = [];
+  // still indoors: first the way out to where the route map starts
+  if (v === FNONE) {
+    const b = bid[c];
+    if (b < 0) return null;
+    const out = bfs(
+      a.x,
+      a.y,
+      (n) => fv(f, n) !== FNONE,
+      (n) => passNow(n) && (bid[n] === b || fv(f, n) !== FNONE),
+      60,
+    );
+    if (!out || !out.length) return null;
+    p.push(...out);
+    c = out[out.length - 1];
+    v = fv(f, c);
+  }
+  while (v > 0 && p.length < 4000) {
+    if (home && v <= NEARHOME) break;
+    let best = -1,
+      bv = v;
+    for (const d of [1, -1, W, -W]) {
+      const n = c + d;
+      if (
+        n < 0 ||
+        n >= W * H ||
+        (d === 1 && n % W === 0) ||
+        (d === -1 && c % W === 0)
+      )
+        continue;
+      const nv = fv(f, n);
+      if (nv < bv && passNow(n)) {
+        bv = nv;
+        best = n;
+      }
+    }
+    if (best < 0) return null;
+    p.push(best);
+    c = best;
+    v = bv;
+    if (!home && isIn(c, l.id)) return p;
+  }
+  // the last stretch: into the building itself
+  const tail = asWho(a, l.id, () =>
+    bfs(
+      (c % W) + 0.5,
+      ((c / W) | 0) + 0.5,
+      (n) => isIn(n, l.id),
+      undefined,
+      NEARHOME * 3,
+    ),
+  );
+  if (!tail) return isIn(c, l.id) ? p : null;
+  return p.concat(tail);
+}
+// a path that ends at a particular tile of the building (a bed, a chair): the long way by route map,
+// then a short search for the spot itself
+function farSpotPath(a, l, t) {
+  const p = flowPath(a, l);
+  if (!p) return null;
+  if (t < 0) return p;
+  const e = p.length ? p[p.length - 1] : ti(a);
+  const tail = asWho(a, bid[t], () =>
+    bfs(
+      (e % W) + 0.5,
+      ((e / W) | 0) + 0.5,
+      (n) => n === t,
+      undefined,
+      Math.max(l.w, l.h) + 10,
+    ),
+  );
+  return tail ? p.concat(tail) : p;
+}
+const farFrom = (a, l) =>
+  Math.hypot(l.x0 + l.w / 2 - a.x, l.y0 + l.h / 2 - a.y) >
+  RULES.walking.flowOver;
 const pathTo = (s, l) => {
   if (s.lFail && s.lFail.id === l.id && G.clock < s.lFail.until) return null;
+  if (farFrom(s, l)) {
+    const fp = flowPath(s, l);
+    if (fp) return fp;
+  }
   const reach =
     Math.max(Math.abs(l.cx - s.x) + l.w / 2, Math.abs(l.cy - s.y) + l.h / 2) +
     60;
@@ -704,6 +794,8 @@ const inL = (s, l) => bid[ti(s)] === l.id;
 
 export {
   solid,
+  farFrom,
+  farSpotPath,
   canClimb,
   opaque,
   isIn,

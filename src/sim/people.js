@@ -222,8 +222,15 @@ function profiles(house) {
         null,
       );
   for (const s of G.S) {
+    // nobody takes a job further from home than townsfolk would (RULES.civilians.maxCommute)
+    const near = work.filter(
+        (l) =>
+          Math.hypot(l.cx - s.home.cx, l.cy - s.home.cy) <
+          RULES.civilians.maxCommute,
+      ),
+      jobs = near.length ? near : work;
     const pickJob = (kinds) => {
-      const c = work.filter((l) => kinds.includes(l.kind));
+      const c = jobs.filter((l) => kinds.includes(l.kind));
       return c.length ? pick(c) : null;
     };
     let place = null,
@@ -240,7 +247,7 @@ function profiles(house) {
     } else if (has(s, "Medic"))
       place = pickJob(["hospital", "surgery", "carehome"]);
     else if (s.age <= 21 && random() < 0.6) title = "Student";
-    else place = pick(work);
+    else place = pick(jobs);
     if (place && !title) title = pick(JOBTITLES[place.kind]);
     if (!title) title = "Unemployed";
     if (s.age >= 67 && title !== "Retired police officer") {

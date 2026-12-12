@@ -26,6 +26,8 @@ import {
   windowSpot,
 } from "./home-life.js";
 import {
+  farFrom,
+  farSpotPath,
   RESK,
   access,
   bfs,
@@ -219,6 +221,8 @@ function think(s) {
       )
         continue;
       const d = Math.hypot(l.cx - s.x, l.cy - s.y);
+      // nobody walks across the county for supplies (the map is big now)
+      if (d > RULES.decisions.supplyReach && l !== hv && l !== s.home) continue;
       if (l !== hv && l !== s.home) {
         const dep = tooFar(s, d);
         if (dep) {
@@ -730,7 +734,9 @@ function think(s) {
             : o.kind === "guard" || o.kind === "patrol"
               ? windowSpot(o.b)
               : -1;
-    s.path = spotPath(s, t) || pathTo(s, o.b);
+    s.path = farFrom(s, o.b)
+      ? farSpotPath(s, o.b, t) || pathTo(s, o.b)
+      : spotPath(s, t) || pathTo(s, o.b);
   } else if (o.p) s.path = pathToP(s, o.p);
   else {
     const pr = RULES.decisions.patrolRange,

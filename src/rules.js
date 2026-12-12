@@ -101,6 +101,7 @@ const RULES = {
   // ---- Walking ----
   walking: {
     survivor: 1.3, // normal walking speed
+    flowOver: 60, // tiles: somewhere further than this is reached by the shared route maps, not a full search
     carrying: 1.25, // walking while helping a sick person along
     nightSlowdown: 0.85, // walking speed is multiplied by this at night
     escortKeepUp: 1.5, // an escort's speed when catching up with the person they're covering
@@ -113,6 +114,7 @@ const RULES = {
   // Each option gets a score and the highest wins. Bigger numbers make an option more tempting.
   decisions: {
     thinkEvery: 3, // seconds between rethinks
+    supplyReach: 220, // tiles: places further than this aren't considered for supplies (home and haven aside)
     zombieFear: 0.7, // how much nearby zombies put someone off a place (Brave and Cowardly differ: see traits)
     zombiesNearPlace: 7, // tiles around a place counted as "near" when weighing danger
     distanceScale: 30, // tiles: a place this far away scores half as much as one next door
