@@ -43,6 +43,7 @@ import { dreadTick } from "./dread.js";
 import { patientRose, wardsTick } from "./wards.js";
 import { vehicleStep } from "./vehicles.js";
 import { random } from "../rng.js";
+import { welfareTick } from "./welfare.js";
 
 function step() {
   G.tick++;
@@ -50,6 +51,7 @@ function step() {
   G.clock += DT;
   hash();
   detailTick();
+  welfareTick(); // checking on people nobody has seen (welfare.js)
   G.radioT -= DT;
   if (
     Math.floor(G.clock / (DAY / 24)) !== Math.floor((G.clock - DT) / (DAY / 24))

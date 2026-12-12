@@ -16,6 +16,7 @@ import {
   solid,
 } from "./movement.js";
 import { log } from "./time.js";
+import { officerWelfare } from "./welfare.js";
 import { TR, board, carFree } from "./vehicles.js";
 import { noise } from "./windows.js";
 import { random } from "../rng.js";
@@ -127,6 +128,8 @@ function officer(o, night) {
     }
     return;
   }
+  // asked to look in on someone nobody has seen (welfare.js)
+  if (officerWelfare(o)) return;
   o.patrolT -= DT;
   if (o.car && carFree(o.car) && o.patrolT <= 0 && TR.length) {
     if (dist(o, o.car) < 1.4) {

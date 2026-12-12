@@ -123,6 +123,10 @@ const TH = {
     "{p} looks terrible. I'm taking care of them.",
     "Hold on, {p}. I've got you.",
   ],
+  welfare: [
+    "Not like them to go quiet. Popping round to {p}.",
+    "No answer all day. I'm going to {p}.",
+  ],
   island: [
     "The island. They can't swim. {p}, now.",
     "There's boats at {p}. Out to the island.",
@@ -165,6 +169,7 @@ const GL = {
   carry: "Helping",
   shelter: "Taking shelter",
   island: "Making for the boats",
+  welfare: "Checking on someone",
   ashore: "Rowing back from the island",
 };
 const LOOT = ["food", "water", "meds", "arm", "planks"];
@@ -621,6 +626,12 @@ function think(s) {
   if (scared && hereL(s) === hv)
     opts.push({ kind: "patrol", b: hv, v: RULES.decisions.patrol });
   else opts.push({ kind: "patrol", v: RULES.decisions.patrol });
+  // going round to check on someone nobody has heard from (welfare.js)
+  if (s.welfare) {
+    const z = s.welfare;
+    if (z.dead || z.type !== "z" || !z.home || kn === 2) s.welfare = null;
+    else opts.push({ kind: "welfare", b: z.home, v: RULES.welfare.weight });
+  }
   // the island in the lake (boats.js): a refuge the dead can't reach, for those who know of it and
   // can get a boat; once there, they can only leave if a boat is moored at the island
   if (G.LAKE) {
@@ -911,6 +922,20 @@ function arrive(s) {
   const g = s.goal,
     b = g.b;
   diaryArrive(s, g);
+  if (g.kind === "welfare") {
+    const z = s.welfare;
+    s.welfare = null;
+    s.goal = null;
+    s.thinkT = 0;
+    if (z)
+      log(
+        s,
+        `${s.first} let themselves into ${b.name} to check on ${z.first}.`,
+        1,
+        "welfare",
+      );
+    return;
+  }
   if (g.kind === "rest" || g.kind === "movein") {
     if (g.kind === "movein" && g.mv && alive(g.mv)) {
       s.home = b;

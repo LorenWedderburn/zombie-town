@@ -1075,6 +1075,13 @@ const RULES = {
     thinCell: 16, // tiles: the size of each patch
     fill: 1, // how many shops, streets and estates the town gets for its size (1 is as tuned)
   },
+  // ---- Welfare checks: someone shut in at home, alone, after turning (src/sim/welfare.js) ----
+  welfare: {
+    friendsAfter: 0.6, // days unseen before a family member or friend goes round to check on them...
+    policeAfter: 1.5, // ...and before a neighbour asks the police to (if nobody has opened up by then)
+    minTrust: 20, // the friend must trust them at least this much (family count for more)
+    weight: 1.1, // how much the friend wants to go (compare RULES.decisions: rest 1.3, patrol 0.12)
+  },
   // ---- Rowing boats and the island in the lake (src/sim/boats.js) ----
   boats: {
     count: 2, // rowing boats tied up at the boathouse jetty
