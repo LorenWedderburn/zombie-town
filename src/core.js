@@ -1,9 +1,10 @@
 // Constants, tile types, the tile map and small helpers.
 import { random } from "./rng.js";
 
-// DAY: real seconds per in-game day at 1x. TS scales anything that is paced per day (needs, sleep,
+// DAY: simulation seconds per in-game day. TS scales anything that is paced per day (needs, sleep,
 // infection, crops) so a longer day gives people more time to act without changing the balance.
-// 1,920 seconds is 32 minutes a day at 1x, and 8 minutes at 4x, the speed a run opens at. Walking
+// The screen runs two simulation seconds per real second at 1x, so a day is 16 minutes at 1x and 8
+// at 2x, the speed a run opens at. Walking
 // speeds are in tiles per second, so a longer day means a walk across town eats less of the clock.
 const W = 400,
   H = 256,
