@@ -12,6 +12,7 @@ import {
   ROAD,
   T,
   TREE,
+  HEDGE,
   TX,
   W,
   WALL,
@@ -81,6 +82,12 @@ function drawTown() {
         g.fillStyle = "#8a6a44";
         g.fillRect(x * T, y * T + 4, T, 2);
         g.fillRect(x * T + 4, y * T, 2, T);
+      }
+      if (t === HEDGE) {
+        g.fillStyle = "#2a4a22";
+        g.fillRect(x * T + 1, y * T + 1, T - 2, T - 2);
+        g.fillStyle = "#3d6b2f";
+        g.fillRect(x * T + 2, y * T + 2, T - 5, T - 5);
       }
       if (t === TREE) {
         g.fillStyle = "#24391c";

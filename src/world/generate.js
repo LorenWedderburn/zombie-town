@@ -5,6 +5,7 @@ import {
   DOOR,
   FENCE,
   FLOOR,
+  HEDGE,
   GRASS,
   H,
   PAVE,
@@ -15,6 +16,7 @@ import {
   W,
   WALL,
   WATER,
+  WINDOW,
   bid,
   clamp,
   map,
@@ -190,6 +192,7 @@ function building(kind, x0, y0, w, h, area, split = true, front = null) {
   // homes get a proper floor plan, laid out from the front door (floorplan.js)
   if (kind === "house" || kind === "farmhouse") {
     floorPlan(l, front || "n");
+    l.front = front || "n";
     if (front) frontPath(l, front);
     return l;
   }
@@ -239,6 +242,14 @@ function claim(tx, ty, len, depth, gap, margin, maxD, inner, filter) {
       }
   return null;
 }
+const COTTAGES = [
+  "Rose Cottage",
+  "Ivy Cottage",
+  "Keeper's Cottage",
+  "Mill Cottage",
+  "Lane End Cottage",
+  "Holly Cottage",
+];
 const PUBS = [
   "The Red Lion",
   "The Crown",
@@ -459,6 +470,7 @@ function nameTown() {
     main = MAIN.slice();
   for (const rd of G.roads) {
     if (rd.name === "High Street") rd.street = "High Street";
+    else if (rd.gated) rd.street = "The Paddocks";
     else if (rd.country) rd.street = null;
     else if (rd.main && main.length)
       rd.street = main.splice(Math.floor(r() * main.length), 1)[0];
@@ -469,6 +481,206 @@ function nameTown() {
       rd.street = n;
     }
     if (rd.street) used.add(rd.street);
+  }
+}
+
+// A shop unit on a parade or the high street: a front door onto the pavement and a back door to the
+// service alley, never a side door (the units stand shoulder to shoulder).
+function unit(kind, r) {
+  const l = loc(kind, r.x0, r.y0, r.w, r.h, "civic");
+  shell(l);
+  const g = [];
+  rooms(l.id, r.x0 + 1, r.y0 + 1, r.x0 + r.w - 2, r.y0 + r.h - 2, g);
+  for (const [x, y, v] of g) {
+    set(x, y, FLOOR, l.id);
+    if (v) {
+      set(x - 1, y, FLOOR, l.id);
+      set(x + 1, y, FLOOR, l.id);
+    } else {
+      set(x, y - 1, FLOOR, l.id);
+      set(x, y + 1, FLOOR, l.id);
+    }
+  }
+  const mx = r.x0 + Math.floor(r.w / 2),
+    my = r.y0 + Math.floor(r.h / 2),
+    back = { n: "s", s: "n", w: "e", e: "w" }[r.door];
+  for (const side of [r.door, back]) {
+    if (side === "n") outerDoor(l, mx, r.y0);
+    else if (side === "s") outerDoor(l, mx, r.y0 + r.h - 1);
+    else if (side === "w") outerDoor(l, r.x0, my);
+    else outerDoor(l, r.x0 + r.w - 1, my);
+  }
+  // pavement from the shop front out to the road
+  const [dx, dy] = { n: [0, -1], s: [0, 1], w: [-1, 0], e: [1, 0] }[r.door];
+  for (let k = 0; k < (r.door === "n" || r.door === "s" ? r.w : r.h); k++) {
+    let x =
+        r.door === "n" || r.door === "s"
+          ? r.x0 + k
+          : r.door === "w"
+            ? r.x0 - 1
+            : r.x0 + r.w,
+      y =
+        r.door === "w" || r.door === "e"
+          ? r.y0 + k
+          : r.door === "n"
+            ? r.y0 - 1
+            : r.y0 + r.h;
+    for (let s = 0; s < 4 && map[y * W + x] === GRASS; s++) {
+      set(x, y, PAVE);
+      x += dx;
+      y += dy;
+    }
+  }
+  return l;
+}
+// a fence round a yard (rectangle r), with a gate `gate` tiles wide in the middle of side `side`;
+// only open ground is fenced, never a road, a wall or water
+function fenceRect(r, side, gate = 3, tile = FENCE, overPave = true) {
+  const mx = r.x0 + Math.floor(r.w / 2),
+    my = r.y0 + Math.floor(r.h / 2),
+    half = Math.floor(gate / 2);
+  for (let y = r.y0; y < r.y0 + r.h; y++)
+    for (let x = r.x0; x < r.x0 + r.w; x++) {
+      const n = y === r.y0,
+        s = y === r.y0 + r.h - 1,
+        w = x === r.x0,
+        e = x === r.x0 + r.w - 1;
+      if (!(n || s || w || e)) continue;
+      const inGate =
+        ((side === "n" && n) || (side === "s" && s)) && Math.abs(x - mx) <= half
+          ? true
+          : ((side === "w" && w) || (side === "e" && e)) &&
+            Math.abs(y - my) <= half;
+      if (inGate) continue;
+      const tt = map[y * W + x];
+      if (tt === GRASS || (overPave && tt === PAVE) || tt === TREE)
+        set(x, y, tile);
+    }
+}
+// Back gardens: a hedge or fence one tile out from each house's walls, round the sides and back,
+// with a gap for a side gate nearest the front on each side. The front stays open to the street.
+function gardens() {
+  const gates = [];
+  for (const l of G.L) {
+    if (l.kind !== "house" || !l.front || l.caravan) continue;
+    const tile = random() < RULES.housing.hedgeChance ? HEDGE : FENCE,
+      x0 = l.x0 - 1,
+      y0 = l.y0 - 1,
+      x1 = l.x0 + l.w,
+      y1 = l.y0 + l.h;
+    for (let y = y0; y <= y1; y++)
+      for (let x = x0; x <= x1; x++) {
+        if (x > x0 && x < x1 && y > y0 && y < y1) continue;
+        const front =
+          (l.front === "n" && y === y0) ||
+          (l.front === "s" && y === y1) ||
+          (l.front === "w" && x === x0) ||
+          (l.front === "e" && x === x1);
+        if (front) continue;
+        // the side gate: the first tile back from the front corner
+        const gate =
+          (l.front === "n" && y === y0 + 1) ||
+          (l.front === "s" && y === y1 - 1) ||
+          (l.front === "w" && x === x0 + 1) ||
+          (l.front === "e" && x === x1 - 1);
+        if (gate) {
+          gates.push(y * W + x);
+          continue;
+        }
+        const tt = map[y * W + x];
+        if (tt === GRASS || tt === TREE) set(x, y, tile);
+      }
+  }
+  // a neighbour's hedge never closes off a side gate
+  for (const i of gates)
+    if (map[i] === HEDGE || map[i] === FENCE) set(i % W, (i / W) | 0, GRASS);
+}
+// Woodland: open land well away from roads, buildings and fields grows into woods, thicker the
+// further from anything it is. Trees stay sparse enough to walk between.
+function woods() {
+  const dist = new Int16Array(W * H).fill(-1);
+  let h = 0,
+    t = 0;
+  for (let i = 0; i < W * H; i++)
+    if (map[i] !== GRASS && map[i] !== TREE) {
+      dist[i] = 0;
+      Q[t++] = i;
+    }
+  while (h < t) {
+    const c = Q[h++],
+      x = c % W,
+      y = (c / W) | 0;
+    if (dist[c] >= 30) continue;
+    for (const [dx, dy] of D4) {
+      const nx = x + dx,
+        ny = y + dy;
+      if (nx < 0 || ny < 0 || nx >= W || ny >= H) continue;
+      const n = ny * W + nx;
+      if (dist[n] >= 0) continue;
+      dist[n] = dist[c] + 1;
+      Q[t++] = n;
+    }
+  }
+  const R = RULES.woods;
+  for (let i = 0; i < W * H; i++) {
+    const d = dist[i] < 0 ? 30 : dist[i];
+    if (map[i] !== GRASS || d < R.from) continue;
+    if (random() < Math.min(R.max, (d - R.from + 1) * R.ramp))
+      set(i % W, (i / W) | 0, TREE);
+  }
+}
+
+// Every building must be reachable on foot from the market square. Where fences, hedges or trees cut
+// one off, open the shortest way through them.
+function reconnect() {
+  const N = W * H,
+    seen = new Uint8Array(N),
+    soft = (t) => t === FENCE || t === HEDGE || t === TREE,
+    hard = (t) => t === WALL || t === WATER || t === WINDOW;
+  const flood = (starts) => {
+    const q = [...starts];
+    for (const i of q) seen[i] = 1;
+    while (q.length) {
+      const c = q.pop();
+      for (const d of [-1, 1, -W, W]) {
+        const n = c + d;
+        if (n < 0 || n >= N || seen[n]) continue;
+        const tt = map[n];
+        if (hard(tt) || soft(tt)) continue;
+        seen[n] = 1;
+        q.push(n);
+      }
+    }
+  };
+  flood([Math.floor(G.MR.cy) * W + Math.floor(G.MR.cx)]);
+  for (const l of G.L) {
+    if (!l.doors.length || l.doors.some(([x, y]) => seen[y * W + x])) continue;
+    prev.fill(-2);
+    let h = 0,
+      t = 0,
+      hit = -1;
+    for (const [x, y] of l.doors) {
+      Q[t++] = y * W + x;
+      prev[y * W + x] = -1;
+    }
+    while (h < t && hit < 0) {
+      const c = Q[h++];
+      for (const d of [-1, 1, -W, W]) {
+        const n = c + d;
+        if (n < 0 || n >= N || prev[n] !== -2 || hard(map[n])) continue;
+        if (bid[n] >= 0 && bid[n] !== l.id && map[n] !== DOOR) continue;
+        prev[n] = c;
+        if (seen[n]) {
+          hit = n;
+          break;
+        }
+        Q[t++] = n;
+      }
+    }
+    if (hit < 0) continue;
+    for (let k = hit; k >= 0; k = prev[k])
+      if (soft(map[k])) set(k % W, (k / W) | 0, GRASS);
+    flood(l.doors.map(([x, y]) => y * W + x));
   }
 }
 
@@ -556,6 +768,45 @@ function genTown() {
   lake(river, cx, cy);
   SAMP = G.roads.flatMap(samples);
   const town = (s) => s.x < TX - 2;
+  // the high street: shop units shoulder to shoulder along both sides of the main road east out of the
+  // square, with an alley every few units (Project Zomboid's towns line their main road the same way)
+  {
+    const R = RULES.highStreet,
+      kinds = [...R.first, ...shuffle([...R.rest])],
+      hsS = samples(hs).filter((s) => s.x > cx + 10 && s.x < cx + R.length);
+    for (const side of [-1, 1]) {
+      let run = 0,
+        skip = 0;
+      for (const s of hsS) {
+        if (!kinds.length) break;
+        if (skip > 0) {
+          skip--;
+          continue;
+        }
+        const r = rectAt(s, side, R.unitW, R.unitD, 1);
+        if (!free(r.x0, r.y0, r.w, r.h)) continue;
+        const kind = kinds.shift(),
+          l = unit(kind, r);
+        if (kind === "pub") l.name = l.base = PUBS[PUBS.length - 1];
+        if (++run >= R.alleyEvery) {
+          run = 0;
+          skip = 2; // an alley through to the back
+        }
+      }
+    }
+  }
+  // the police station takes its place near the square before the big landmarks
+  claim(
+    cx - 12,
+    cy - 6,
+    12,
+    9,
+    1,
+    1,
+    24,
+    (r) => building("police", r.x0, r.y0, r.w, r.h, "civic", true, r.door),
+    town,
+  );
   // big landmarks claim land before the side streets
   const paved = (kind, fw, fh, build) => (r) => {
     for (let y = r.y0; y < r.y0 + r.h; y++)
@@ -610,24 +861,48 @@ function genTown() {
     }),
     town,
   );
+  // the industrial estate: yards fenced all round, with a gate onto the road
   for (
     let k = 0,
-      kinds = shuffle(["foodwh", "timber", "depot", "storage", "bottling"]);
-    k < 5;
+      kinds = shuffle([
+        "foodwh",
+        "timber",
+        "depot",
+        "storage",
+        "bottling",
+        "builders",
+        "fuel",
+        "units",
+      ]);
+    k < kinds.length;
     k++
   )
     claim(
       cx + 16 + k * 6,
       cy + 40,
-      18,
-      13,
+      20,
+      15,
       1,
       1,
-      60,
-      paved(kinds[k], 18, 13, (r) =>
-        building(kinds[k], r.x0 + 1, r.y0 + 1, 16, 8, "industrial", false),
-      ),
-      (s) => s.rd.ring && town(s) && Math.hypot(s.x - cx, s.y - cy) > 28,
+      90,
+      paved(kinds[k], 20, 15, (r) => {
+        const l = building(
+          kinds[k],
+          r.x0 + 2,
+          r.y0 + 2,
+          16,
+          kinds[k] === "units" ? 10 : 8,
+          "industrial",
+          kinds[k] === "units",
+        );
+        fenceRect(r, r.door, 3);
+        return l;
+      }),
+      (s) =>
+        (s.rd.ring || s.rd.main) &&
+        !s.rd.country &&
+        town(s) &&
+        Math.hypot(s.x - cx, s.y - cy) > 28,
     );
   claim(
     cx - 30,
@@ -734,6 +1009,39 @@ function genTown() {
     ),
     (s) => s.rd === hs,
   );
+  // a vet's on a main road out of the centre
+  claim(
+    cx - 50,
+    cy - 10,
+    9,
+    7,
+    1,
+    1,
+    40,
+    (r) => building("vet", r.x0, r.y0, r.w, r.h, "civic", true, r.door),
+    (s) => town(s) && s.rd.main && Math.hypot(s.x - cx, s.y - cy) > 35,
+  );
+  // a garden centre where the high street leaves town: a shop and a fenced yard of plants
+  claim(
+    TX - 24,
+    hsY,
+    18,
+    14,
+    1,
+    1,
+    30,
+    (r) => {
+      for (let y = r.y0; y < r.y0 + r.h; y++)
+        for (let x = r.x0; x < r.x0 + r.w; x++) set(x, y, PAVE);
+      const l = building("garden", r.x0 + 2, r.y0 + 2, 10, 7, "civic", false);
+      for (let y = r.y0 + 1; y < r.y0 + r.h - 1; y++)
+        for (let x = r.x0 + 13; x < r.x0 + r.w - 1; x++)
+          if (map[y * W + x] === PAVE && (x + y) % 3 === 0) set(x, y, CROP);
+      fenceRect(r, r.door, 3, HEDGE);
+      return l;
+    },
+    (s) => s.rd === hs,
+  );
   // smaller civic buildings near the centre
   claim(
     cx - 4,
@@ -744,17 +1052,6 @@ function genTown() {
     1,
     18,
     (r) => building("church", r.x0, r.y0, r.w, r.h, "civic", false, r.door),
-    town,
-  );
-  claim(
-    cx - 12,
-    cy - 6,
-    12,
-    9,
-    1,
-    1,
-    24,
-    (r) => building("police", r.x0, r.y0, r.w, r.h, "civic", true, r.door),
     town,
   );
   claim(
@@ -801,7 +1098,7 @@ function genTown() {
     (r) => building("carehome", r.x0, r.y0, r.w, r.h, "civic", true, r.door),
     town,
   );
-  const pubs = shuffle([...PUBS]);
+  const pubs = shuffle(PUBS.slice(0, -1)); // the last name went to the high street pub
   for (const [px, py] of [
     [cx + 2, cy - 8],
     [cx - 30, cy - 4],
@@ -1057,11 +1354,29 @@ function genTown() {
       [jx, jy] = ends[0].map(Math.floor);
     const path = joinRoad(jx, jy, new Set());
     if (!path || path.length > 45) continue;
-    add(pts, 0.9, { side: 1, estate: 1 });
+    const est = add(pts, 0.9, { side: 1, estate: 1 });
+    est.box = { x0: ex, y0: ey, w: cw, h: ch };
     disc(ends[1][0], ends[1][1], 2, ROAD);
     for (const c of path) disc((c % W) + 0.5, ((c / W) | 0) + 0.5, 0.9, ROAD);
   }
   crossings();
+  // the estate farthest from the centre becomes a gated close of big detached houses
+  const estates = G.roads.filter((r) => r.estate);
+  let gated = null;
+  for (const r of estates) {
+    const d = Math.hypot(
+      r.box.x0 + r.box.w / 2 - cx,
+      r.box.y0 + r.box.h / 2 - cy,
+    );
+    if (!gated || d > gated.d) gated = { r, d };
+  }
+  if (gated) gated.r.gated = 1;
+  const inGated = (x, y) =>
+    gated &&
+    x >= gated.r.box.x0 &&
+    y >= gated.r.box.y0 &&
+    x < gated.r.box.x0 + gated.r.box.w &&
+    y < gated.r.box.y0 + gated.r.box.h;
   SAMP = G.roads.flatMap(samples);
   // houses: scan open land and build wherever a footprint fits with a road just beyond one side,
   // front door facing it. Terraces near the centre, semis further out, detached on the edge.
@@ -1082,8 +1397,9 @@ function genTown() {
       const d = Math.hypot(x0 - cx, y0 - cy),
         r = random(),
         H0 = RULES.housing,
-        kind =
-          d < H0.coreRadius
+        kind = inGated(x0, y0)
+          ? "detached"
+          : d < H0.coreRadius
             ? r < H0.coreTerraces
               ? "terrace"
               : "semi"
@@ -1132,6 +1448,17 @@ function genTown() {
         break;
       }
     }
+  gardens();
+  if (gated) {
+    const b = gated.r.box;
+    fenceRect(
+      { x0: b.x0 - 1, y0: b.y0 - 1, w: b.w + 2, h: b.h + 2 },
+      null,
+      0,
+      FENCE,
+      false,
+    );
+  }
   // garden trees
   for (let y = 1; y < H - 1; y++)
     for (let x = 1; x < TX - 2; x++)
@@ -1153,53 +1480,6 @@ function genTown() {
         crS[0],
       );
   const ctry = (s) => s.rd.country;
-  // villages along the country road: a few houses round a green, a pub, and a church in the bigger one
-  for (const [vx, vname, nh, pub, church] of [
-    [TX + 25, "Little Ashby", 6, "The Plough", false],
-    [TX + 68, "Upper Hensley", 10, "The Green Man", true],
-  ]) {
-    const h = at(vx);
-    const place = loc("place", h.x - 2, h.y - 2, 4, 4, "farm");
-    place.name = place.base = vname;
-    for (let k = 0; k < nh; k++)
-      claim(
-        h.x + rnd(-10, 10),
-        h.y,
-        9,
-        9,
-        2,
-        1,
-        16,
-        (r) => building("house", r.x0, r.y0, r.w, r.h, "res", false, r.door),
-        ctry,
-      );
-    const p = claim(
-      h.x,
-      h.y,
-      8,
-      6,
-      2,
-      1,
-      16,
-      (r) => building("pub", r.x0, r.y0, r.w, r.h, "civic", true, r.door),
-      ctry,
-    );
-    if (p) p.name = p.base = pub;
-    if (church) {
-      const c = claim(
-        h.x,
-        h.y,
-        10,
-        9,
-        2,
-        1,
-        18,
-        (r) => building("church", r.x0, r.y0, r.w, r.h, "civic", false, r.door),
-        ctry,
-      );
-      if (c) c.name = c.base = "St Michael's, " + vname;
-    }
-  }
   const FS = shuffle([
     "Ashby Farm",
     "Mill Lane Farm",
@@ -1257,6 +1537,85 @@ function genTown() {
       if (free(fx2 - 1, fy - 1, 12, 9)) field(fx2, fy, 10, 7, name + " field");
     }
   });
+  // a caravan park off the country road: a fenced field with a track and a row of static caravans
+  for (const px of [TX + 6, TX + 30, TX + 50])
+    if (
+      claim(
+        px,
+        at(px).y,
+        36,
+        15,
+        2,
+        1,
+        40,
+        (r) => {
+          const park = loc("place", r.x0, r.y0, r.w, r.h, "farm");
+          park.name = park.base =
+            pick(["Willow", "Riverside", "Meadow", "Oakfield"]) +
+            " caravan park";
+          const front = r.door,
+            across = front === "n" || front === "s";
+          // the track runs just inside the fence on the road side
+          for (let k = 1; k < (across ? r.w : r.h) - 1; k++) {
+            const x = across
+                ? r.x0 + k
+                : front === "w"
+                  ? r.x0 + 2
+                  : r.x0 + r.w - 3,
+              y = across
+                ? front === "n"
+                  ? r.y0 + 2
+                  : r.y0 + r.h - 3
+                : r.y0 + k;
+            set(x, y, PAVE);
+          }
+          let n = 0;
+          for (let k = 2; k + 6 < (across ? r.w : r.h) - 1; k += 8) {
+            const cw = across ? 6 : 9,
+              ch = across ? 9 : 6,
+              x = across
+                ? r.x0 + k
+                : front === "w"
+                  ? r.x0 + 4
+                  : r.x0 + r.w - 4 - cw,
+              y = across
+                ? front === "n"
+                  ? r.y0 + 4
+                  : r.y0 + r.h - 4 - ch
+                : r.y0 + k;
+            if (!free(x, y, cw, ch)) continue;
+            const c = building("house", x, y, cw, ch, "res", true, front);
+            if (c) {
+              c.caravan = true;
+              c.name = c.base = `Caravan ${++n}`;
+            }
+          }
+          fenceRect(r, front, 3, HEDGE);
+          return park;
+        },
+        (s) => s.rd.country && !s.rd.lane,
+      )
+    )
+      break;
+  // a few cottages on their own along the country road
+  {
+    const names = shuffle([...COTTAGES]);
+    for (let k = 0; k < RULES.countryside.cottages; k++) {
+      const s = at(TX + ri(8, 90)),
+        c = claim(
+          s.x,
+          s.y,
+          9,
+          9,
+          2,
+          2,
+          24,
+          (r) => building("house", r.x0, r.y0, r.w, r.h, "res", true, r.door),
+          (q) => q.rd.country,
+        );
+      if (c) c.name = c.base = names.pop();
+    }
+  }
   {
     const s = at(W - 18);
     const fh = claim(
@@ -1286,7 +1645,54 @@ function genTown() {
       for (let y = 3; y < H - 10; y += 9)
         if (free(x - 1, y - 1, 12, 9))
           field(x, y, 10, 7, "Hollow Farm field " + fn++);
+  } // villages along the country road: a few houses round a green, a pub, and a church in the bigger one
+  for (const [vx, vname, nh, pub, church] of [
+    [TX + 25, "Little Ashby", 6, "The Plough", false],
+    [TX + 68, "Upper Hensley", 10, "The Green Man", true],
+  ]) {
+    const h = at(vx);
+    const place = loc("place", h.x - 2, h.y - 2, 4, 4, "farm");
+    place.name = place.base = vname;
+    for (let k = 0; k < nh; k++)
+      claim(
+        h.x + rnd(-10, 10),
+        h.y,
+        9,
+        9,
+        2,
+        1,
+        16,
+        (r) => building("house", r.x0, r.y0, r.w, r.h, "res", false, r.door),
+        ctry,
+      );
+    const p = claim(
+      h.x,
+      h.y,
+      8,
+      6,
+      2,
+      1,
+      16,
+      (r) => building("pub", r.x0, r.y0, r.w, r.h, "civic", true, r.door),
+      ctry,
+    );
+    if (p) p.name = p.base = pub;
+    if (church) {
+      const c = claim(
+        h.x,
+        h.y,
+        10,
+        9,
+        2,
+        1,
+        18,
+        (r) => building("church", r.x0, r.y0, r.w, r.h, "civic", false, r.door),
+        ctry,
+      );
+      if (c) c.name = c.base = "St Michael's, " + vname;
+    }
   }
+
   for (let k = 0; k < 14 * SCALE * 0.4; k++) {
     const x = ri(TX + 4, W - 40),
       y = ri(3, H - 12);
@@ -1328,8 +1734,12 @@ function genTown() {
         if (ok2 && random() < 0.45) set(x, y, TREE);
       }
   }
+  woods();
+  reconnect();
   let n = 1;
-  for (const l of G.L) if (l.kind === "house") l.name = l.base = "No. " + n++;
+  for (const l of G.L)
+    if (l.kind === "house" && l.name === "House")
+      l.name = l.base = "No. " + n++;
   computeParks();
   furnish();
   placeWindows();
@@ -1370,7 +1780,13 @@ function computeParks() {
         const nn = ny * W + nx;
         if (prev[nn] !== -2) continue;
         const tt = map[nn];
-        if (tt === WALL || tt === TREE || tt === FENCE || tt === WATER)
+        if (
+          tt === WALL ||
+          tt === TREE ||
+          tt === FENCE ||
+          tt === HEDGE ||
+          tt === WATER
+        )
           continue;
         prev[nn] = c;
         Q[t++] = nn;

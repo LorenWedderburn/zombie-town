@@ -176,6 +176,61 @@ const KIND = {
   },
   hut: { name: "Island hut", f: [140, 118, 90], st: () => stockFor("hut") },
   place: { name: "", f: null, st: () => stockFor("place") },
+  // high street units
+  bakery: { name: "Bakery", f: [226, 204, 168], st: () => stockFor("bakery") },
+  butcher: {
+    name: "Butcher's",
+    f: [214, 178, 172],
+    st: () => stockFor("butcher"),
+  },
+  bookies: {
+    name: "Bookmaker's",
+    f: [168, 190, 160],
+    st: () => stockFor("bookies"),
+  },
+  charity: {
+    name: "Charity shop",
+    f: [200, 186, 206],
+    st: () => stockFor("charity"),
+  },
+  barber: {
+    name: "Barber's",
+    f: [182, 196, 214],
+    st: () => stockFor("barber"),
+  },
+  takeaway: {
+    name: "Takeaway",
+    f: [220, 180, 140],
+    st: () => stockFor("takeaway"),
+  },
+  newsagent: {
+    name: "Newsagent",
+    f: [206, 198, 176],
+    st: () => stockFor("newsagent"),
+  },
+  gunsmith: {
+    name: "Gunsmith",
+    f: [150, 140, 122],
+    st: () => stockFor("gunsmith"),
+  },
+  // edge of town
+  vet: { name: "Vet's surgery", f: [196, 218, 200], st: () => stockFor("vet") },
+  garden: {
+    name: "Garden centre",
+    f: [176, 200, 150],
+    st: () => stockFor("garden"),
+  },
+  builders: {
+    name: "Builders' merchant",
+    f: [178, 160, 130],
+    st: () => stockFor("builders"),
+  },
+  fuel: { name: "Fuel depot", f: [160, 156, 150], st: () => stockFor("fuel") },
+  units: {
+    name: "Self storage",
+    f: [168, 160, 150],
+    st: () => stockFor("units"),
+  },
 };
 
 const set = (x, y, t, b = -1) => {

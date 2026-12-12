@@ -956,6 +956,39 @@ const RULES = {
     innerSemis: 0.45, // ...semis in pairs, and the rest detached
     outerSemis: 0.3, // further out: this share semis, the rest detached in their own gardens
     trees: 0.07, // chance a patch of open grass in town gets a tree
+    hedgeChance: 0.6, // chance a back garden is edged with a hedge rather than a fence
+  },
+  // the high street: shop units in a row along both sides of the main road east from the square
+  highStreet: {
+    length: 80, // tiles east of the square it runs for
+    unitW: 6, // each unit's frontage...
+    unitD: 7, // ...and depth
+    alleyEvery: 3, // units between alleys through to the back
+    // always there, in this order...
+    first: ["bakery", "newsagent", "pub", "butcher", "takeaway", "gunsmith"],
+    // ...then these, shuffled, until the street is full
+    rest: [
+      "bookies",
+      "charity",
+      "barber",
+      "foodcourt",
+      "grocery",
+      "pharmacy",
+      "charity",
+      "bookies",
+      "takeaway",
+      "barber",
+      "clothes",
+    ],
+  },
+  // woods grow on open land this far from roads, buildings and fields, thicker further out
+  woods: {
+    from: 7, // tiles from anything before trees start
+    ramp: 0.07, // how much more likely a tree is with each tile further
+    max: 0.4, // at most this share of tiles are trees (enough gaps to walk through)
+  },
+  countryside: {
+    cottages: 4, // cottages on their own along the country road (fewer if there's no room)
   },
 
   // ---- Full and light detail (see src/sim/detail.js) ----
@@ -1652,6 +1685,43 @@ const RULES = {
       ],
     },
     chippy: { food: ["chips"], water: ["pop"] },
+    bakery: { food: ["bread"], water: ["juice", "pop"] },
+    butcher: { food: ["soup", "beans"] }, // the chilled counter's long gone off: tinned stuff only
+    takeaway: { food: ["chips"], water: ["pop"] },
+    newsagent: {
+      food: ["crisps", "chocolate"],
+      water: ["pop", "water"],
+      extra: [["cigarettes", [4, 8]]],
+    },
+    gunsmith: {
+      extra: [
+        ["knife", [2, 4]],
+        ["boots", [1, 3]],
+      ],
+    },
+    vet: { meds: ["bandage", "painkillers"] },
+    garden: {
+      food: ["veg"],
+      water: ["water"],
+      extra: [
+        ["firewood", [4, 8]],
+        ["hammer", [1, 2]],
+      ],
+    },
+    builders: {
+      extra: [
+        ["hammer", [2, 5]],
+        ["crowbar", [2, 4]],
+      ],
+    },
+    fuel: { extra: [["petrol", [10, 20]]] },
+    charity: {
+      extra: [
+        ["coat", [2, 5]],
+        ["jumper", [3, 6]],
+        ["book", [4, 10]],
+      ],
+    },
     foodcourt: {
       food: ["chips", "crisps", "chocolate"],
       water: ["pop", "water"],
@@ -1734,6 +1804,21 @@ const RULES = {
     carehome: { food: 10, water: 10, meds: 10 },
     flats: { food: 8, water: 8, meds: 2, planks: 2 },
     station: { food: 4, water: 6 },
+    // high street units
+    bakery: { food: 18, water: 4 },
+    butcher: { food: 14 },
+    bookies: { water: 2 },
+    charity: { planks: 2 },
+    barber: { water: 2 },
+    takeaway: { food: 12, water: 8 },
+    newsagent: { food: 12, water: 12 },
+    gunsmith: { ammo: 15, guns: 1 }, // the one place in town that sells shotguns: one left in the locked cabinet
+    // edge of town
+    vet: { water: 4, meds: 8, petfood: 10 },
+    garden: { food: 4, water: 10, planks: 30 },
+    builders: { planks: 90 },
+    fuel: { water: 4 },
+    units: { food: 8, water: 8, meds: 3, planks: 10 },
   },
 };
 

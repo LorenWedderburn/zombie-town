@@ -236,6 +236,7 @@ function furnish() {
         });
         break;
       case "chippy":
+      case "takeaway":
       case "foodcourt":
         along(big, "counter", 3);
         rows(big, "table", 2);
@@ -248,13 +249,23 @@ function furnish() {
       case "sports":
       case "pharmacy":
       case "electronics":
+      case "bakery":
+      case "butcher":
+      case "newsagent":
+      case "garden":
+      case "vet":
         along(big, "counter", 2);
         rooms.forEach((r) => {
           aisles(r, "shelf");
           onWall(r, "shelf", 99);
         });
         break;
+      case "gunsmith":
+        along(big, "counter", 2);
+        rooms.forEach((r) => onWall(r, "cabinet", 4));
+        break;
       case "clothes":
+      case "charity":
         along(big, "counter", 1);
         aisles(big, "rack");
         onWall(big, "rack", 99);

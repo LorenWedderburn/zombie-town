@@ -24,7 +24,8 @@ const ROAD = 0,
   PAVE = 8,
   WATER = 9,
   RAIL = 10,
-  WINDOW = 11;
+  WINDOW = 11,
+  HEDGE = 12; // garden hedges and fences: like FENCE, but drawn as a hedge
 const map = new Uint8Array(W * H),
   bid = new Int16Array(W * H),
   fb = new Uint8Array(W * H); // 1 where furniture blocks the way (shelves, counters: see furnish.js)
@@ -70,6 +71,7 @@ export {
   WATER,
   RAIL,
   WINDOW,
+  HEDGE,
   map,
   fb,
   bid,

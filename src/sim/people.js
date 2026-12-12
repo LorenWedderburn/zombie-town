@@ -175,6 +175,19 @@ const JOBTITLES = {
   bottling: ["Line operator"],
   barn: ["Farmhand"],
   field: ["Farmhand"],
+  bakery: ["Baker"],
+  butcher: ["Butcher"],
+  bookies: ["Bookmaker's cashier"],
+  charity: ["Charity shop volunteer"],
+  barber: ["Barber"],
+  takeaway: ["Takeaway owner"],
+  newsagent: ["Newsagent"],
+  gunsmith: ["Gunsmith"],
+  vet: ["Vet", "Veterinary nurse"],
+  garden: ["Garden centre assistant"],
+  builders: ["Builders' merchant"],
+  fuel: ["Tanker driver"],
+  units: ["Storage manager"],
 };
 function profiles(house) {
   const work = G.L.filter(

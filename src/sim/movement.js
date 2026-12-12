@@ -17,6 +17,7 @@ import {
   WALL,
   WATER,
   WINDOW,
+  HEDGE,
   bid,
   clamp,
   dist,
@@ -39,7 +40,14 @@ const solid = (x, y) => {
     const w = G.WIN.get(i);
     return !(w && winOpen(w));
   }
-  return t === WALL || t === TREE || t === FENCE || t === WATER || fb[i] === 1;
+  return (
+    t === WALL ||
+    t === TREE ||
+    t === FENCE ||
+    t === HEDGE ||
+    t === WATER ||
+    fb[i] === 1
+  );
 };
 const opaque = (x, y) => {
   const i = Math.floor(y) * W + Math.floor(x),
@@ -48,7 +56,7 @@ const opaque = (x, y) => {
     const w = G.WIN.get(i);
     return !w || winOpaque(w);
   }
-  return t === WALL || t === TREE;
+  return t === WALL || t === TREE || t === HEDGE;
 };
 const isIn = (c, id) =>
   bid[c] === id && !fb[c] && (map[c] === FLOOR || map[c] === CROP);
@@ -282,7 +290,14 @@ function bfs(sx, sy, goal, pass) {
         if (!pass(n)) continue;
       } else {
         const tt = map[n];
-        if (tt === WALL || tt === TREE || tt === FENCE || tt === WATER || fb[n])
+        if (
+          tt === WALL ||
+          tt === TREE ||
+          tt === FENCE ||
+          tt === HEDGE ||
+          tt === WATER ||
+          fb[n]
+        )
           continue;
         if (tt === WINDOW && !winOpen(G.WIN.get(n))) continue;
         if (!resOK(n, b0)) continue;
@@ -420,7 +435,14 @@ function flowTo(l) {
       const n = ny * W + nx;
       if (f[n] !== FNONE) continue;
       const tt = map[n];
-      if (tt === WALL || tt === TREE || tt === FENCE || tt === WATER || fb[n])
+      if (
+        tt === WALL ||
+        tt === TREE ||
+        tt === FENCE ||
+        tt === HEDGE ||
+        tt === WATER ||
+        fb[n]
+      )
         continue;
       if (tt === WINDOW && !winOpen(G.WIN.get(n))) continue;
       const b = bid[n];
@@ -439,7 +461,14 @@ function flowTo(l) {
 }
 const passNow = (n) => {
   const tt = map[n];
-  if (tt === WALL || tt === TREE || tt === FENCE || tt === WATER || fb[n])
+  if (
+    tt === WALL ||
+    tt === TREE ||
+    tt === FENCE ||
+    tt === HEDGE ||
+    tt === WATER ||
+    fb[n]
+  )
     return false;
   return tt !== WINDOW || winOpen(G.WIN.get(n));
 };
