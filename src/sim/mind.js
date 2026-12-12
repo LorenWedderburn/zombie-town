@@ -287,8 +287,15 @@ function think(s) {
   }
   if (s.job && s.job !== s.home && kn === 0 && !night) {
     const h = hour();
-    if (h >= RULES.decisions.workStart && h < RULES.decisions.workEnd)
-      opts.push({ kind: "work", b: s.job, v: RULES.decisions.work });
+    if (
+      h >= RULES.decisions.workStart - RULES.decisions.workSetOff &&
+      h < RULES.decisions.workEnd
+    )
+      opts.push({
+        kind: "work",
+        b: s.job,
+        v: inL(s, s.job) ? RULES.decisions.workStay : RULES.decisions.work,
+      });
   }
   if (kn < 2 && !night && !scared) {
     const fr = G.S.filter(
@@ -298,10 +305,16 @@ function think(s) {
         o.home !== s.home &&
         rel(s, o).t >= RULES.decisions.visitFriendTrust,
     );
-    const dest =
-      fr.length && random() < RULES.decisions.visitFriendChance
-        ? pick(fr).home
-        : G.L.find((l) => l.kind === "concourse");
+    // one plan for the day, so they don't change their mind every few minutes
+    if (!s.visitPlan || s.visitPlan.day !== dayNo())
+      s.visitPlan = {
+        day: dayNo(),
+        b:
+          fr.length && random() < RULES.decisions.visitFriendChance
+            ? pick(fr).home
+            : G.L.find((l) => l.kind === "concourse"),
+      };
+    const dest = s.visitPlan.b;
     if (dest) opts.push({ kind: "visit", b: dest, v: RULES.decisions.visit });
   }
   if (kn < 2)

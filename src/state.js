@@ -20,7 +20,7 @@ export const G = {
   clock: 0,
   running: true,
   ended: false,
-  spIdx: 0,
+  spIdx: 2,
   shots: [],
   sel: null,
   dropMode: false,

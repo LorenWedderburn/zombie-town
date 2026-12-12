@@ -5,8 +5,9 @@
 // civilians, how many start infected, zombie speed and the infection chance per bite.
 //
 // Units, so the numbers make sense:
-//   - "seconds" are simulation seconds. A day is 600 of them at 1×, so one second is about 2.4
-//     in-game minutes, and an in-game hour is 25 seconds.
+//   - "seconds" are simulation seconds. A day is 1,920 of them at 1×, so one second is 45 in-game
+//     seconds, and an in-game hour is 80 seconds. Quick actions (a swing, a search) stay in plain
+//     seconds; anything meant as part of the day is in hours or beats so it follows the clock.
 //   - "beats" are a sixtieth of a day (about 24 in-game minutes). Needs, infection and crops are
 //     paced in beats, so 1 point per beat is 60 points a day.
 //   - "hours" are hours on the in-game clock (0 to 24).
@@ -136,6 +137,8 @@ const RULES = {
     checkRange: 7, // tiles: how close a "sick" stranger must be to go and help
     workStart: 9, // hours: work starts (only before people know the truth)
     workEnd: 17, // hours: work ends
+    workSetOff: 1, // hours: they set off this long before work starts
+    workStay: 0.9, // weight of staying put at work until the day is done (beats visiting, chores)
     work: 0.24, // weight of going to work
     visitFriendTrust: 55, // trust needed to drop round to someone's house
     visitFriendChance: 0.7, // chance a visit is to a friend's home rather than the mall
@@ -176,7 +179,7 @@ const RULES = {
     homeDay: 0.2, // ...and at other times
     homeFor: [6, 14], // seconds spent on something at home
     homeRemarkChance: 0.35, // chance of saying something about it
-    workFor: [12, 24], // seconds spent at work before rethinking
+    workFor: [12, 24], // seconds at work before rethinking (they usually stay: see workStay)
     visitFor: [4, 8], // seconds before rethinking after arriving on a visit
     patrol: 0.12, // weight of wandering about (the fallback)
     patrolRange: 8, // tiles: how far a wander goes
@@ -562,7 +565,7 @@ const RULES = {
 
   // ---- The ward alarm: staff on shift noticing a patient who got back up (src/sim/wards.js) ----
   wards: {
-    realiseAfter: [3, 7], // seconds (an in-game hour is 25) before the nurse who goes over realises...
+    realiseAfter: [10, 22], // seconds (an in-game hour is 80) before the nurse who goes over realises...
     nightSlower: 1.6, // ...this many times longer in the dark
     closeUp: 1.6, // tiles: it sinks in at once if the patient is moving and this close
     heardWithin: 12, // tiles: named survivors outside the building this close hear the shouting
@@ -696,7 +699,7 @@ const RULES = {
     perPerception: 0.04, // taken off the chance for each point of perception above 5 (added below 5)
     most: 0.95, // the chance never goes above this
     // while confused
-    longest: 9, // seconds (an in-game hour is 25) before it sinks in, at the latest
+    longest: 29, // seconds (an in-game hour is 80) before it sinks in, at the latest
     familyLongest: 25, // ...for family and friends (about an in-game hour)
     denial: 0.35, // family and friends realise this much more slowly
     // what a confused family member or friend tries (weights, picked by who they are)
@@ -1146,7 +1149,7 @@ const RULES = {
   // These only change what gets written down, never what anyone does.
   journal: {
     keep: 600, // entries kept per person; the oldest drop off after this
-    repeatGap: 25, // seconds (an in-game hour is 25): the same thing about the same person isn't noted again sooner
+    repeatGap: 80, // seconds (an in-game hour is 80): the same thing about the same person isn't noted again sooner
     starvingAt: 85, // hunger or thirst this high gets a line...
     fedAt: 40, // ...and another once it's back down to this
     terrifiedAt: 85, // fear this high gets a line...

@@ -39,7 +39,7 @@ const V = {
   logDirty: true,
   running: true,
   ended: false,
-  spIdx: 0,
+  spIdx: 2, // opens at 4x: a day takes about 8 minutes
   dropMode: false,
   onReset: null,
   onFrame: null,
