@@ -819,8 +819,8 @@ const RULES = {
     perception: [1, 10], // how much they notice about the people around them (spotting a hidden bite)
     stubbornness: [1, 10], // how hard they dig their heels in once they've made up their mind (going to hospital)
     persuasion: [1, 10], // how good they are at talking people round (getting someone to hospital)
-    nerve: [1, 10], // how steady they stay when it's frightening (stored, for Values and mood)
-    bravery: [1, 10], // how willing they are to walk into danger (stored, for Leaders and group runs)
+    nerve: [1, 10], // how steady they stay when it's frightening (see nerveFx below)
+    bravery: [1, 10], // how willing they are to walk into danger (see braveryFx below)
     wits: [1, 10], // how quickly they read a situation (stored, for Rumours)
     resolve: [1, 10], // how long they keep going when things are grim (stored, for Values and mood)
     leadership: [1, 10], // how readily others follow them (stored, for Leaders)
@@ -832,6 +832,25 @@ const RULES = {
     ageShift: {
       child: { nerve: -2, wits: -2, leadership: -3, resolve: -1, temper: 1 },
       elderly: { wits: 1, resolve: 2, leadership: 1, temper: -1, nerve: 1 },
+    },
+    // nerve: how steady they stay. Ordinary is 5.5; each point either side moves these
+    nerveFx: {
+      fearPer: 0.08, // fear builds this much faster per point below ordinary (slower above)
+      steadyPer: 0.05, // aim and blows land this much better per point above ordinary (worse below)
+      freezeBelow: 4.5, // nerve under this can freeze when the dead come within running distance...
+      freezePer: 0.1, // ...a chance of this per point under it (more when already frightened)...
+      freezeFor: [1.5, 4], // ...rooted to the spot for this many seconds...
+      freezeGap: 90, // ...and not again for this many seconds
+      pressurePer: 0.12, // when terrified, work (first aid, barricades, searching) goes this much worse per point below ordinary
+      muddlePer: 0.15, // when terrified, how wildly they weigh their options, per point below ordinary
+      dreadPer: 0.08, // what they dread climbs this much higher per point below ordinary (lower above)
+    },
+    // bravery: how willing they are to walk towards danger. Ordinary is 5.5
+    braveryFx: {
+      fleePer: 0.07, // they run this much sooner per point below ordinary (stand their ground longer above)
+      helpPer: 0.15, // going to help, or running in to pull someone free, is this much likelier per point above
+      helpUnarmedFrom: 7, // bravery this high goes to help someone even without a gun (like the Brave trait)
+      trait: 3, // the Brave trait adds this much bravery, Cowardly takes it away
     },
     // how these change decisions
     shareSelfPres: 0.07, // willingness to share, per point of self-preservation below/above ordinary (5.5)

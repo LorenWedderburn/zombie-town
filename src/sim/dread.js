@@ -63,7 +63,16 @@ function worry(s) {
 // Called every tick for each survivor, after their own update.
 function dreadTick(s) {
   if (s.dread == null) s.dread = 0;
-  const [w, why, o] = worry(s);
+  const [w0, why, o] = worry(s);
+  // the jumpy dread more than the steady (nerve)
+  const w = Math.min(
+    D.most,
+    w0 *
+      Math.max(
+        0.4,
+        1 + (5.5 - (s.nerve ?? 5.5)) * RULES.character.nerveFx.dreadPer,
+      ),
+  );
   let d = s.dread;
   if (d < w) d = Math.min(w, d + (D.climbPerHour / HOUR) * DT);
   else

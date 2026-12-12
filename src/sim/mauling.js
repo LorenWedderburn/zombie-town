@@ -12,6 +12,7 @@
 //
 // Light detail (once Session 7 exists): only named survivors are pinned and rescued; townsfolk are
 // bitten as before.
+import { helpBravery } from "./character.js";
 import { G } from "../state.js";
 import { DT, dist, pick, ti } from "../core.js";
 import { bfs, each, follow, los, slide } from "./movement.js";
@@ -93,6 +94,7 @@ function callForHelp(v) {
       (has(s, "Brave") ? R.rescueBrave : 0) +
       (s.gun && s.inv.ammo > 0 ? R.rescueArmed : 0);
     if (has(s, "Cowardly")) go *= R.rescueCowardly;
+    go *= helpBravery(s);
     if (random() < go) {
       s.rescuing = v;
       s.goal = null;

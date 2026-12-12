@@ -1,5 +1,13 @@
 // Per-tick survivor update: needs, combat, fleeing, sleeping, following goals.
-import { practise, skillMul } from "./character.js";
+import {
+  fearMul,
+  fleeBravery,
+  freezes,
+  practise,
+  pressureMul,
+  skillMul,
+  steadyMul,
+} from "./character.js";
 import { weaponMul, wearWeapon } from "./weapons.js";
 import { weapon } from "./items.js";
 import { G } from "../state.js";
@@ -123,7 +131,8 @@ function survivor(s, night) {
       s.hp +
         (has(s, "Medic") ? RULES.traits.Medic.bandage : RULES.healing.bandage) *
           healMul(s) *
-          skillMul(s, "medicine"),
+          skillMul(s, "medicine") *
+          pressureMul(s),
     );
     practise(s, "medicine");
     say(s, "Patched myself up.");
@@ -172,12 +181,22 @@ function survivor(s, night) {
   const count = n && kn < 2 ? crowd(s, sight) : 1;
   s.fear = clamp(
     s.fear +
-      (n ? RULES.fear.rise * fearRate(s, kn, count) : -RULES.fear.fall) * DT,
+      (n
+        ? RULES.fear.rise * fearRate(s, kn, count) * fearMul(s)
+        : -RULES.fear.fall) *
+        DT,
     0,
     100,
   );
   missingTick(s);
   if (!n) s.conf = null;
+  // frozen with fear: rooted to the spot, whatever is coming
+  if (s.frozen > 0) {
+    s.frozen -= DT;
+    s.status = "Frozen";
+    if (s.thT <= 0) say(s, pick(["I can't... I can't move.", "No, no, no..."]));
+    return;
+  }
   // the first sight of someone: maybe confusion, not flight (see encounters.js)
   if (n && firstLook(s, n, kn)) return;
   if (n && kn < 2) {
@@ -199,7 +218,7 @@ function survivor(s, night) {
       s.inv.ammo--;
       noise(s.x, s.y, "gun", s);
       G.shots.push({ x1: s.x, y1: s.y, x2: z.x, y2: z.y, l: 0.2 });
-      if (random() < RULES.combat.panicShotHit * shotMul(s)) {
+      if (random() < RULES.combat.panicShotHit * shotMul(s) * steadyMul(s)) {
         z.dead = true;
         G.kills++;
         G.killsGun++;
@@ -208,8 +227,9 @@ function survivor(s, night) {
         learn(s, RULES.combat.panicKillLearn);
       }
     }
-    const fl = fleeAt(kn, count);
+    const fl = fleeAt(kn, count) * fleeBravery(s);
     if (d < fl && !s.busy && !(s.goal && s.goal.kind === "check")) {
+      if (freezes(s)) return;
       s.a = Math.atan2(s.y - z.y, s.x - z.x) + rnd(-0.4, 0.4);
       slide(
         s,
@@ -282,6 +302,7 @@ function survivor(s, night) {
           (has(s, "Ex-cop") ? RULES.traits["Ex-cop"].shotHit : 0) +
           (believes(s, "head") ? RULES.knowledge.headShot : 0)) *
           shotMul(s) *
+          steadyMul(s) *
           skillMul(s, "firearms")
       ) {
         practise(s, "firearms");
@@ -305,6 +326,7 @@ function survivor(s, night) {
           ? RULES.traits.Brave.punchKill
           : RULES.combat.punchKill) *
           fightMul(s) *
+          steadyMul(s) *
           weaponMul(s) *
           skillMul(s, "melee") *
           (believes(s, "head")
@@ -330,10 +352,11 @@ function survivor(s, night) {
           : RULES.combat.fleeUnarmed
         : RULES.combat.fleeArmed;
     if (
-      d < flee &&
+      d < flee * fleeBravery(s) &&
       !s.busy &&
       !(s.goal && s.goal.kind === "help" && d > RULES.combat.helpHoldGround)
     ) {
+      if (freezes(s)) return;
       s.a = Math.atan2(s.y - z.y, s.x - z.x) + rnd(-0.4, 0.4);
       slide(
         s,

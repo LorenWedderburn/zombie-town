@@ -1,5 +1,5 @@
 // Sharing, refusing, bandaging, stealing, warnings, rescues and grief.
-import { inCircle, practise, skillMul } from "./character.js";
+import { inCircle, practise, pressureMul, skillMul } from "./character.js";
 import { G } from "../state.js";
 import { TS, dist, pick, rnd } from "../core.js";
 import { learn, report, witness } from "./awareness.js";
@@ -92,7 +92,8 @@ function bandage(s, o) {
     o.hp +
       (has(s, "Medic") ? RULES.traits.Medic.bandage : RULES.healing.bandage) *
         healMul(o) *
-        skillMul(s, "medicine"),
+        skillMul(s, "medicine") *
+        pressureMul(s),
   );
   practise(s, "medicine");
   trust(o, s, RULES.trust.bandageReceiver);

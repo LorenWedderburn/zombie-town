@@ -2,8 +2,13 @@
 //
 // Attributes run 1 to 10 and barely change. The physical ones live in body.js; the rest are here.
 // Some already drive decisions (honesty, self-preservation, perception, stubbornness, persuasion,
-// temper, circle of care); the others (nerve, bravery, wits, resolve, leadership) are stored and
-// shown, ready for the sessions that use them.
+// temper, circle of care, nerve, bravery); the others (wits, resolve, leadership) are stored and
+// shown, ready for the sessions that use them (wits already shapes the strange days' morning choices).
+//
+// Nerve is how steady someone stays: fear and dread build faster in the jumpy, they can freeze when
+// the dead get close, their aim and blows suffer, they fumble work under pressure (first aid,
+// barricades, searching) and their choices go wild when they're frightened. Bravery is how willing they are to walk towards
+// danger: the brave stand their ground longer and go to help others; the timid run sooner.
 //
 // The circle of care says whose survival someone counts alongside their own: just themselves,
 // family, friends too, anyone they know, or everyone. With self-preservation it replaces the old
@@ -18,7 +23,7 @@
 import { RULES } from "../rules.js";
 import { G } from "../state.js";
 import { random } from "../rng.js";
-import { clamp, ri } from "../core.js";
+import { clamp, ri, rnd } from "../core.js";
 import { log } from "./time.js";
 
 const C = RULES.character,
@@ -95,6 +100,12 @@ function giveCharacter(s) {
     if (s[k] == null) s[k] = ri(...C[k]);
     s[k] = clamp(s[k] + (sh[k] || 0), 1, 10);
   }
+  // the Brave and Cowardly traits tip bravery their way
+  const tr = s.traits || [];
+  if (tr.includes("Brave"))
+    s.bravery = clamp(s.bravery + C.braveryFx.trait, 1, 10);
+  if (tr.includes("Cowardly"))
+    s.bravery = clamp(s.bravery - C.braveryFx.trait, 1, 10);
   let r = random(),
     c = 0;
   while (c < 4 && (r -= C.circleWeights[c]) >= 0) c++;
@@ -184,8 +195,56 @@ const topSkills = (s) =>
         .map((k) => SKILLWORD[k])
     : [];
 
+// how much more (above 1) or less a frightened moment gets to them, by nerve
+const fearMul = (s) =>
+  Math.max(0.3, 1 + (5.5 - (s.nerve ?? 5.5)) * C.nerveFx.fearPer);
+// steadiness of hand: aim and blows, by nerve
+const steadyMul = (s) =>
+  Math.max(0.5, 1 + ((s.nerve ?? 5.5) - 5.5) * C.nerveFx.steadyPer);
+// how much sooner (above 1) or later they run from the dead, by bravery
+const fleeBravery = (s) =>
+  Math.max(0.5, 1 + (5.5 - (s.bravery ?? 5.5)) * C.braveryFx.fleePer);
+// how much likelier (above 1) they are to go towards danger to help someone, by bravery
+const helpBravery = (s) =>
+  Math.max(0.2, 1 + ((s.bravery ?? 5.5) - 5.5) * C.braveryFx.helpPer);
+// working under pressure (first aid, barricading, searching): frightened people with little nerve
+// fumble; steady ones keep their hands working, even a little sharper
+const pressureMul = (s) =>
+  clamp(
+    1 -
+      ((s.fear || 0) / 100) * (5.5 - (s.nerve ?? 5.5)) * C.nerveFx.pressurePer,
+    0.4,
+    1.15,
+  );
+// how wild their choices go when frightened: 0 for the steady
+const panicMuddle = (s) =>
+  Math.max(
+    0,
+    ((s.fear || 0) / 100) * (5.5 - (s.nerve ?? 5.5)) * C.nerveFx.muddlePer,
+  );
+// the jumpy can freeze when the dead come close: true if they do now
+function freezes(s) {
+  const N = C.nerveFx,
+    nv = s.nerve ?? 5.5;
+  if (nv >= N.freezeBelow || G.clock < (s.frozeAt ?? -1e9) + N.freezeGap)
+    return false;
+  if (random() >= (N.freezeBelow - nv) * N.freezePer * (0.5 + s.fear / 100))
+    return false;
+  s.frozeAt = G.clock;
+  s.frozen = rnd(...N.freezeFor);
+  log(s, `${s.first} froze, unable to move.`, 0, "froze");
+  return true;
+}
+
 export {
   ATTRS,
+  fearMul,
+  steadyMul,
+  fleeBravery,
+  helpBravery,
+  freezes,
+  pressureMul,
+  panicMuddle,
   SKILLS,
   SKILLWORD,
   CIRCLES,

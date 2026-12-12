@@ -3,7 +3,14 @@ import { bodyNear, bodyWeight, searchBody } from "./dead.js";
 import { andList, listOf, searchFor, toOpen } from "./items.js";
 import { bedtimeNow } from "./sleep.js";
 import { LABEL, recordChoices } from "./choices.js";
-import { inCircle, practise, skillMul } from "./character.js";
+import {
+  helpBravery,
+  inCircle,
+  panicMuddle,
+  pressureMul,
+  practise,
+  skillMul,
+} from "./character.js";
 import { regroup, sound } from "./sounds.js";
 import { G } from "../state.js";
 import { H, W, clamp, dist, pick, rnd, ti } from "../core.js";
@@ -431,6 +438,7 @@ function think(s) {
       !leaveBehind(s, o, "help") &&
       ((s.gun && s.inv.ammo > 0) ||
         has(s, "Brave") ||
+        (s.bravery ?? 5) >= RULES.character.braveryFx.helpUnarmedFrom ||
         remembers(s, o, "saved")) &&
       zNear(o.x, o.y, 4) > 0
     )
@@ -441,7 +449,8 @@ function think(s) {
           (remembers(s, o, "saved") ? RULES.memories.savedHelp : 1) *
           (r / 100) *
           RULES.decisions.help *
-          (has(s, "Cowardly") ? RULES.traits.Cowardly.help : 1),
+          (has(s, "Cowardly") ? RULES.traits.Cowardly.help : 1) *
+          helpBravery(s),
       });
     if (
       d < RULES.decisions.healRange &&
@@ -668,6 +677,9 @@ function think(s) {
       }
     }
   }
+  // under pressure the jumpy don't think straight: their choices go a bit wild (nerve)
+  const muddle = panicMuddle(s);
+  if (muddle > 0) for (const p of opts) p.v *= 1 + (random() * 2 - 1) * muddle;
   if (!s.isle) opts.sort((a, b) => b.v - a.v);
   const o = opts[0];
   if (far)
@@ -1090,7 +1102,9 @@ function finish(s) {
         ? RULES.traits.Scavenger.haul
         : field && has(s, "Farmer")
           ? RULES.traits.Farmer.harvest
-          : 1) * skillMul(s, field ? "farming" : "scavenging");
+          : 1) *
+      skillMul(s, field ? "farming" : "scavenging") *
+      pressureMul(s);
   let got = "",
     item = null,
     left = null;
@@ -1170,7 +1184,8 @@ function finish(s) {
     if (b.bar < 100) {
       b.bar = Math.min(
         100,
-        b.bar + RULES.searching.doorBoard * skillMul(s, "carpentry"),
+        b.bar +
+          RULES.searching.doorBoard * skillMul(s, "carpentry") * pressureMul(s),
       );
       practise(s, "carpentry");
       log(s, `${s.first} boarded up the doors at ${b.name}.`, 0, "fortify");
