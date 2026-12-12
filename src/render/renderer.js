@@ -203,6 +203,21 @@ function render() {
     ctx.clearRect(0, 0, w, h);
   } else drawBase(ox, oy, vw, vh, k, w, h, X, Y);
   for (const v of V.cars) drawVehicle(v, X, Y, k, 0);
+  // rowing boats: a little wooden hull on the water
+  for (const b of V.boats) {
+    const bx = X(b.x),
+      by = Y(b.y),
+      bw = Math.max(3, k * 0.9),
+      bh = Math.max(2, k * 0.45);
+    ctx.fillStyle = "#7a5530";
+    ctx.beginPath();
+    ctx.ellipse(bx, by, bw, bh, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = "#a57a48";
+    ctx.beginPath();
+    ctx.ellipse(bx, by, bw * 0.7, bh * 0.55, 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
   if (d > 0) {
     if (!gpu.ready) {
       ctx.fillStyle = `rgba(8,14,40,${d * 0.5})`;

@@ -846,6 +846,8 @@ const RULES = {
   skills: {
     start: [0, 2], // everyone starts with a little of everything (children: none of the dangerous ones)
     jobBoost: 4, // a job or trait that uses a skill adds about this much
+    rowedChance: 0.3, // share of people who have rowed before...
+    rowedBoost: [2, 5], // ...and how much rowing that gives them
     elderlyBoost: [1, 3], // the elderly bring extra in two of cooking, carpentry, farming, medicine and mechanics
     gain: 0.15, // skill gained each time it's used successfully
     milestones: [4, 6, 8], // log a line when a skill passes these
@@ -1065,6 +1067,24 @@ const RULES = {
     thinMost: 0.65, // ...up to this share of them at the very edge
     thinCell: 16, // tiles: the size of each patch
     fill: 1, // how many shops, streets and estates the town gets for its size (1 is as tuned)
+  },
+  // ---- Rowing boats and the island in the lake (src/sim/boats.js) ----
+  boats: {
+    count: 2, // rowing boats tied up at the boathouse jetty
+    clumsyBelow: 3, // rowing skill below this and the boat can barely be handled...
+    clumsySpeed: 0.3, // ...crawling along at this many tiles a second...
+    clumsyStall: 0.35, // ...and losing way this share of the time
+    speed: 0.5, // tiles a second for a rower at the clumsy line...
+    perSkill: 0.12, // ...and this much faster for each point of skill above it
+    reach: 120, // tiles: how far a crossing may wander
+    walkReach: 30, // tiles: the last stretch on foot to a boat
+    knownWithin: 250, // tiles: people living this close to the boathouse know about the island...
+    knownChance: 0.3, // ...as do this share of everyone else
+    choose: 1.25, // weight of making for the island once frightened (compare RULES.holeUp.seekShelter: 1)...
+    considerWithin: 200, // tiles: only those this close to the boathouse think of it
+    perTile: 0.0015, // ...less this much for every tile they are from the boathouse
+    room: 6, // the hut holds at most this many
+    leaveFor: 0.5, // someone on the island only rows back for something weighing at least this
   },
   // the industrial park: its own road off a main road, out towards the edge of town
   industrialPark: {

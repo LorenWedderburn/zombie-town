@@ -57,6 +57,7 @@ import {
 import { grudge, knock, leaveBehind, tookLast } from "./grudges.js";
 import { persuade } from "./sickness.js";
 import { canTake, capacity, isChild, load, tooFar } from "./body.js";
+import { boatAt, boathouse, hut, islandCrowd, knowsIsland } from "./boats.js";
 
 const TH = {
   food: [
@@ -122,6 +123,11 @@ const TH = {
     "{p} looks terrible. I'm taking care of them.",
     "Hold on, {p}. I've got you.",
   ],
+  island: [
+    "The island. They can't swim. {p}, now.",
+    "There's boats at {p}. Out to the island.",
+  ],
+  ashore: ["Can't stay out here for ever.", "We need things. Back across."],
   shelter: [
     "Inside. Now. {p}, anywhere.",
     "Not going back out there. {p} will have to do.",
@@ -158,6 +164,8 @@ const GL = {
   care: "Going to look after",
   carry: "Helping",
   shelter: "Taking shelter",
+  island: "Making for the boats",
+  ashore: "Rowing back from the island",
 };
 const LOOT = ["food", "water", "meds", "arm", "planks"];
 const canUse = (s, l) =>
@@ -613,7 +621,43 @@ function think(s) {
   if (scared && hereL(s) === hv)
     opts.push({ kind: "patrol", b: hv, v: RULES.decisions.patrol });
   else opts.push({ kind: "patrol", v: RULES.decisions.patrol });
-  opts.sort((a, b) => b.v - a.v);
+  // the island in the lake (boats.js): a refuge the dead can't reach, for those who know of it and
+  // can get a boat; once there, they can only leave if a boat is moored at the island
+  if (G.LAKE) {
+    const isle = hut();
+    if (
+      !s.isle &&
+      scared &&
+      kn >= 1 &&
+      knowsIsland(s) &&
+      boatAt("jetty") &&
+      islandCrowd() < RULES.boats.room &&
+      Math.hypot(boathouse().cx - s.x, boathouse().cy - s.y) <
+        RULES.boats.considerWithin
+    )
+      opts.push({
+        kind: "island",
+        b: boathouse(),
+        v:
+          (RULES.boats.choose -
+            Math.hypot(boathouse().cx - s.x, boathouse().cy - s.y) *
+              RULES.boats.perTile) *
+          (kn === 2 ? 1 : 0.6),
+      });
+    if (s.isle) {
+      const here = (o) => (o.b ? o.b === isle : !o.p);
+      opts.sort((a, b) => b.v - a.v);
+      if (!here(opts[0])) {
+        if (boatAt("island") && opts[0].v >= RULES.boats.leaveFor)
+          opts.unshift({ kind: "ashore", v: opts[0].v });
+        else {
+          const i = opts.findIndex(here);
+          if (i > 0) opts.unshift(opts.splice(i, 1)[0]);
+        }
+      }
+    }
+  }
+  if (!s.isle) opts.sort((a, b) => b.v - a.v);
   const o = opts[0];
   if (far)
     ruled.push({
@@ -643,6 +687,13 @@ function think(s) {
   s.goal = o;
   s.sleeping = false;
   s.drive = null;
+  if (o.kind === "ashore") {
+    const t = G.LAKE.isle[0];
+    s.path =
+      bfs(s.x, s.y, (c) => c === t, undefined, RULES.boats.walkReach) || [];
+    s.status = "Heading down to the boat";
+    return;
+  }
   if (o.b) {
     const t =
       o.kind === "home"
@@ -663,7 +714,7 @@ function think(s) {
       gx = clamp(Math.floor(s.x + rnd(-pr, pr)), 1, W - 2),
       gy = clamp(Math.floor(s.y + rnd(-pr, pr)), 1, H - 2),
       gi = gy * W + gx;
-    s.path = bfs(s.x, s.y, (c) => c === gi) || [];
+    s.path = bfs(s.x, s.y, (c) => c === gi, undefined, pr * 2) || [];
   }
   if (!s.path) {
     if (o.b) {

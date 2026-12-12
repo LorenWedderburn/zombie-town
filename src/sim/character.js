@@ -47,6 +47,7 @@ const SKILLS = [
   "cooking",
   "scavenging",
   "driving",
+  "rowing",
 ];
 const SKILLWORD = {
   sneaking: "sneaking about",
@@ -59,6 +60,7 @@ const SKILLWORD = {
   cooking: "cooking",
   scavenging: "scavenging",
   driving: "driving",
+  rowing: "rowing",
 };
 const CIRCLES = [
   "Themselves",
@@ -82,7 +84,7 @@ const TRAITSKILL = {
   "Ex-cop": ["firearms", "melee", "driving"],
   Farmer: ["farming"],
   Scavenger: ["scavenging", "sneaking"],
-  Athlete: ["melee"],
+  Athlete: ["melee", "rowing"],
   Brave: ["melee"],
 };
 
@@ -105,6 +107,8 @@ function giveCharacter(s) {
         ? 0
         : ri(...K.start);
   if (!child) s.skills.driving += ri(1, 4);
+  // some have rowed before: holidays, a club, a dad with a boat
+  if (random() < K.rowedChance) s.skills.rowing += ri(...K.rowedBoost);
   const boost = (k) =>
     (s.skills[k] = Math.min(10, s.skills[k] + K.jobBoost + ri(-1, 1)));
   for (const [re, k] of JOBSKILL) if (re.test(s.jobTitle || "")) boost(k);

@@ -52,6 +52,7 @@ import { sleepTick, slept, stirs } from "./sleep.js";
 import { pinnedTick, rescueTick } from "./mauling.js";
 import { believes } from "./knowledge.js";
 import { remember } from "./memories.js";
+import { boatGoal, rowTick } from "./boats.js";
 
 function survivor(s, night) {
   const dd = DT / TS;
@@ -139,6 +140,11 @@ function survivor(s, night) {
   // held down by the dead, or running in to pull someone out (mauling.js)
   if (pinnedTick(s)) return;
   if (s.type !== "s") return;
+  // out on the lake in a rowing boat (boats.js)
+  if (rowTick(s)) {
+    if (s.thT > 0) s.thT -= DT;
+    return;
+  }
   if (rescueTick(s)) return;
   if (s.thT > 0) s.thT -= DT;
   sleepTick(s, DT); // habits that get them up in the night (sleep.js)
@@ -517,6 +523,7 @@ function survivor(s, night) {
         walkMul(s) *
         walkPace(s),
     );
+    if (done && boatGoal(s)) return;
     if (done && s.goal.b && inL(s, s.goal.b)) arrive(s);
     else if (done && s.goal.p) s.thinkT = 0.4;
     else if (done) {

@@ -279,6 +279,7 @@ const PUBS = [
 const LAKE = new Set(); // lake tiles: later roads go round, not across
 function lake(river, cx, cy) {
   LAKE.clear();
+  G.LAKE = null;
   const R = 20;
   let best = null,
     bs = 1e9;
@@ -328,7 +329,10 @@ function lake(river, cx, cy) {
       if ((x - ix) ** 2 + (y - iy) ** 2 <= 50 && map[y * W + x] === WATER)
         set(x, y, GRASS);
   const hut = building("hut", ix - 2, iy - 2, 5, 5, "lake", false, null);
-  if (hut) hut.name = hut.base = "Island hut";
+  if (hut) {
+    hut.name = hut.base = "Island hut";
+    hut.island = 1; // only reached by boat (boats.js)
+  }
   for (let y = iy - 8; y <= iy + 8; y++)
     for (let x = ix - 8; x <= ix + 8; x++)
       if (map[y * W + x] === GRASS && random() < 0.4) {
@@ -337,35 +341,6 @@ function lake(river, cx, cy) {
           if (map[(y + dy) * W + x + dx] === DOOR) byDoor = true;
         if (!byDoor) set(x, y, TREE);
       }
-  // a footbridge from the hut's door to the nearest dry land
-  const door = hut && hut.doors[0];
-  if (door) {
-    let bd = null;
-    for (const [dx, dy] of D4) {
-      let x = door[0] + dx,
-        y = door[1] + dy,
-        n = 0;
-      while (n < 30 && map[y * W + x] !== WALL) {
-        const t = map[y * W + x];
-        if (t === GRASS && n > 6) break;
-        x += dx;
-        y += dy;
-        n++;
-      }
-      if (n < 30 && map[y * W + x] === GRASS && (!bd || n < bd[2]))
-        bd = [dx, dy, n];
-    }
-    if (bd) {
-      let x = door[0] + bd[0],
-        y = door[1] + bd[1];
-      for (let k = 0; k <= bd[2]; k++) {
-        const t = map[y * W + x];
-        if (t === WATER || t === GRASS || t === TREE) set(x, y, PAVE);
-        x += bd[0];
-        y += bd[1];
-      }
-    }
-  }
   // the boathouse: on the bank facing the town, with a path to the nearest road
   let spot = null,
     sd = 1e9;
@@ -396,8 +371,49 @@ function lake(river, cx, cy) {
         );
       if (p)
         for (const c of p) if (map[c] === GRASS) set(c % W, (c / W) | 0, PAVE);
+      // the jetty by the boathouse where the rowing boats are tied up, and a landing on the island
+      const jetty = landing(b.cx, b.cy, 6, false),
+        isle = hut && landing(hut.cx, hut.cy, 9, true);
+      if (jetty && isle) {
+        set(jetty[0] % W, (jetty[0] / W) | 0, PAVE);
+        // a clear way from the island landing to the hut door
+        const d = hut.doors[0],
+          p2 =
+            d &&
+            bfs(
+              isle[0] % W,
+              (isle[0] / W) | 0,
+              (c) => c === d[1] * W + d[0],
+              (c) => map[c] === GRASS || map[c] === TREE || map[c] === DOOR,
+              12,
+            );
+        if (p2)
+          for (const c of p2)
+            if (map[c] === TREE) set(c % W, (c / W) | 0, GRASS);
+        G.LAKE = { hut: hut.id, house: b.id, jetty, isle };
+      }
     }
   }
+}
+// a dry tile right by the water near (x, y), and the water tile beside it: [land, water]
+function landing(x, y, r, grassOnly) {
+  let best = null,
+    bd = 1e9;
+  for (let yy = Math.floor(y - r); yy <= y + r; yy++)
+    for (let xx = Math.floor(x - r); xx <= x + r; xx++) {
+      const i = yy * W + xx,
+        t = map[i];
+      if (bid[i] >= 0 || !(t === GRASS || (!grassOnly && t === PAVE))) continue;
+      for (const d of [1, -1, W, -W])
+        if (map[i + d] === WATER) {
+          const dd = Math.hypot(xx - x, yy - y);
+          if (dd < bd) {
+            bd = dd;
+            best = [i, i + d];
+          }
+        }
+    }
+  return best;
 }
 
 // the row the railway runs along at column x
@@ -690,7 +706,12 @@ function reconnect() {
   };
   flood([Math.floor(G.MR.cy) * W + Math.floor(G.MR.cx)]);
   for (const l of G.L) {
-    if (!l.doors.length || l.doors.some(([x, y]) => seen[y * W + x])) continue;
+    if (
+      l.island ||
+      !l.doors.length ||
+      l.doors.some(([x, y]) => seen[y * W + x])
+    )
+      continue;
     prev.fill(-2);
     let h = 0,
       t = 0,

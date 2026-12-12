@@ -25,6 +25,7 @@ import {
 import { log, say } from "./time.js";
 import { spawnVehicles } from "./vehicles.js";
 import { genTown } from "../world/generate.js";
+import { setupBoats } from "./boats.js";
 import { KIND } from "../world/locations.js";
 import { resetDetail } from "./detail.js";
 import { townBody } from "./body.js";
@@ -37,6 +38,7 @@ function reset(townSeed, runSeed, replay = []) {
   G.runSeed = runSeed;
   useTownSeed(townSeed);
   genTown();
+  setupBoats();
   useRunSeed(runSeed);
   G.tick = 0;
   G.pending = [];

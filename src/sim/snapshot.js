@@ -175,6 +175,7 @@ function frameView(selId, wantSlow) {
       driver: !!v.driver,
     })),
     shots: G.shots.map(plain),
+    boats: (G.boats || []).map((b) => ({ x: b.x, y: b.y, rowing: !!b.user })),
     bars: G.L.map((l) => l.bar || 0),
     S: G.S.map((s) => ({
       x: s.x,

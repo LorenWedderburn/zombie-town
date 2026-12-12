@@ -530,6 +530,10 @@ function diaryDecide(s, o) {
     arm: b && `Want something to fight with. Trying ${b.name}.${risk}`,
     planks: b && `Need planks to board up. ${b.name} should have some.${risk}`,
     fortify: b && `Boarding up ${b.name}.`,
+    island:
+      b &&
+      `Making for the boats at the ${b.name}. The dead can't follow us onto the island.${risk}`,
+    ashore: `Can't stay on the island for ever. Rowing back across.`,
     guard: b && `Keeping watch at ${b.name} while the others sleep.`,
     heal: p && `${p.first} is hurt. Taking them a bandage.`,
     ask: p && `Going to ask ${p.first} for food. Hate asking.`,

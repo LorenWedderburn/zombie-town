@@ -29,6 +29,7 @@ const V = {
   at: 0,
   gap: 16,
   cars: [],
+  boats: [], // rowing boats on the lake (boats.js)
   shots: [],
   WIN: [],
   clock: 0,
@@ -167,6 +168,7 @@ function applyFrame(f) {
   V.dots = f.dots;
   if (f.folk) for (const p of f.folk) V.folk.set(p.id, p);
   V.cars = f.V;
+  V.boats = f.boats || [];
   V.shots = f.shots;
   f.bars.forEach((b, i) => {
     if (V.L[i]) V.L[i].bar = b;
