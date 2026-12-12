@@ -6,12 +6,11 @@ import { random } from "./rng.js";
 // The screen runs two simulation seconds per real second at 1x, so a day is 16 minutes at 1x and 8
 // at 2x, the speed a run opens at. Walking
 // speeds are in tiles per second, so a longer day means a walk across town eats less of the clock.
-const W = 840,
-  H = 320,
+const W = 700,
+  H = 600,
   T = 10,
   DAY = 1920,
   DT = 1 / 30,
-  TX = 360,
   TS = DAY / 60;
 const ROAD = 0,
   GRASS = 1,
@@ -28,6 +27,7 @@ const ROAD = 0,
   HEDGE = 12; // garden hedges and fences: like FENCE, but drawn as a hedge
 const map = new Uint8Array(W * H),
   bid = new Int16Array(W * H),
+  zone = new Uint8Array(W * H), // 1 inside the town (its sprawling edge is set by the map maker), 0 out in the countryside
   fb = new Uint8Array(W * H); // 1 where furniture blocks the way (shelves, counters: see furnish.js)
 const rnd = (a, b) => a + random() * (b - a),
   ri = (a, b) => Math.floor(rnd(a, b + 1)),
@@ -57,7 +57,6 @@ export {
   T,
   DAY,
   DT,
-  TX,
   TS,
   ROAD,
   GRASS,
@@ -73,6 +72,7 @@ export {
   WINDOW,
   HEDGE,
   map,
+  zone,
   fb,
   bid,
   rnd,

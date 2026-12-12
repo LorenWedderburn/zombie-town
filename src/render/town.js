@@ -13,13 +13,13 @@ import {
   T,
   TREE,
   HEDGE,
-  TX,
   W,
   WALL,
   WATER,
   WINDOW,
   bid,
   map,
+  zone,
 } from "../core.js";
 import { mulberry32 } from "../rng.js";
 import { KIND } from "../world/locations.js";
@@ -60,7 +60,7 @@ function paint(g, c, k) {
       const i = y * W + x,
         t = map[i],
         n = rand() * 10,
-        ctry = x >= TX;
+        ctry = !zone[i];
       let c;
       if (t === ROAD) c = ctry ? [96, 88, 72] : [56, 59, 64];
       else if (t === PAVE) c = [150, 146, 138];

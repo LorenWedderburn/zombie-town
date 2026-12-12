@@ -984,9 +984,9 @@ const RULES = {
   // ---- What kind of houses the town is built from (see src/world/generate.js) ----
   housing: {
     localPubs: 3, // pubs on side streets out in the estates (fewer if there's no room)
-    coreRadius: 30, // tiles from the market square: the old centre...
+    coreRadius: 40, // tiles from the market square: the old centre...
     coreTerraces: 0.6, // ...where this share of homes are terraces (the rest semis)
-    innerRadius: 70, // the inner suburbs, out to here...
+    innerRadius: 95, // the inner suburbs, out to here...
     innerTerraces: 0.12, // ...a few terraces...
     innerSemis: 0.45, // ...semis in pairs, and the rest detached
     outerSemis: 0.3, // further out: this share semis, the rest detached in their own gardens
@@ -1024,10 +1024,31 @@ const RULES = {
     patch: 28, // tiles: out in the countryside, woods and open ground alternate on about this scale...
     cover: 0.45, // ...and the higher this is (0 to 1), the less of it is woodland
   },
+  // the town's outline: a lumpy oval round the market square, off to one side of the map
+  townShape: {
+    x: [0.3, 0.4], // where the market square sits across the map (share of its width)...
+    y: [0.4, 0.55], // ...and down it
+    rx: 185, // tiles: the town's reach east-west...
+    ry: 165, // ...and north-south, before the lumps
+    lumps: [0.12, 0.08, 0.05], // how lumpy the edge is (bigger is more ragged)
+    ribbonReach: 1.35, // houses carry on along the main roads out to this many times the edge...
+    ribbonWidth: 9, // ...in a strip this many tiles either side
+    thinFrom: 0.75, // from this share of the way out, patches of the town are left as open land...
+    thinMost: 0.65, // ...up to this share of them at the very edge
+    thinCell: 16, // tiles: the size of each patch
+    fill: 1, // how many shops, streets and estates the town gets for its size (1 is as tuned)
+  },
+  // the industrial park: its own road off a main road, out towards the edge of town
+  industrialPark: {
+    from: 0.7, // it leaves the main road between this share of the way to the town's edge...
+    to: 0.95, // ...and this
+    length: 70, // tiles: how long the estate road is
+  },
   countryside: {
     cottages: 8, // cottages on their own along the country road (fewer if there's no room)
-    farms: [0.08, 0.26, 0.4, 0.58, 0.68, 0.8], // where farm lanes leave the country road, as a share of the way from town to the far edge
-    hollowFarm: 0.74, // Hollow Farm, with its column of fields
+    farms: 7, // farmsteads down lanes off the country roads (each with its own fields)
+    edgeHouses: 18, // big houses dotted along the roads just beyond the edge of town...
+    edgeReach: 0.3, // ...within this share of the way out along each road
     fieldEvery: 1100, // one try at a field per this many square tiles of countryside
     copseEvery: 1300, // one copse of trees per this many square tiles of countryside
   },

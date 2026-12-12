@@ -12,7 +12,6 @@ import {
   PAVE,
   ROAD,
   TREE,
-  TX,
   W,
   WALL,
   WATER,
@@ -22,6 +21,7 @@ import {
   clamp,
   dist,
   map,
+  zone,
   rnd,
   ti,
 } from "../core.js";
@@ -124,8 +124,10 @@ function blocked(a, x, y) {
 // where the outbreak starts: open ground well away from roads, so patient zero isn't run over in the first hour
 const quietSpot = () => {
   for (let k = 0; k < 400; k++) {
-    const [x, y] = outside(TX);
-    let ok = map[Math.floor(y) * W + Math.floor(x)] === GRASS;
+    const [x, y] = outside();
+    let ok =
+      map[Math.floor(y) * W + Math.floor(x)] === GRASS &&
+      zone[Math.floor(y) * W + Math.floor(x)];
     for (let dy = -5; ok && dy <= 5; dy++)
       for (let dx = -5; ok && dx <= 5; dx++) {
         const t =
@@ -137,7 +139,7 @@ const quietSpot = () => {
       }
     if (ok) return [x, y];
   }
-  return outside(TX);
+  return outside();
 };
 const outside = (mx = W) => {
   for (;;) {

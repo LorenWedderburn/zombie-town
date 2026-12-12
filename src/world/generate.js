@@ -12,7 +12,6 @@ import {
   RAIL,
   ROAD,
   TREE,
-  TX,
   W,
   WALL,
   WATER,
@@ -20,6 +19,7 @@ import {
   bid,
   clamp,
   map,
+  zone,
   pick,
   ri,
   rnd,
@@ -40,7 +40,7 @@ import { ENDING, FIRST, MAIN, TOWNS } from "./town-names.js";
 // An English market town grown the way real ones are: a market square with main roads winding out of it,
 // a partial ring road with roundabouts, a river with bridges and a railway with a station. Big landmarks
 // claim land first, then side streets, closes and cul-de-sacs branch off, and houses are built facing
-// the street (terraces near the centre, semis further out, detached on the edge). East of TX the high
+// the street (terraces near the centre, semis further out, detached on the edge). East of the town the high
 // street becomes a country road past a hamlet, farmsteads down lanes and Hollow Farm at the far end.
 const free = (x0, y0, w, h) => {
   if (x0 < 1 || y0 < 1 || x0 + w > W - 1 || y0 + h > H - 1) return false;
@@ -275,7 +275,12 @@ function lake(river, cx, cy) {
   let best = null,
     bs = 1e9;
   for (const [px, py] of river) {
-    if (px < R + 20 || px > TX - R - 20 || Math.hypot(px - cx, py - cy) < 60)
+    if (
+      !inZ(px, py) ||
+      !inZ(px - R, py) ||
+      !inZ(px + R, py) ||
+      Math.hypot(px - cx, py - cy) < 60
+    )
       continue;
     let roads = 0;
     for (let y = Math.floor(py - R - 4); y <= py + R + 4; y++)
@@ -433,9 +438,9 @@ function station(cx) {
 // Level crossings wherever a street comes up to the line on both sides.
 function crossings() {
   let last = -99;
-  for (let x = 2; x < TX - 2; x++) {
+  for (let x = 2; x < W - 2; x++) {
     const ry = railY(x);
-    if (ry < 4 || x - last < 14) continue;
+    if (ry < 4 || x - last < 14 || !inZ(x, ry)) continue;
     let n = -1,
       sth = -1;
     for (let d = 1; d <= 6; d++) {
@@ -471,6 +476,7 @@ function nameTown() {
   for (const rd of G.roads) {
     if (rd.name === "High Street") rd.street = "High Street";
     else if (rd.gated) rd.street = "The Paddocks";
+    else if (rd.works) rd.street = "Enterprise Way";
     else if (rd.country) rd.street = null;
     else if (rd.main && main.length)
       rd.street = main.splice(Math.floor(r() * main.length), 1)[0];
@@ -645,7 +651,7 @@ function woods() {
     if (map[i] !== GRASS || d < R.from) continue;
     const x = i % W,
       y = (i / W) | 0,
-      p = x < TX ? 1 : patch(x, y);
+      p = zone[i] ? 1 : patch(x, y);
     if (p && random() < p * Math.min(R.max, (d - R.from + 1) * R.ramp))
       set(i % W, (i / W) | 0, TREE);
   }
@@ -705,7 +711,93 @@ function reconnect() {
   }
 }
 
-const SCALE = (TX * H) / (128 * 128);
+let SCALE = 1,
+  ZN = 0; // tiles of town
+const inZ = (x, y) =>
+  x >= 0 &&
+  y >= 0 &&
+  x < W &&
+  y < H &&
+  zone[Math.floor(y) * W + Math.floor(x)] === 1;
+// The town's outline: a lumpy oval round the market square, set off to one side of the map, plus
+// ribbons of houses along the main roads out. Everything outside it is countryside.
+function townShape(cx, cy) {
+  const T = RULES.townShape,
+    ph = [rnd(0, 7), rnd(0, 7), rnd(0, 7)],
+    reach = (a) =>
+      1 +
+      T.lumps[0] * Math.sin(2 * a + ph[0]) +
+      T.lumps[1] * Math.sin(3 * a + ph[1]) +
+      T.lumps[2] * Math.sin(5 * a + ph[2]);
+  zone.fill(0);
+  for (let y = 4; y < H - 4; y++)
+    for (let x = 4; x < W - 4; x++) {
+      const dx = (x - cx) / T.rx,
+        dy = (y - cy) / T.ry;
+      if (Math.hypot(dx, dy) < reach(Math.atan2(dy, dx))) zone[y * W + x] = 1;
+    }
+  // towards the edge the town thins out: patches of it are left as fields and paddocks, more of them
+  // the further out, so the suburbs fray into countryside instead of stopping at a line
+  const C = T.thinCell;
+  for (let by = 0; by < H; by += C)
+    for (let bx = 0; bx < W; bx += C) {
+      const dx = (bx + C / 2 - cx) / T.rx,
+        dy = (by + C / 2 - cy) / T.ry,
+        rr = Math.hypot(dx, dy) / reach(Math.atan2(dy, dx));
+      if (
+        rr < T.thinFrom ||
+        random() > ((rr - T.thinFrom) / (1 - T.thinFrom)) * T.thinMost
+      )
+        continue;
+      for (let y = by; y < Math.min(H, by + C); y++)
+        for (let x = bx; x < Math.min(W, bx + C); x++) zone[y * W + x] = 0;
+    }
+  return reach;
+}
+// ribbons: houses carry on a way along the main roads beyond the edge
+function ribbons(cx, cy, reach, roads) {
+  const T = RULES.townShape;
+  for (const rd of roads)
+    for (const s of samples(rd)) {
+      const dx = (s.x - cx) / T.rx,
+        dy = (s.y - cy) / T.ry;
+      if (Math.hypot(dx, dy) > reach(Math.atan2(dy, dx)) * T.ribbonReach)
+        continue;
+      for (
+        let y = Math.floor(s.y - T.ribbonWidth);
+        y <= s.y + T.ribbonWidth;
+        y++
+      )
+        for (
+          let x = Math.floor(s.x - T.ribbonWidth);
+          x <= s.x + T.ribbonWidth;
+          x++
+        )
+          if (x > 3 && y > 3 && x < W - 4 && y < H - 4) zone[y * W + x] = 1;
+    }
+}
+// split each main road where it leaves the town: the part beyond is a country road
+function splitRoads() {
+  for (const rd of G.roads.slice()) {
+    if (!rd.main || rd.ring || rd.country) continue;
+    const i = rd.pts.findIndex(([x, y]) => !inZ(x, y));
+    if (i < 0) continue;
+    if (i === 0) {
+      rd.country = 1;
+      continue;
+    }
+    const out = rd.pts.slice(i - 1);
+    rd.pts = rd.pts.slice(0, i);
+    if (out.length > 1)
+      G.roads.push({
+        pts: out,
+        r: 1,
+        main: 1,
+        country: 1,
+        name: "country road",
+      });
+  }
+}
 function genTown() {
   FLOW.clear();
   map.fill(GRASS);
@@ -715,20 +807,22 @@ function genTown() {
   G.crossings = [];
   SAMP = [];
   G.MR2 = null;
-  const cx = Math.round(TX * 0.45),
-    cy = Math.round(H * 0.43);
+  const TS0 = RULES.townShape,
+    cx = Math.round(W * rnd(...TS0.x)),
+    cy = Math.round(H * rnd(...TS0.y));
   G.MR = { cx, cy };
+  const reach = townShape(cx, cy);
   // river and railway first, so roads crossing them make bridges and level crossings
   const river = wiggle(
     -2,
-    H * 0.7 + rnd(-4, 4),
+    cy + 95 + rnd(-6, 6),
     W + 2,
-    H * 0.64 + rnd(-4, 4),
+    cy + 80 + rnd(-6, 6),
     5,
     0.28,
   );
   paint(river, 3.2, WATER); // a fairly wide river: about 6 tiles bank to bank
-  const ry = H * 0.18 + rnd(-3, 3),
+  const ry = cy - 80 + rnd(-3, 3),
     rail = wiggle(-2, ry, W + 2, ry + rnd(-6, 6), 8, 0.05);
   paint(rail, 0.6, RAIL);
   // main roads out of the market square
@@ -739,14 +833,16 @@ function genTown() {
     return rd;
   };
   const hsY = cy + rnd(-8, 8);
-  const hs = add(wiggle(cx + 8, cy, TX, hsY, 6, 0.12), 1.5, {
+  // the high street runs east from the square to where the town ends, then on as the main road out
+  let hsEnd = cx + 20;
+  while (hsEnd < W - 10 && inZ(hsEnd, hsY)) hsEnd++;
+  hsEnd -= 4;
+  const hs = add(wiggle(cx + 8, cy, hsEnd, hsY, 6, 0.12), 1.5, {
     main: 1,
     name: "High Street",
   });
-  add(wiggle(TX, hsY, W + 2, H * rnd(0.4, 0.52), 7, 0.18), 1, {
+  add(wiggle(hsEnd, hsY, W + 2, hsY + rnd(-60, 60), 7, 0.18), 1, {
     main: 1,
-    country: 1,
-    name: "country road",
   });
   add(wiggle(cx - 8, cy, -2, cy + rnd(-12, 12), 6, 0.15), 1.5, { main: 1 });
   add(wiggle(cx, cy - 6, cx + rnd(-14, 14), -2, 6, 0.15), 1.5, { main: 1 });
@@ -762,7 +858,7 @@ function genTown() {
     ring.push([cx + Math.cos(t) * (rx + j), cy + Math.sin(t) * (rr + j)]);
   }
   const rg = add(
-    ring.filter(([x]) => x < TX - 3 && x > 2),
+    ring.filter(([x, y]) => inZ(x, y)),
     1.3,
     { main: 1, ring: 1 },
   );
@@ -782,13 +878,22 @@ function genTown() {
       disc(best[0], best[1], 1.1, GRASS);
     }
   }
+  ribbons(
+    cx,
+    cy,
+    reach,
+    G.roads.filter((r) => r.main && !r.ring && r !== hs),
+  );
+  splitRoads();
+  ZN = zone.reduce((a, v) => a + v, 0);
+  SCALE = (ZN / (128 * 128)) * RULES.townShape.fill;
   // market square with a war memorial
   for (let y = cy - 6; y <= cy + 6; y++)
     for (let x = cx - 8; x <= cx + 8; x++)
       if (map[y * W + x] !== WATER) set(x, y, PAVE);
   lake(river, cx, cy);
   SAMP = G.roads.flatMap(samples);
-  const town = (s) => s.x < TX - 2;
+  const town = (s) => inZ(s.x, s.y) && inZ(s.x + 2, s.y) && inZ(s.x - 2, s.y);
   // the high street: shop units shoulder to shoulder along both sides of the main road east out of the
   // square, with an alley every few units (Project Zomboid's towns line their main road the same way)
   {
@@ -882,49 +987,104 @@ function genTown() {
     }),
     town,
   );
-  // the industrial estate: yards fenced all round, with a gate onto the road
-  for (
-    let k = 0,
-      kinds = shuffle([
-        "foodwh",
-        "timber",
-        "depot",
-        "storage",
-        "bottling",
-        "builders",
-        "fuel",
-        "units",
-      ]);
-    k < kinds.length;
-    k++
-  )
-    claim(
-      cx + 16 + k * 6,
-      cy + 40,
-      20,
-      15,
-      1,
-      1,
-      90,
-      paved(kinds[k], 20, 15, (r) => {
-        const l = building(
-          kinds[k],
-          r.x0 + 2,
-          r.y0 + 2,
-          16,
-          kinds[k] === "units" ? 10 : 8,
-          "industrial",
-          kinds[k] === "units",
-        );
-        fenceRect(r, r.door, 3);
-        return l;
-      }),
-      (s) =>
-        (s.rd.ring || s.rd.main) &&
-        !s.rd.country &&
-        town(s) &&
-        Math.hypot(s.x - cx, s.y - cy) > 28,
-    );
+  // the industrial park: out on the edge of town, its own road off a main road, lined with yards fenced
+  // all round, each with a gate onto the estate road
+  {
+    const IP = RULES.industrialPark,
+      rr = (x, y) => {
+        const dx = (x - cx) / RULES.townShape.rx,
+          dy = (y - cy) / RULES.townShape.ry;
+        return Math.hypot(dx, dy) / reach(Math.atan2(dy, dx));
+      },
+      inMap = (x, y) => x > 12 && y > 12 && x < W - 12 && y < H - 12,
+      starts = SAMP.filter(
+        (q) =>
+          q.rd.main &&
+          !q.rd.ring &&
+          !q.rd.country &&
+          q.rd !== hs &&
+          rr(q.x, q.y) > IP.from &&
+          rr(q.x, q.y) < IP.to,
+      );
+    let spur = null;
+    for (let k = 0; k < 40 && starts.length && !spur; k++) {
+      const q = pick(starts),
+        sd = random() < 0.5 ? 1 : -1,
+        px = -q.dy * sd,
+        py = q.dx * sd,
+        ex = q.x + px * IP.length,
+        ey = q.y + py * IP.length;
+      if (!inMap(ex, ey) || rr(ex, ey) > 1.3) continue;
+      let wet = false;
+      for (let t = 0; t <= 1; t += 0.05) {
+        const tt =
+          map[
+            Math.round(q.y + py * IP.length * t) * W +
+              Math.round(q.x + px * IP.length * t)
+          ];
+        if (tt === WATER || tt === RAIL) wet = true;
+      }
+      if (wet) continue;
+      spur = add(wiggle(q.x + px * 1.5, q.y + py * 1.5, ex, ey, 6, 0.05), 1.2, {
+        works: 1,
+      });
+      // the park counts as town, whatever the thinning did there
+      for (const s2 of samples(spur))
+        for (let y = Math.floor(s2.y - 24); y <= s2.y + 24; y++)
+          for (let x = Math.floor(s2.x - 24); x <= s2.x + 24; x++)
+            if (x > 3 && y > 3 && x < W - 4 && y < H - 4) zone[y * W + x] = 1;
+    }
+    const sS = spur ? samples(spur) : [];
+    SAMP.push(...sS);
+    const kinds = shuffle([
+      "foodwh",
+      "timber",
+      "depot",
+      "storage",
+      "bottling",
+      "builders",
+      "fuel",
+      "units",
+    ]);
+    for (let k = 0; k < kinds.length; k++) {
+      const q = sS.length
+        ? sS[
+            Math.floor(
+              (((k >> 1) + 0.5) / (kinds.length / 2)) * (sS.length - 1),
+            )
+          ]
+        : { x: cx + 16, y: cy + 40 };
+      claim(
+        q.x,
+        q.y,
+        20,
+        15,
+        1,
+        1,
+        spur ? 40 : 90,
+        paved(kinds[k], 20, 15, (r) => {
+          const l = building(
+            kinds[k],
+            r.x0 + 2,
+            r.y0 + 2,
+            16,
+            kinds[k] === "units" ? 10 : 8,
+            "industrial",
+            kinds[k] === "units",
+          );
+          fenceRect(r, r.door, 3);
+          return l;
+        }),
+        spur
+          ? (s2) => s2.rd === spur
+          : (s2) =>
+              (s2.rd.ring || s2.rd.main) &&
+              !s2.rd.country &&
+              town(s2) &&
+              Math.hypot(s2.x - cx, s2.y - cy) > 28,
+      );
+    }
+  }
   claim(
     cx - 30,
     cy - 16,
@@ -947,7 +1107,7 @@ function genTown() {
     (r) => {
       const l = building("school", r.x0, r.y0, r.w, r.h, "civic", true, r.door);
       for (let y = r.y0 - 1; y < r.y0 + r.h + 1; y++)
-        for (let x = r.x0 + r.w + 1; x < r.x0 + r.w + 12 && x < TX - 3; x++)
+        for (let x = r.x0 + r.w + 1; x < r.x0 + r.w + 12 && inZ(x, y); x++)
           if (map[y * W + x] === GRASS && random() < 0.02) set(x, y, TREE);
       return l;
     },
@@ -1018,7 +1178,7 @@ function genTown() {
       town,
     );
   claim(
-    TX - 10,
+    hsEnd - 10,
     hsY,
     12,
     9,
@@ -1044,7 +1204,7 @@ function genTown() {
   );
   // a garden centre where the high street leaves town: a shop and a fenced yard of plants
   claim(
-    TX - 24,
+    hsEnd - 24,
     hsY,
     18,
     14,
@@ -1275,7 +1435,7 @@ function genTown() {
   // branches from, behind its start, doesn't count)
   const SP = 22;
   const clear = (x, y, sx, sy, dx, dy) => {
-    if (x < 3 || y < 3 || x > TX - 4 || y > H - 4) return false;
+    if (!inZ(x, y)) return false;
     for (let yy = Math.floor(y - 2); yy <= y + 2; yy++)
       for (let xx = Math.floor(x - 2); xx <= x + 2; xx++)
         if (map[yy * W + xx] !== GRASS) return false;
@@ -1348,7 +1508,7 @@ function genTown() {
       for (const [dx, dy] of D4) {
         const nx = x + dx,
           ny = y + dy;
-        if (nx < 1 || ny < 1 || nx >= TX - 2 || ny >= H - 1) continue;
+        if (!inZ(nx, ny)) continue;
         const n = ny * W + nx;
         if (prev[n] !== -2) continue;
         const tt = map[n];
@@ -1393,8 +1553,9 @@ function genTown() {
     const horiz = random() < 0.55,
       cw = horiz ? ri(28, 40) : 28,
       ch = horiz ? 28 : ri(28, 40),
-      ex = ri(3, TX - 4 - cw),
+      ex = ri(3, W - 4 - cw),
       ey = ri(3, H - 4 - ch);
+    if (!inZ(ex, ey) || !inZ(ex + cw, ey + ch)) continue;
     let g = 0;
     for (let y = ey; y < ey + ch; y++)
       for (let x = ex; x < ex + cw; x++) if (map[y * W + x] === GRASS) g++;
@@ -1465,8 +1626,8 @@ function genTown() {
     return n;
   };
   for (let y0 = 2; y0 < H - 10; y0++)
-    for (let x0 = 2; x0 < TX - 12; x0++) {
-      if (map[y0 * W + x0] !== GRASS) continue;
+    for (let x0 = 2; x0 < W - 12; x0++) {
+      if (map[y0 * W + x0] !== GRASS || !zone[y0 * W + x0]) continue;
       const d = Math.hypot(x0 - cx, y0 - cy),
         r = random(),
         H0 = RULES.housing,
@@ -1534,8 +1695,12 @@ function genTown() {
   }
   // garden trees
   for (let y = 1; y < H - 1; y++)
-    for (let x = 1; x < TX - 2; x++)
-      if (map[y * W + x] === GRASS && random() < RULES.housing.trees) {
+    for (let x = 1; x < W - 2; x++)
+      if (
+        map[y * W + x] === GRASS &&
+        zone[y * W + x] &&
+        random() < RULES.housing.trees
+      ) {
         // gardens and verges; never right by a door, a path or the railway
         let near = false;
         for (const [dx, dy] of D4) {
@@ -1545,35 +1710,90 @@ function genTown() {
         if (!near) set(x, y, TREE);
       }
   // countryside: a hamlet, two farmsteads down lanes, Hollow Farm at the far end, fields, hedgerows and woods
-  const cr = G.roads.find((r) => r.country),
-    crS = samples(cr),
-    at = (x) =>
-      crS.reduce(
-        (b, s) => (Math.abs(s.x - x) < Math.abs(b.x - x) ? s : b),
-        crS[0],
+  // country roads, longest first; each sample knows how far along its road it is (0 at the town edge)
+  const CR = G.roads
+      .filter((r) => r.country && !r.lane)
+      .map((r) => samples(r).map((q, i, a) => ((q.f = i / a.length), q)))
+      .sort((a, b) => b.length - a.length),
+    crS = CR.flat(),
+    used = [],
+    along = (k, f) => {
+      const r = CR[Math.min(k, CR.length - 1)];
+      const q = r[Math.floor(f * (r.length - 1))];
+      used.push(q);
+      return q;
+    },
+    // somewhere on a country road between these fractions of the way out, away from everything placed
+    spot = (f0, f1, gap) => {
+      const ok = crS.filter(
+        (q) =>
+          q.f >= f0 &&
+          q.f <= f1 &&
+          q.x > 15 &&
+          q.y > 15 &&
+          q.x < W - 15 &&
+          q.y < H - 15 &&
+          !inZ(q.x, q.y),
       );
+      for (let k = 0; k < 80 && ok.length; k++) {
+        const q = pick(ok);
+        if (used.every((u) => Math.hypot(u.x - q.x, u.y - q.y) > gap)) {
+          used.push(q);
+          return q;
+        }
+      }
+      return ok.length ? pick(ok) : crS[0];
+    };
   const ctry = (s) => s.rd.country;
-  const CW = W - TX, // width of the countryside
-    FS = shuffle([
-      "Ashby Farm",
-      "Mill Lane Farm",
-      "Brook End Farm",
-      "Hensley Farm",
-      "Coldharbour Farm",
-      "Manor Farm",
-      "Lower Green Farm",
-    ]);
-  RULES.countryside.farms.forEach((fx, f) => {
-    fx = TX + fx * CW;
-    const s = at(fx),
+  const C0 = RULES.countryside,
+    VILL = [
+      [along(0, 0.85), "Kings Wenham", 18, "The Queen's Head", true, true],
+      [along(1, 0.6), "Upper Hensley", 10, "The Green Man", true],
+      [
+        along(CR.length > 2 ? 2 : 0, CR.length > 2 ? 0.6 : 0.4),
+        "Little Ashby",
+        6,
+        "The Plough",
+        false,
+      ],
+    ];
+  // big houses dotted along the roads just out of town
+  for (let k = 0; k < C0.edgeHouses; k++) {
+    const q = spot(0, C0.edgeReach, 14);
+    claim(
+      q.x,
+      q.y,
+      10,
+      10,
+      ri(2, 4),
+      2,
+      12,
+      (r) => building("house", r.x0, r.y0, r.w, r.h, "res", true, r.door),
+      ctry,
+    );
+  }
+  const FS = shuffle([
+    "Ashby Farm",
+    "Mill Lane Farm",
+    "Brook End Farm",
+    "Hensley Farm",
+    "Coldharbour Farm",
+    "Manor Farm",
+    "Lower Green Farm",
+  ]);
+  for (let f = 0; f < C0.farms; f++) {
+    const s = spot(0.15, 0.97, 45),
       north = random() < 0.5,
-      len = ri(14, 20);
+      len = ri(14, 20),
+      sd = north ? -1 : 1,
+      px = -s.dy * sd,
+      py = s.dx * sd;
     const lane = add(
       wiggle(
-        s.x,
-        s.y + (north ? -1.5 : 1.5),
-        s.x + rnd(-4, 4),
-        s.y + (north ? -len : len),
+        s.x + px * 1.5,
+        s.y + py * 1.5,
+        s.x + px * len + rnd(-4, 4),
+        s.y + py * len + rnd(-4, 4),
         4,
         0.1,
       ),
@@ -1608,18 +1828,22 @@ function genTown() {
       (q) => q.rd === lane,
     );
     if (b) b.name = b.base = name + " barn";
-    for (let k = 0; k < 3; k++) {
-      const fx2 = Math.round(end.x + rnd(-14, 6)),
-        fy = Math.round(end.y + (north ? -rnd(2, 12) : rnd(-4, 8)));
+    for (let k = 0; k < 6; k++) {
+      const fx2 = Math.round(end.x + rnd(-18, 10)),
+        fy = Math.round(end.y + rnd(-16, 10));
       if (free(fx2 - 1, fy - 1, 12, 9)) field(fx2, fy, 10, 7, name + " field");
     }
-  });
+  }
   // a caravan park off the country road: a fenced field with a track and a row of static caravans
-  for (const px of [0.04, 0.3, 0.5].map((f) => TX + f * CW))
+  for (const cq of [
+    spot(0.05, 0.35, 30),
+    spot(0.05, 0.5, 30),
+    spot(0.05, 0.6, 30),
+  ])
     if (
       claim(
-        px,
-        at(px).y,
+        cq.x,
+        cq.y,
         36,
         15,
         2,
@@ -1678,7 +1902,7 @@ function genTown() {
   {
     const names = shuffle([...COTTAGES]);
     for (let k = 0; k < RULES.countryside.cottages; k++) {
-      const s = at(TX + ri(8, CW - 60)),
+      const s = spot(0.1, 1, 25),
         c = claim(
           s.x,
           s.y,
@@ -1694,8 +1918,8 @@ function genTown() {
     }
   }
   {
-    const hx = TX + RULES.countryside.hollowFarm * CW,
-      s = at(hx);
+    const s = spot(0.4, 0.95, 60),
+      hx = s.x;
     const fh = claim(
       s.x,
       s.y,
@@ -1719,18 +1943,13 @@ function genTown() {
       ctry,
     );
     let fn = 1;
-    for (let x = hx - 18; x < hx + 14; x += 12)
-      for (let y = 3; y < H - 10; y += 9)
+    for (let x = hx - 30; x < hx + 26; x += 12)
+      for (let y = s.y - 40; y < s.y + 36; y += 9)
         if (free(x - 1, y - 1, 12, 9))
           field(x, y, 10, 7, "Hollow Farm field " + fn++);
   } // villages along the country road: a few houses round a green, a pub, and a church in the bigger one
   // and at the far end, a proper village with a shop and its own little school
-  for (const [vx, vname, nh, pub, church, more] of [
-    [0.2, "Little Ashby", 6, "The Plough", false],
-    [0.48, "Upper Hensley", 10, "The Green Man", true],
-    [0.9, "Kings Wenham", 18, "The Queen's Head", true, true],
-  ]) {
-    const h = at(TX + vx * CW);
+  for (const [h, vname, nh, pub, church, more] of VILL) {
     const place = loc("place", h.x - 2, h.y - 2, 4, 4, "farm");
     place.name = place.base = vname;
     const p = claim(
@@ -1786,16 +2005,17 @@ function genTown() {
       );
       if (sc) sc.name = sc.base = vname + " C of E Primary";
       // two lanes off the green for the village's houses
-      for (const [dx, dy] of [
-        [-8, -1],
-        [8, 1],
-      ]) {
+      for (const sd of [-1, 1]) {
+        const ox = h.x + h.dx * 8 * sd,
+          oy = h.y + h.dy * 8 * sd,
+          px = -h.dy * sd,
+          py = h.dx * sd;
         const lane = add(
           wiggle(
-            h.x + dx,
-            h.y + dy * 1.5,
-            h.x + dx + rnd(-4, 4),
-            h.y + dy * 22,
+            ox + px * 1.5,
+            oy + py * 1.5,
+            ox + px * 22 + rnd(-4, 4),
+            oy + py * 22 + rnd(-4, 4),
             4,
             0.1,
           ),
@@ -1819,9 +2039,10 @@ function genTown() {
       );
   }
 
-  for (let k = 0; k < (CW * H) / RULES.countryside.fieldEvery; k++) {
-    const x = ri(TX + 4, W - 14),
+  for (let k = 0; k < (W * H - ZN) / RULES.countryside.fieldEvery; k++) {
+    const x = ri(4, W - 14),
       y = ri(3, H - 12);
+    if (inZ(x, y) || inZ(x + 11, y + 8)) continue;
     if (free(x - 1, y - 1, 13, 10)) field(x, y, 11, 8, "Field");
   }
   for (const s of crS)
@@ -1829,7 +2050,7 @@ function genTown() {
       const x = Math.round(s.x - s.dy * side * 2.2),
         y = Math.round(s.y + s.dx * side * 2.2);
       if (
-        x > TX &&
+        !inZ(x, y) &&
         x < W &&
         y > 0 &&
         y < H &&
@@ -1838,14 +2059,14 @@ function genTown() {
       )
         set(x, y, TREE);
     }
-  for (let b = 0; b < (CW * H) / RULES.countryside.copseEvery; b++) {
-    const wx = ri(TX + 3, W - 4),
+  for (let b = 0; b < (W * H - ZN) / RULES.countryside.copseEvery; b++) {
+    const wx = ri(3, W - 4),
       wy = ri(3, H - 4),
       r = ri(3, 6);
     for (let y = wy - r; y <= wy + r; y++)
       for (let x = wx - r; x <= wx + r; x++) {
         if (
-          x < TX ||
+          inZ(x, y) ||
           x >= W - 1 ||
           y < 1 ||
           y >= H - 1 ||

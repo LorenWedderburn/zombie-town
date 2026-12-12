@@ -7,12 +7,12 @@ import {
   H,
   PAVE,
   ROAD,
-  TX,
   W,
   bid,
   clamp,
   dist,
   map,
+  zone,
   pick,
   rnd,
   ti,
@@ -140,8 +140,7 @@ function spawnVehicles(house) {
   G.movers = [];
   occ.clear();
   TR.length = 0;
-  for (let i = 0; i < W * H; i++)
-    if (map[i] === ROAD && i % W < TX - 2) TR.push(i);
+  for (let i = 0; i < W * H; i++) if (map[i] === ROAD && zone[i]) TR.push(i);
   for (const m of house)
     addV(
       m[0].home.kind === "farmhouse" ? "pickup" : pick(["car", "car", "van"]),
@@ -384,7 +383,7 @@ function vehicleStep(v) {
   v.a += clamp(da, -DT * RULES.vehicles.turnRate, DT * RULES.vehicles.turnRate);
   const max =
     VK[v.kind].v *
-    (v.x >= TX ? RULES.vehicles.countrySpeed : 1) *
+    (!zone[ti(v)] ? RULES.vehicles.countrySpeed : 1) *
     (Math.abs(da) > 0.5 ? RULES.vehicles.cornerSlowdown : 1);
   v.spd += clamp(
     max - v.spd,

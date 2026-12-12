@@ -3,7 +3,7 @@
 // snapshots the worker sends back (src/sim/snapshot.js), and never touches the simulation's state.
 // Anything you do (a dropped zombie, a horde, a new town) goes to the worker as a message.
 // If the browser can't start the worker, the same sim host runs here on the main thread instead.
-import { bid, map } from "../core.js";
+import { bid, map, zone } from "../core.js";
 import { P } from "../settings.js";
 import { drawTown } from "../render/town.js";
 
@@ -117,6 +117,7 @@ function receive(r) {
 function applyTown(t) {
   if (map !== t.map) map.set(t.map);
   if (bid !== t.bid) bid.set(t.bid);
+  if (zone !== t.zone) zone.set(t.zone);
   V.townSeed = t.townSeed;
   V.runSeed = t.runSeed;
   V.townName = t.townName;

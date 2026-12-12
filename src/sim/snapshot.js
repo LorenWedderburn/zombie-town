@@ -8,7 +8,7 @@ import { weaponWear } from "./weapons.js";
 import { ATTRS, CIRCLES, characterLine, topSkills } from "./character.js";
 import { bodyLine, load, room, stat } from "./body.js";
 import { G } from "../state.js";
-import { DAY, bid, map } from "../core.js";
+import { DAY, bid, map, zone } from "../core.js";
 import { KNOW, KNOWL } from "./awareness.js";
 import { beliefLine } from "./knowledge.js";
 import { alive, rel } from "./people.js";
@@ -90,6 +90,7 @@ function townView() {
     townName: G.townName,
     map: map.slice(),
     bid: bid.slice(),
+    zone: zone.slice(),
     L: G.L.map((l) => ({
       ...plain(l),
       doors: l.doors,
