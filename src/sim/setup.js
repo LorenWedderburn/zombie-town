@@ -402,6 +402,7 @@ function reset(townSeed, runSeed, replay = []) {
   G.bcI = 0;
   G.radio = "";
   G.radioT = 0;
+  G.welT = 0; // welfare checks look round once a second (welfare.js)
   G.official = 0;
   G.bcPend = -1;
   spawnVehicles(house);
