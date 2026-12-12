@@ -469,8 +469,8 @@ const toWorld = (e) => {
     oy + ((e.clientY - b.top) / b.height) * vh,
   ];
 };
-// zoomed right in, the view is about 25 tiles across: a few houses and the people in them
-const MAXZOOM = 16;
+// zoomed right in, the view is about 8 tiles across: a room or two and the people in them
+const MAXZOOM = 48;
 function setZoom(z, fx, fy) {
   const [ax, ay] = [fx ?? cam.cx, fy ?? cam.cy],
     old = cam.z;

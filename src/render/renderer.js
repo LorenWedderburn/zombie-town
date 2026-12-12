@@ -214,7 +214,7 @@ function render() {
     for (const v of V.cars) if (v.driver) drawVehicle(v, X, Y, k, d);
   }
   if (sel && alive(sel) && sel.t) {
-    ctx.lineWidth = Math.max(1, k * 0.12);
+    ctx.lineWidth = Math.min(3 * dpr, Math.max(1, k * 0.12));
     for (const o of V.S) {
       if (o === sel || !alive(o)) continue;
       const t = sel.t[o.id];
@@ -227,7 +227,7 @@ function render() {
       ctx.stroke();
     }
   }
-  ctx.lineWidth = Math.max(1, k * 0.12);
+  ctx.lineWidth = Math.min(3 * dpr, Math.max(1, k * 0.12));
   ctx.strokeStyle = "#fff3b0";
   for (const s of V.shots) {
     ctx.globalAlpha = s.l * 4;
@@ -287,7 +287,7 @@ function render() {
       ctx.fillStyle =
         s.type === "s" ? s.col : s.type === "i" ? "#ff8a3d" : "#9be04a";
       ctx.fill();
-      ctx.lineWidth = Math.max(1.5, k * 0.14);
+      ctx.lineWidth = Math.min(3 * dpr, Math.max(1.5, k * 0.14));
       ctx.strokeStyle = s.type === "s" ? "#111" : s.col;
       ctx.stroke();
     }
@@ -310,7 +310,7 @@ function render() {
     }
   }
   ctx.textAlign = "center";
-  const fs = Math.max(10 * dpr, k * 1.05);
+  const fs = Math.min(22 * dpr, Math.max(10 * dpr, k * 1.05)); // stops growing past 16x
   if (V.mallBox)
     label(
       "Kingsmead Mall",
@@ -382,12 +382,12 @@ function render() {
   }
   // right in close, everyone's name under their feet
   if (figMode && k >= NAMES_FROM) {
-    ctx.font = `600 ${Math.max(9 * dpr, k * 0.26)}px Barlow,sans-serif`;
+    ctx.font = `600 ${Math.min(15 * dpr, Math.max(9 * dpr, k * 0.26))}px Barlow,sans-serif`;
     // a name is skipped if it would sit on top of one already drawn (survivors' go first)
     const taken = [];
     const tag = (t, x, y, col) => {
       const tw = ctx.measureText(t).width,
-        fh = Math.max(9 * dpr, k * 0.26),
+        fh = Math.min(15 * dpr, Math.max(9 * dpr, k * 0.26)),
         r = [x - tw / 2 - 3, y, x + tw / 2 + 3, y + fh * 1.2];
       if (
         taken.some(
