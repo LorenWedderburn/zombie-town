@@ -21,6 +21,7 @@ import { TR, board, carFree } from "./vehicles.js";
 import { noise } from "./windows.js";
 import { random } from "../rng.js";
 import { RULES } from "../rules.js";
+import { downMul } from "./lifecycle.js";
 
 // A prisoner locked in the cells at the police station. They stay shut in their cell, unable to reach
 // anyone, until the cells give way (see step.js). Someone shut in at home is a different matter: they
@@ -45,6 +46,7 @@ function officer(o, night) {
         o.held = null;
         if (random() < P.bite / 100) {
           o.type = "i";
+          o.wasCop = true;
           o.t = rnd(...RULES.infection.civilianTurn) * TS;
           log(
             null,
@@ -97,7 +99,7 @@ function officer(o, night) {
         o.cd = RULES.police.shotGap;
         noise(o.x, o.y, "gun");
         G.shots.push({ x1: o.x, y1: o.y, x2: z.x, y2: z.y, l: 0.2 });
-        if (random() < RULES.police.shotHit) {
+        if (random() < RULES.police.shotHit * downMul(z, false)) {
           z.dead = true;
           G.kills++;
           witness(z.x, z.y, RULES.awareness.seePoliceShoot);

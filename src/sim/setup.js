@@ -408,7 +408,7 @@ function reset(townSeed, runSeed, replay = []) {
   G.bcPend = -1;
   spawnVehicles(house);
   placeGuns(); // a licensed shotgun or two, and the police cars' (dead.js)
-  // patient zero: someone who woke up feverish at home this morning and will turn in the small hours, among their family
+  // patient zero: who it is and where they fall ill varies each run (RULES.lifecycle.patientZero)
   const fams = shuffle(
     G.ag.filter(
       (a) =>
@@ -416,22 +416,9 @@ function reset(townSeed, runSeed, replay = []) {
         G.ag.some((b) => b !== a && b.type === "c" && b.home === a.home),
     ),
   );
-  // the first one is a named survivor, so you can follow what happens to them and their family
-  const pz0 = pick(
-    G.S.filter(
-      (s) =>
-        (s.home.kind === "house" || s.home.kind === "farmhouse") &&
-        G.S.some((o) => o !== s && o.home === s.home),
-    ),
-  );
-  if (pz0 && P.z0 > 0) {
-    pz0.type = "i";
-    pz0.pz = true;
-    pz0.t = (rnd(...RULES.infection.patientZeroTurnsAt) * DAY) / 24;
-    pz0.status = "Feverish";
-    pz0.goal = null;
-    G.sel = pz0;
-  }
+  const pz0 = P.z0 > 0 ? choosePatientZero() : null;
+  G.pzA = pz0;
+  if (pz0 && pz0.name) G.sel = pz0;
   for (let i = pz0 ? 1 : 0; i < P.z0; i++) {
     const a = fams.find((c) => c.type === "c");
     if (a) {
@@ -461,23 +448,145 @@ function reset(townSeed, runSeed, replay = []) {
   );
   countHomes();
   for (const a of G.ag)
-    if (a.pz && a.name) {
-      log(
-        a,
-        `${a.first} woke up this morning burning with fever and has gone back to bed.`,
-        0,
-        "start",
-      );
-      say(a, "I feel awful. Just need to sleep it off.");
+    if (a.pz) {
+      const who = a.name ? a.first : nameOf(a) || "someone",
+        at = a.name ? "" : `At ${a.home.name}, `;
+      const txt = {
+        family: `${at}${who} woke up this morning burning with fever and has gone back to bed.`,
+        alone: `${at}${who} woke up this morning burning with fever and has gone back to bed. They live alone.`,
+        work: `${at}${who} woke up feeling rough, but says they'll struggle in to ${a.pzGo ? a.pzGo.to.name : "work"} anyway.`,
+        pub: `${at}${who} has been feverish all morning, but won't miss an evening at ${a.pzGo ? a.pzGo.to.name : "the pub"}.`,
+        hospital: `${at}${who} woke up burning with fever and is taking themselves to A&E.`,
+      }[a.pzWhere || "family"];
+      log(a.name ? a : null, txt, 0, "start");
+      if (a.name)
+        say(
+          a,
+          a.pzWhere === "hospital"
+            ? "Something's really wrong. I need a doctor."
+            : a.pzWhere === "work" || a.pzWhere === "pub"
+              ? "It's just a bug. I'll be fine."
+              : "I feel awful. Just need to sleep it off.",
+        );
     }
-  for (const a of G.ag)
-    if (a.pz && !a.name)
-      log(
-        null,
-        `At ${a.home.name}, ${nameOf(a) || "someone"} woke up this morning burning with fever and has gone back to bed.`,
-        0,
-        "start",
+  // a townsperson who's patient zero gets a card of their own, so you can follow them
+  G.pzCard = null;
+  if (pz0 && !pz0.name) {
+    const l = pz0.look || {},
+      bits = [];
+    bits.push(
+      G.ag.some((o) => o !== pz0 && o.home === pz0.home && !o.dead)
+        ? `Lives at ${pz0.home.name} with family`
+        : `Lives alone at ${pz0.home.name}`,
+    );
+    if (pz0.job && pz0.job !== pz0.home)
+      bits.push(
+        `${pz0.ageGroup === "child" ? "goes to" : "works at"} ${pz0.job.name}`,
       );
+    G.pzCard = {
+      name: nameOf(pz0) || "Someone",
+      age: l.age || null,
+      bio: bits.join(", ") + ". Woke up with a fever on the first morning.",
+    };
+  }
+}
+
+// Patient zero: a named survivor or a townsperson, falling ill at home among family, alone, at
+// work, at the pub or in hospital. At home they turn in bed in the small hours; out and about they
+// collapse in public. Everything here uses the simulation's own random numbers.
+function choosePatientZero() {
+  const PZ = RULES.lifecycle.patientZero,
+    HR = DAY / 24,
+    lives = new Map();
+  for (const a of G.ag)
+    if (a.home && (a.type === "c" || a.type === "s"))
+      lives.set(a.home, (lives.get(a.home) || 0) + 1);
+  const homely = (a) =>
+    a.home &&
+    (a.home.kind === "house" ||
+      a.home.kind === "farmhouse" ||
+      a.home.kind === "flats");
+  const pubs = G.L.filter((l) => l.kind === "pub"),
+    hospital = G.L.find((l) => l.kind === "hospital");
+  const nearPub = (a) =>
+    pubs
+      .slice()
+      .sort(
+        (p, q) =>
+          Math.hypot(p.cx - a.home.cx, p.cy - a.home.cy) -
+          Math.hypot(q.cx - a.home.cx, q.cy - a.home.cy),
+      )[0];
+  const fits = {
+    family: (a) => homely(a) && lives.get(a.home) > 1,
+    alone: (a) => homely(a) && lives.get(a.home) === 1,
+    work: (a) =>
+      homely(a) &&
+      a.ageGroup !== "child" &&
+      a.job &&
+      a.job !== a.home &&
+      !a.shift &&
+      Math.hypot(a.job.cx - a.home.cx, a.job.cy - a.home.cy) < PZ.workWithin,
+    pub: (a) => {
+      if (!homely(a) || a.ageGroup !== "adult" || !pubs.length) return false;
+      const p = nearPub(a);
+      return Math.hypot(p.cx - a.home.cx, p.cy - a.home.cy) < PZ.pubWithin;
+    },
+    hospital: (a) => homely(a) && a.ageGroup !== "child" && !!hospital,
+  };
+  // where first, then who: the named survivors some of the time, townsfolk otherwise
+  const W = PZ.where;
+  let r = random() * Object.values(W).reduce((x, y) => x + y, 0),
+    where = "family";
+  for (const k in W) {
+    r -= W[k];
+    if (r < 0) {
+      where = k;
+      break;
+    }
+  }
+  const named = random() < PZ.namedChance,
+    folk = G.ag.filter((a) => a.type === "c" && !a.name);
+  let a = null;
+  for (const [w, pool] of [
+    [where, named ? G.S : folk],
+    [where, named ? folk : G.S],
+    ["family", folk],
+  ]) {
+    const c = pool.filter(fits[w]);
+    if (c.length) {
+      a = pick(c);
+      where = w;
+      break;
+    }
+  }
+  if (!a) return null;
+  a.type = "i";
+  a.pz = true;
+  a.pzWhere = where;
+  a.status = "Feverish";
+  a.goal = null;
+  const [x, y] = inside(a.home);
+  a.x = x;
+  a.y = y;
+  a.path = null;
+  a.goL = null;
+  a.wait = 0;
+  a.sickPlan = "home";
+  if (where === "family" || where === "alone")
+    a.t = rnd(...RULES.infection.patientZeroTurnsAt) * HR;
+  else if (where === "hospital") {
+    a.sickPlan = "hospital";
+    a.t = rnd(...PZ.hospitalTurns) * HR;
+  } else {
+    // in bed at home first, then off out (step.js moves them at pzGo.at)
+    a.bedL = a.home;
+    a.pzGo =
+      where === "work"
+        ? { at: PZ.workGoAt * HR, to: a.job }
+        : { at: PZ.pubGoAt * HR, to: nearPub(a) };
+    a.t = rnd(...(where === "work" ? PZ.workTurns : PZ.pubTurns)) * HR;
+  }
+  return a;
 }
 
 export { reset };

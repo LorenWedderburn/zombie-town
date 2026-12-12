@@ -523,6 +523,44 @@ const RULES = {
   },
 
   // ---- Zombies ----
+  // the zombie lifecycle (lifecycle.js): fresh ones run, then they rot and slow over weeks
+  lifecycle: {
+    runFor: 1.5, // days: a freshly turned zombie can run for this long...
+    runSpeed: 2.2, // ...at this many times the usual zombie pace when it's after someone
+    easeFor: 1, // days: then it eases down to the usual pace over this long
+    decayDays: 21, // days: after that it keeps slowing for this long...
+    minSpeed: 0.5, // ...down to this share of the usual pace
+    rottenHit: 0.6, // a fully rotten zombie hits this hard compared with a fresh one
+    freshDown: 0.75, // a fresh zombie is this much harder to put down (chance multiplier)
+    rottenDown: 1.4, // a fully rotten one this much easier
+    unknownDays: 5, // zombies nobody saw turn count as this many days dead
+    vestMelee: 0.55, // an officer's stab vest: hand-to-hand blows land this much less
+    workwearMelee: 0.85, // heavy work clothes (yard, depot, warehouse, farm) help a little
+    workwear: [
+      "timber",
+      "builders",
+      "fuel",
+      "storage",
+      "bottling",
+      "units",
+      "depot",
+      "foodwh",
+    ],
+    childShot: 0.65, // a child is small: shots hit this much less often
+    childSeen: 0.6, // ...and survivors only notice one at this share of their usual sight
+    // patient zero (setup.js): who and where varies each run
+    patientZero: {
+      namedChance: 0.4, // chance it's one of the named survivors, not a townsperson
+      where: { family: 3, alone: 1.5, work: 2, pub: 1.5, hospital: 1.5 }, // how likely each start is
+      workWithin: 60, // tiles: only someone who works this close to home struggles in feverish
+      workGoAt: 2, // hours after 6am: they struggle in to work...
+      workTurns: [5, 9], // ...and collapse there this many hours after 6am
+      pubGoAt: 12.5, // hours after 6am: they head to the pub anyway...
+      pubWithin: 80, // tiles: only someone this close to a pub goes out to it
+      pubTurns: [14, 16], // ...and collapse there
+      hospitalTurns: [10, 18], // hours after 6am: taken to A&E, they turn on the ward
+    },
+  },
   zombies: {
     sightDay: 6, // tiles a zombie can sense people by day
     sightNight: 8, // ...and at night

@@ -190,6 +190,10 @@ function render() {
   if (cam.follow && sel && !sel.gone) {
     cam.cx = sel.dx;
     cam.cy = sel.dy;
+  } else if (cam.follow && V.followPz && V.pz) {
+    // following a townsperson patient zero from their roster card
+    cam.cx = V.pz.x;
+    cam.cy = V.pz.y;
   }
   const { ox, oy, vw, vh } = view(),
     k = w / vw,

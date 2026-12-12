@@ -131,6 +131,9 @@ function applyTown(t) {
   V.S = t.S.map((s) => ({ ...s, file: null, journal: [], jGen: 0 }));
   V.sel = t.selId;
   V.folk = new Map(t.folk.map((f) => [f.id, f]));
+  V.pzCard = t.pz;
+  V.pz = null;
+  V.followPz = false;
   V.boxRefs = t.boxRefs;
   V.boxes = new Uint16Array(0);
   V.logs = [];
@@ -165,6 +168,7 @@ function applyFrame(f) {
   V.radio = f.radio;
   V.radioT = f.radioT;
   V.counts = f.counts;
+  V.pz = f.pz;
   V.dots = f.dots;
   if (f.folk) for (const p of f.folk) V.folk.set(p.id, p);
   V.cars = f.V;
@@ -235,6 +239,7 @@ function act(kind, data) {
 
 function select(id) {
   V.sel = id;
+  V.followPz = false;
   wantSlow = true;
 }
 

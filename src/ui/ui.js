@@ -28,12 +28,17 @@ import { solid } from "../sim/movement.js";
 import { KL, SPEEDS, TRAITDESC } from "../sim/people.js";
 import { reportText } from "../sim/report.js";
 import { darkAt, dayAt, stampAt } from "../sim/time.js";
+import { freshLine } from "../sim/lifecycle.js";
 import { newSeed } from "../rng.js";
 import { V, act, askReport, newRun, select } from "./client.js";
 
 const $ = (id) => document.getElementById(id);
 const status = (s) =>
-  s.gone ? "Put down" : s.type === "z" ? "Turned" : s.status;
+  s.gone
+    ? "Put down"
+    : s.type === "z"
+      ? "Turned. " + freshLine(s.turnedAt, V.clock)
+      : s.status;
 const tcol = (t) => (t >= 60 ? "#50dcc8" : t >= 35 ? "#e0a94a" : "#e8584a");
 const barHTML = (l, v, c) =>
   `<div class="bar"><span>${l}</span><i><b style="width:${Math.round(v)}%;background:${c}"></b></i><em>${Math.round(v)}</em></div>`;
@@ -130,7 +135,7 @@ function fileUI() {
       .sort((a, b) => b.t - a.t)
       .slice(0, 8);
   $("fTop").innerHTML =
-    `<h2><span class="dot" style="--k:${s.col}"></span>${esc(s.name)}</h2>
+    `<h2><span class="dot" style="--k:${s.col}"></span>${s.type === "z" && !s.gone ? "What was once " + esc(s.first) : esc(s.name)}</h2>
   <div class="who">${s.age} (${f.ageGroup || "adult"}) · ${esc(f.jobTitle || "")}</div>
   <p class="bio">${esc(f.bio || "")}</p>
   <div class="fam">${esc(s.sur)} household · home: ${esc(f.home.name)} (barricade ${Math.round(f.home.bar)}%)</div>
@@ -234,24 +239,46 @@ function logUI() {
 let rosterFor = null;
 function rosterUI() {
   const el = $("roster");
-  if (rosterFor !== V.S || el.querySelectorAll(".card").length !== V.S.length) {
+  if (
+    rosterFor !== V.S ||
+    el.querySelectorAll(".card").length !== V.S.length + (V.pzCard ? 1 : 0)
+  ) {
     const groups = {};
     for (const s of V.S) (groups[s.hh] = groups[s.hh] || []).push(s);
-    el.innerHTML = Object.values(groups)
-      .map(
-        (g) =>
-          `<div class="hh"><h3>${esc(g[0].sur)} household</h3><div class="roster">${g
-            .map(
-              (s) =>
-                `<button class="card" data-id="${s.id}"><h4><span class="dot" style="--k:${s.col}"></span>${esc(s.first)}, ${s.age}</h4><p></p>
+    const pz = V.pzCard
+      ? `<div class="hh"><h3>Patient zero</h3><div class="roster"><button class="card" data-pz="1"><h4>${esc(V.pzCard.name)}${V.pzCard.age ? ", " + V.pzCard.age : ""}</h4><p></p><div class="fam">${esc(V.pzCard.bio)}</div></button></div></div>`
+      : "";
+    el.innerHTML =
+      pz +
+      Object.values(groups)
+        .map(
+          (g) =>
+            `<div class="hh"><h3>${esc(g[0].sur)} household</h3><div class="roster">${g
+              .map(
+                (s) =>
+                  `<button class="card" data-id="${s.id}"><h4><span class="dot" style="--k:${s.col}"></span>${esc(s.first)}, ${s.age}</h4><p></p>
   <div class="mini"><i><b style="background:#e8584a"></b></i><i><b style="background:#e0a94a"></b></i><i><b style="background:#5aa9e6"></b></i></div></button>`,
-            )
-            .join("")}</div></div>`,
-      )
-      .join("");
+              )
+              .join("")}</div></div>`,
+        )
+        .join("");
     rosterFor = V.S;
   }
   for (const c of el.querySelectorAll(".card")) {
+    if (c.dataset.pz) {
+      // the townsperson patient zero: just where they are with it
+      const z = V.pz,
+        st = !z
+          ? "Put down"
+          : z.type === "z"
+            ? "One of the dead now. " + freshLine(z.turnedAt, V.clock)
+            : "Feverish";
+      c.classList.toggle("sel", !!V.followPz);
+      c.classList.toggle("gone", !z || z.type === "z");
+      const p = c.querySelector("p");
+      if (p.textContent !== st) p.textContent = st;
+      continue;
+    }
     const s = V.S[+c.dataset.id];
     c.classList.toggle("sel", s.id === V.sel);
     c.classList.toggle("gone", s.type !== "s");
@@ -473,7 +500,18 @@ $("endRep").addEventListener("click", () => {
 });
 $("roster").addEventListener("click", (e) => {
   const c = e.target.closest(".card");
-  if (c) {
+  if (c && c.dataset.pz) {
+    // follow the townsperson patient zero (they have no survivor file)
+    select(-1);
+    V.followPz = true;
+    if (V.pz) {
+      cam.cx = V.pz.x;
+      cam.cy = V.pz.y;
+    }
+    cam.z = Math.max(cam.z, 6);
+    cam.follow = true;
+    ui();
+  } else if (c) {
     select(+c.dataset.id);
     if (cam.z > 1) cam.follow = true;
     ui();
@@ -695,12 +733,26 @@ function whoHTML(p) {
           : s.type === "i"
             ? "Feverish"
             : "Survivor";
+    if (s.type === "z")
+      return `<b>What was once ${esc(s.first)}</b><br><span>${esc(freshLine(s.turnedAt, V.clock))} · tap for their file</span>`;
     return `<b>${esc(s.name)}</b>, ${s.age}<br><span>${what} · tap for their file</span>`;
   }
   const l = p.f && p.f.look,
     nm = folkName(p.f, p.code);
+  // how long dead, and what they still have on (lifecycle.js)
+  const dead =
+    p.code === 3
+      ? [
+          freshLine(p.f && p.f.turnedAt, V.clock),
+          p.f && p.f.vest ? "Still in a police stab vest: hard to hurt" : "",
+          p.f && p.f.workwear ? "Heavy work clothes" : "",
+          l && l.group === "child" ? "Small: easy to miss" : "",
+        ]
+          .filter(Boolean)
+          .join(". ")
+      : "";
   if (!nm)
-    return `<b>One of the dead</b><br><span>Nobody here knows who they were.</span>`;
+    return `<b>One of the dead</b><br><span>${esc(dead || "Nobody here knows who they were.")}</span>`;
   const place = (id) => (id >= 0 && V.L[id] ? V.L[id].name : null),
     home = place(p.f.home),
     job = place(p.f.job),
@@ -711,7 +763,7 @@ function whoHTML(p) {
   if (job && p.code !== 3)
     bits.push(`${l.group === "child" ? "goes to" : "works at"} ${job}`);
   const line = bits.join(", ");
-  return `<b>${esc(nm)}</b>${l.age ? `, ${l.age}` : ""}${line ? `<br><span>${esc(line[0].toUpperCase() + line.slice(1))}</span>` : ""}`;
+  return `<b>${p.code === 3 ? "What was once " : ""}${esc(nm)}</b>${l.age ? `, ${l.age}` : ""}${line ? `<br><span>${esc(line[0].toUpperCase() + line.slice(1))}</span>` : ""}${dead ? `<br><span>${esc(dead)}</span>` : ""}`;
 }
 function showWho(e, p, hold) {
   if (!p) {

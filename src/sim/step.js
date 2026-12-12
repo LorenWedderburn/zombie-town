@@ -6,7 +6,7 @@ import { comfortEvening, spoilDay } from "./items.js";
 import { arcHour } from "./arc.js";
 import { G } from "../state.js";
 import { detailTick, lightTick } from "./detail.js";
-import { DAY, DT, TS, dist, pick, rnd } from "../core.js";
+import { DAY, DT, TS, bid, dist, pick, rnd, ti } from "../core.js";
 import { P } from "../settings.js";
 import { RULES } from "../rules.js";
 import { diaryTick } from "./diary.js";
@@ -28,6 +28,7 @@ import {
   inL,
   pathTo,
   pathToP,
+  RESK,
   sense,
   slide,
   spotIn,
@@ -44,6 +45,7 @@ import { patientRose, wardsTick } from "./wards.js";
 import { vehicleStep } from "./vehicles.js";
 import { random } from "../rng.js";
 import { welfareTick } from "./welfare.js";
+import { zSpeed, hitMul, rememberWho } from "./lifecycle.js";
 
 function step() {
   G.tick++;
@@ -184,7 +186,7 @@ function step() {
           } else if (v.type === "i") {
             // already bitten: no new bite, they just tear at them
             if (v.name) {
-              v.hp -= RULES.zombies.hitDamage;
+              v.hp -= RULES.zombies.hitDamage * hitMul(a);
               say(v, "Get off me!");
               if (v.hp <= 0) turn(v, "was torn apart and rose again");
             } else v.t = Math.min(v.t, RULES.zombies.infectedMauled * TS);
@@ -196,6 +198,7 @@ function step() {
             if (v.name) infect(v);
             else {
               if (v.type === "p") {
+                v.wasCop = true; // still in the stab vest when they get back up (lifecycle.js)
                 log(
                   null,
                   `${v.pname} was bitten${v.aware ? "" : " trying to make an arrest"}.`,
@@ -218,7 +221,7 @@ function step() {
               report(rp.weight, rp.chance);
             }
           } else if (v.name) {
-            v.hp -= RULES.zombies.hitDamage;
+            v.hp -= RULES.zombies.hitDamage * hitMul(a);
             say(v, "Argh! It got me!");
             note(v, "hit");
             if (v.hp <= 0) turn(v, "was torn apart and rose again");
@@ -226,13 +229,17 @@ function step() {
         }
       }
       // with nothing to chase, zombies mostly stand and sway, then shuffle on a little way
+      // fresh ones run, old ones crawl along (lifecycle.js)
       if (n || a.chaseMv) {
         a.idle = false;
-        bounce(a, n ? zsp : zsp * RULES.zombies.shamble);
+        bounce(
+          a,
+          n ? zsp * zSpeed(a, true) : zsp * RULES.zombies.shamble * zSpeed(a),
+        );
       } else if (zombieDrift(a)) {
         // heading for something it heard (sounds.js)
         a.idle = false;
-        bounce(a, zsp * RULES.zombies.shamble);
+        bounce(a, zsp * RULES.zombies.shamble * zSpeed(a));
       } else {
         a.idleT = (a.idleT || 0) - DT;
         if (a.idleT <= 0) {
@@ -242,10 +249,20 @@ function step() {
             : rnd(...RULES.zombies.wanderFor);
           if (!a.idle) herdTurn(a); // towards others of its kind, or off alone
         }
-        if (!a.idle) bounce(a, zsp * RULES.zombies.shamble);
+        if (!a.idle) bounce(a, zsp * RULES.zombies.shamble * zSpeed(a));
       }
     } else if (a.type === "i") {
       a.t -= DT;
+      // patient zero getting up to go in to work, or out to the pub, feverish (setup.js)
+      if (a.pzGo && G.clock >= a.pzGo.at) {
+        if (a.pzGo.to) {
+          a.bedL = a.pzGo.to;
+          a.bedT = -1;
+          a.path = null;
+          if (a.name) a.status = `Off to ${a.pzGo.to.name}, feverish`;
+        }
+        a.pzGo = null;
+      }
       if (a.name) {
         if (a.thT > 0) a.thT -= DT;
         if (a.bedL && inL(a, a.bedL)) {
@@ -318,22 +335,35 @@ function step() {
             a.p0 = true;
           }
         }
+        // patient zero collapsing out in public, not in bed at home
+        const here = G.L[bid[ti(a)]],
+          pub =
+            (a.p0 || a.pz) &&
+            (!here || (here.kind !== "hospital" && !RESK.has(here.kind)));
         if (a.name) {
-          turn(a, secretTurn(a));
+          turn(
+            a,
+            pub
+              ? `collapsed ${here ? "at " + here.name : "in the street"} and got back up`
+              : secretTurn(a),
+          );
           // someone locked in at home stays shut in there after turning
           if (a.quarantined && a.bedL && inL(a, a.bedL)) a.jail = a.bedL;
         } else {
           a.type = "z";
           a.turnedAt = G.clock;
+          rememberWho(a);
           a.cd = rnd(...RULES.encounters.risingFor);
           if (a.pz) {
             a.pz = false;
             a.p0 = true;
-            const w = a.bedL || a.home,
+            const w = here || a.bedL || a.home,
               who = nameOf(a);
             log(
               null,
-              `${w.kind === "hospital" ? "At the hospital" : "At " + w.name}, ${who ? who + ", who was" : "someone who was"} sick in bed, got back up. They aren't themselves.`,
+              pub
+                ? `${here ? "At " + here.name : "In the street"}, ${who || "someone"} collapsed in front of everyone, then got back up. They aren't themselves.`
+                : `${w.kind === "hospital" ? "At the hospital" : "At " + w.name}, ${who ? who + ", who was" : "someone who was"} sick in bed, got back up. They aren't themselves.`,
               0,
               "turn",
             );

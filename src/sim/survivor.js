@@ -46,6 +46,7 @@ import { boardS, carFree } from "./vehicles.js";
 import { noise } from "./windows.js";
 import { random } from "../rng.js";
 import { RULES } from "../rules.js";
+import { downMul } from "./lifecycle.js";
 import { diaryEat } from "./diary.js";
 import { fleeMul, shotMul, walkMul } from "./amputation.js";
 import {
@@ -172,7 +173,16 @@ function survivor(s, night) {
           ? RULES.combat.sightOnWatch
           : RULES.combat.sightNight
       : RULES.combat.sightDay,
-    seen = nearest(s, sight, (b) => b.type === "z"),
+    seen = nearest(
+      s,
+      sight,
+      // a child is small: they only notice one closer in (lifecycle.js)
+      (b) =>
+        b.type === "z" &&
+        (!b.small ||
+          (b.x - s.x) ** 2 + (b.y - s.y) ** 2 <
+            (sight * RULES.lifecycle.childSeen) ** 2),
+    ),
     // asleep, they only notice it if they wake (sleep.js)
     n = seen && s.sleeping && !stirs(s, seen[1], DT) ? null : seen;
   const kn = KNOW(s);
@@ -218,7 +228,13 @@ function survivor(s, night) {
       s.inv.ammo--;
       noise(s.x, s.y, "gun", s);
       G.shots.push({ x1: s.x, y1: s.y, x2: z.x, y2: z.y, l: 0.2 });
-      if (random() < RULES.combat.panicShotHit * shotMul(s) * steadyMul(s)) {
+      if (
+        random() <
+        RULES.combat.panicShotHit *
+          shotMul(s) *
+          steadyMul(s) *
+          downMul(z, false)
+      ) {
         z.dead = true;
         G.kills++;
         G.killsGun++;
@@ -303,7 +319,8 @@ function survivor(s, night) {
           (believes(s, "head") ? RULES.knowledge.headShot : 0)) *
           shotMul(s) *
           steadyMul(s) *
-          skillMul(s, "firearms")
+          skillMul(s, "firearms") *
+          downMul(z, false)
       ) {
         practise(s, "firearms");
         z.dead = true;
@@ -329,6 +346,7 @@ function survivor(s, night) {
           steadyMul(s) *
           weaponMul(s) *
           skillMul(s, "melee") *
+          downMul(z, true) *
           (believes(s, "head")
             ? RULES.knowledge.headPunch
             : believes(s, "body")

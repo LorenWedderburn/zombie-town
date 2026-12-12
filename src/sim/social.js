@@ -9,6 +9,7 @@ import { FAMILY, alive, has, rel, trust } from "./people.js";
 import { dayNo, log, say, stamp } from "./time.js";
 import { random } from "../rng.js";
 import { RULES } from "../rules.js";
+import { rememberWho } from "./lifecycle.js";
 import { diaryChat } from "./diary.js";
 import { actedOn, remember, remembers } from "./memories.js";
 import { turnedAway } from "./encounters.js";
@@ -318,6 +319,7 @@ function turn(s, why) {
   witness(s.x, s.y, RULES.awareness.seeTurn);
   // how fresh they look depends on when and how they died (see encounters.js)
   s.turnedAt = G.clock;
+  rememberWho(s); // what they had on, how big they are (lifecycle.js)
   s.mauled = why.includes("torn apart");
   s.cd = rnd(...RULES.encounters.risingFor);
   // family don't grieve yet: they find out when they see what's left of them

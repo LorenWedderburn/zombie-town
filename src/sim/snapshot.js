@@ -63,14 +63,21 @@ const uid = (a) => {
 };
 // what the screen needs to draw and name someone who isn't a named survivor (looks.js); sent once
 // per person, the first time they show up
-let sentFolk = new WeakSet();
+let sentFolk = new WeakSet(),
+  sentZ = new WeakSet();
+// sent again once they turn: when, and what they had on (lifecycle.js)
 const folkView = (a) => {
   sentFolk.add(a);
+  const z = a.type === "z";
+  if (z) sentZ.add(a);
   return {
     id: uid(a),
     look: a.look || null,
     home: a.home ? a.home.id : -1,
     job: a.job && a.job !== a.home ? a.job.id : -1,
+    turnedAt: z ? (a.turnedAt ?? null) : undefined,
+    vest: z && !!a.vest,
+    workwear: z && !!a.workwear,
   };
 };
 const plain = (o) => {
@@ -114,6 +121,8 @@ function townView() {
       look: s.look || null,
     })),
     folk: G.ag.filter((a) => !a.name).map(folkView),
+    // a townsperson who's patient zero: their temporary roster card (setup.js)
+    pz: G.pzCard && G.pzA ? { ...G.pzCard, id: uid(G.pzA) } : null,
     boxRefs: boxRefs(),
   };
 }
@@ -142,7 +151,8 @@ function frameView(selId, wantSlow) {
     dots[n * 4 + 1] = a.y;
     dots[n * 4 + 2] = TYPE[a.type];
     dots[n * 4 + 3] = uid(a);
-    if (!sentFolk.has(a)) folk.push(folkView(a));
+    if (!sentFolk.has(a) || (a.type === "z" && !sentZ.has(a)))
+      folk.push(folkView(a));
     n++;
   }
   // the event log: only lines added since the last snapshot (all of them for a new run)
@@ -163,6 +173,16 @@ function frameView(selId, wantSlow) {
     radio: G.radio,
     radioT: G.radioT,
     counts: { c, i, z, al: G.S.filter(alive).length },
+    pz:
+      G.pzCard && G.pzA && !G.pzA.dead
+        ? {
+            x: G.pzA.x,
+            y: G.pzA.y,
+            type: G.pzA.type,
+            inCar: !!G.pzA.inCar,
+            turnedAt: G.pzA.turnedAt ?? null,
+          }
+        : null,
     dots: dots.subarray(0, n * 4),
     folk: folk.length ? folk : null,
     V: G.V.map((v) => ({
@@ -191,6 +211,7 @@ function frameView(selId, wantSlow) {
       hp: s.hp,
       hunger: s.hunger,
       thirst: s.thirst,
+      turnedAt: s.type === "z" ? s.turnedAt : null,
       // trust towards everyone else, for the lines drawn from whoever is selected
       t: s.id === selId ? G.S.map((o) => rel(s, o).t) : null,
     })),
@@ -293,6 +314,7 @@ function fileView(s) {
 // a new run: the next snapshots start the log, windows and journal afresh
 function resetViews() {
   sentFolk = new WeakSet();
+  sentZ = new WeakSet();
   logRun = null;
   logSent = 0;
   winTick = -1;
