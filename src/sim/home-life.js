@@ -156,6 +156,17 @@ function wardSpot(l) {
 }
 // civilians: bed at night at home, a home activity by day, something to do at work
 function civSpot(a, l) {
+  // the feverish pick one spot (a bed at home) and stay in it, not a fresh bed every few minutes
+  if (a.type === "i" && l.kind !== "hospital") {
+    if (a.sickAt !== l) {
+      a.sickAt = l;
+      a.sickSpot = civSpot2(a, l);
+    }
+    return a.sickSpot;
+  }
+  return civSpot2(a, l);
+}
+function civSpot2(a, l) {
   const h = hour(),
     sleepDay =
       a.nightShift &&
