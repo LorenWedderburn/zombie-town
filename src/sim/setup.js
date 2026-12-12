@@ -308,7 +308,32 @@ function reset(townSeed, runSeed, replay = []) {
           Math.hypot(b.cx - h.cx, b.cy - h.cy),
       )
       .slice(0, n);
-  const school = G.L.find((l) => l.kind === "school");
+  // every workplace takes only as many staff as it would really have (RULES.civilians.staff); once
+  // the nearby ones are full, people look further afield, and anyone left over works from home
+  const C = RULES.civilians,
+    room = new Map(G.JOBS.map((l) => [l, C.staff[l.kind] ?? C.staff.other])),
+    schools = G.L.filter((l) => l.kind === "school"),
+    EAT = G.L.filter((l) => C.lunchAt.includes(l.kind)),
+    nearest = (ls, p) =>
+      ls.reduce(
+        (b, l) =>
+          !b ||
+          Math.hypot(l.cx - p.cx, l.cy - p.cy) <
+            Math.hypot(b.cx - p.cx, b.cy - p.cy)
+            ? l
+            : b,
+        null,
+      );
+  const findJob = (home) => {
+    const open = G.JOBS.filter((l) => room.get(l) > 0);
+    if (!open.length) return home;
+    const l =
+      random() < C.jobNearby
+        ? pick(byNear(open, home, C.jobChoices))
+        : pick(open);
+    room.set(l, room.get(l) - 1);
+    return l;
+  };
   for (let i = 0; i < P.civ; i++) {
     const home = pick(
         chomes.length ? chomes : G.L.filter((l) => l.kind === "house"),
@@ -321,10 +346,7 @@ function reset(townSeed, runSeed, replay = []) {
       aw: false,
       cur: random() < RULES.civilians.curiousChance,
       home,
-      job: (() => {
-        const near = byNear(G.JOBS, home, RULES.civilians.jobChoices);
-        return random() < RULES.civilians.jobNearby ? pick(near) : pick(G.JOBS);
-      })(),
+      job: home,
       lunch: random() < RULES.civilians.lunchChance,
       off: rnd(-RULES.civilians.hoursOffset, RULES.civilians.hoursOffset),
       sp: rnd(...RULES.civilians.speed),
@@ -335,7 +357,16 @@ function reset(townSeed, runSeed, replay = []) {
       eve: null,
     });
     townBody(c);
-    if (c.ageGroup === "child" && school) c.job = school;
+    if (c.ageGroup === "child") c.job = nearest(schools, home) || home;
+    else if (c.ageGroup === "adult" || random() < C.elderlyWork)
+      c.job = findJob(home);
+    // lunch out means the café, chippy or pub nearest work, if there's one close enough
+    const eat = c.job !== home && nearest(EAT, c.job);
+    c.lunchAt =
+      eat &&
+      Math.hypot(eat.cx - c.job.cx, eat.cy - c.job.cy) < C.lunchMaxDistance
+        ? eat
+        : null;
     G.ag.push(c);
   }
   staffHospital(G.ag.filter((a) => a.type === "c" && a.ageGroup === "adult"));

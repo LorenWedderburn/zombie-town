@@ -39,10 +39,8 @@ function civWhere(a) {
     return h >= RULES.civilians.lunchFrom &&
       h < RULES.civilians.lunchUntil &&
       a.lunch &&
-      G.FC &&
-      Math.hypot(G.FC.cx - a.job.cx, G.FC.cy - a.job.cy) <
-        RULES.civilians.lunchMaxDistance
-      ? G.FC
+      a.lunchAt
+      ? a.lunchAt
       : a.job;
   if (a.eveD !== d) {
     a.eveD = d;

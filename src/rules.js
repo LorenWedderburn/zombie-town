@@ -552,9 +552,10 @@ const RULES = {
     lunchFrom: 12, // hours: lunch at the food court...
     lunchUntil: 13.2, // ...until this time
     lunchChance: 0.5, // chance a civilian is the lunch-out type
-    lunchMaxDistance: 30, // tiles: only if work is this close to the food court
+    lunchMaxDistance: 30, // tiles: only if somewhere to eat is this close to work
+    lunchAt: ["foodcourt", "chippy", "takeaway", "bakery", "pub"], // where people go for lunch (the one nearest work)
     eveningAtHome: 0.5, // chance of a quiet evening in
-    eveningDrive: 0.5, // chance someone with a car drives anywhere for the evening, rather than somewhere near
+    eveningDrive: 0.15, // chance someone with a car drives anywhere for the evening, rather than somewhere near
     eveningNearby: 3, // pick from this many nearest places for an evening out
     bedFrom: 22, // hours: in bed at home from...
     bedUntil: 7, // ...until
@@ -574,6 +575,37 @@ const RULES = {
     speed: [0.9, 1.3], // walking speeds
     jobNearby: 0.85, // chance a civilian works at one of the 5 nearest workplaces
     jobChoices: 5,
+    // most staff each kind of workplace takes; once a place is full, people find work further away, and
+    // adults left over when everywhere is full work from home (or are between jobs)
+    staff: {
+      other: 3, // small shops, the chippy, the vet, the petrol station...
+      pub: 4,
+      foodcourt: 6,
+      supermarket: 25,
+      clothes: 4,
+      sports: 4,
+      electronics: 4,
+      outdoor: 4,
+      foodwh: 12,
+      timber: 10,
+      builders: 10,
+      fuel: 8,
+      storage: 6,
+      bottling: 15,
+      units: 10,
+      depot: 12,
+      hospital: 30,
+      school: 15, // teachers and staff
+      leisure: 8,
+      garden: 6,
+      surgery: 6,
+      carehome: 12,
+      station: 4,
+      library: 2,
+      church: 2,
+      police: 2,
+    },
+    elderlyWork: 0.1, // chance someone of pension age still works
     hoursOffset: 1, // each civilian's day runs up to this many hours early or late
     carChance: 0.4, // chance a civilian owns a car
   },
@@ -951,6 +983,7 @@ const RULES = {
 
   // ---- What kind of houses the town is built from (see src/world/generate.js) ----
   housing: {
+    localPubs: 3, // pubs on side streets out in the estates (fewer if there's no room)
     coreRadius: 30, // tiles from the market square: the old centre...
     coreTerraces: 0.6, // ...where this share of homes are terraces (the rest semis)
     innerRadius: 70, // the inner suburbs, out to here...
@@ -988,9 +1021,15 @@ const RULES = {
     from: 7, // tiles from anything before trees start
     ramp: 0.07, // how much more likely a tree is with each tile further
     max: 0.4, // at most this share of tiles are trees (enough gaps to walk through)
+    patch: 28, // tiles: out in the countryside, woods and open ground alternate on about this scale...
+    cover: 0.45, // ...and the higher this is (0 to 1), the less of it is woodland
   },
   countryside: {
-    cottages: 4, // cottages on their own along the country road (fewer if there's no room)
+    cottages: 8, // cottages on their own along the country road (fewer if there's no room)
+    farms: [0.08, 0.26, 0.4, 0.58, 0.68, 0.8], // where farm lanes leave the country road, as a share of the way from town to the far edge
+    hollowFarm: 0.74, // Hollow Farm, with its column of fields
+    fieldEvery: 1100, // one try at a field per this many square tiles of countryside
+    copseEvery: 1300, // one copse of trees per this many square tiles of countryside
   },
 
   // ---- Full and light detail (see src/sim/detail.js) ----

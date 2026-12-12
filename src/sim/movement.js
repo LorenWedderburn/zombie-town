@@ -373,7 +373,8 @@ const FLOW = new Map(),
 // Homes are too many for one map each (Session 6), so they share a map per district: every home in a
 // DIST x DIST block of the town. People walk downhill on the district map until they're close, then
 // do a short search for the house itself (flowStep below).
-const DIST = 32,
+const FLOW_KEEP = 160, // walking maps kept at once (memory)
+  DIST = 32,
   NEARHOME = 10; // tiles: from here they search for the house itself
 const district = (l) =>
   "d" +
@@ -384,7 +385,11 @@ function flowTo(l) {
   const home = RESK.has(l.kind),
     key = home ? district(l) : l.id;
   let f = FLOW.get(key);
-  if (f) return f;
+  if (f) {
+    FLOW.delete(key); // most recently used goes to the back of the queue
+    FLOW.set(key, f);
+    return f;
+  }
   f = new Uint16Array(W * H).fill(FNONE);
   let h = 0,
     t = 0;
@@ -457,6 +462,8 @@ function flowTo(l) {
     }
   }
   FLOW.set(key, f);
+  // each map is the size of the whole town, so only the most recently made ones are kept
+  if (FLOW.size > FLOW_KEEP) FLOW.delete(FLOW.keys().next().value);
   return f;
 }
 const passNow = (n) => {

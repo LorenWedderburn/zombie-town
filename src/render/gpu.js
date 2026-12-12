@@ -64,7 +64,7 @@ async function initGPU(under) {
     // Pixi falls back to plain canvas drawing without WebGL; ours is better tuned for that case
     if (app.renderer.type === 4) throw new Error("no WebGL");
     world = new Container();
-    townSprite = new Sprite(Texture.EMPTY);
+    townSprite = new Container(); // one sprite per baked chunk of the map (town.js)
     panes = new Graphics();
     furn = new Graphics();
     stuff = new Graphics();
@@ -158,11 +158,15 @@ function gpuDraw(ox, oy, k, w, h, d, r) {
   if (app.renderer.width !== w || app.renderer.height !== h)
     app.renderer.resize(w, h);
   if (town.ver !== townVer) {
-    if (townSprite.texture !== Texture.EMPTY) townSprite.texture.destroy(true);
-    townSprite.texture = Texture.from(town, true);
-    townSprite.texture.source.scaleMode = "nearest";
-    townSprite.texture.source.update();
-    townSprite.scale.set(1 / T);
+    for (const s of townSprite.removeChildren()) s.texture.destroy(true);
+    for (const c of town.chunks) {
+      const s = new Sprite(Texture.from(c.canvas, true));
+      s.texture.source.scaleMode = "nearest";
+      s.texture.source.update();
+      s.scale.set(1 / town.RES);
+      s.position.set(c.x0, c.y0);
+      townSprite.addChild(s);
+    }
     townVer = town.ver;
     // furniture: sharp shapes in tile units, drawn once per town (furniture.js)
     furn.clear();

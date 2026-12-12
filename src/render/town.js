@@ -24,17 +24,39 @@ import {
 import { mulberry32 } from "../rng.js";
 import { KIND } from "../world/locations.js";
 
-const town = document.createElement("canvas");
-town.width = W * T;
-town.height = H * T;
+// The map is too big for one picture (graphics cards cap a picture's size), so it's baked in square
+// chunks, at RES pixels a tile rather than the full T: about a third of the memory.
+const RES = 6,
+  CHUNK = 256; // tiles a side
+const chunks = [];
+for (let y0 = 0; y0 < H; y0 += CHUNK)
+  for (let x0 = 0; x0 < W; x0 += CHUNK) {
+    const w = Math.min(CHUNK, W - x0),
+      h = Math.min(CHUNK, H - y0),
+      canvas = document.createElement("canvas");
+    canvas.width = w * RES;
+    canvas.height = h * RES;
+    chunks.push({ x0, y0, w, h, canvas });
+  }
+const town = { ver: 0, chunks, RES };
 function drawTown() {
-  town.ver = (town.ver || 0) + 1; // lets gpu.js know to re-upload the picture
+  town.ver++; // lets gpu.js know to re-upload the pictures
+  chunks.forEach((c, k) => {
+    const g = c.canvas.getContext("2d");
+    g.setTransform(RES / T, 0, 0, RES / T, -c.x0 * RES, -c.y0 * RES);
+    paint(g, c, k);
+  });
+}
+function paint(g, c, k) {
   // the speckle on the ground has its own generator, seeded from the town seed: the same town
   // always looks the same, and drawing never touches the simulation's generators
-  const rand = mulberry32(V.townSeed ^ 0x5bd1e995);
-  const g = town.getContext("2d");
-  for (let y = 0; y < H; y++)
-    for (let x = 0; x < W; x++) {
+  const rand = mulberry32((V.townSeed ^ 0x5bd1e995) + k * 7919);
+  const X0 = Math.max(0, c.x0 - 1),
+    X1 = Math.min(W, c.x0 + c.w + 1),
+    Y0 = Math.max(0, c.y0 - 1),
+    Y1 = Math.min(H, c.y0 + c.h + 1);
+  for (let y = Y0; y < Y1; y++)
+    for (let x = X0; x < X1; x++) {
       const i = y * W + x,
         t = map[i],
         n = rand() * 10,
@@ -109,8 +131,8 @@ function drawTown() {
     g.fillRect(x * T, y * T + 6, T, 1);
   }
   // bushes and shrubs dotted over open grass (just for looks: they don't get in anyone's way)
-  for (let y = 1; y < H - 1; y++)
-    for (let x = 1; x < W - 1; x++) {
+  for (let y = Math.max(1, Y0); y < Math.min(H - 1, Y1); y++)
+    for (let x = Math.max(1, X0); x < Math.min(W - 1, X1); x++) {
       const i = y * W + x;
       if (map[i] !== GRASS || rand() > 0.045) continue;
       const r = 1.6 + rand() * 1.6;

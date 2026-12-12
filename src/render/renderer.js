@@ -97,7 +97,11 @@ function drawVehicle(v, X, Y, k, dark) {
 // the town, barricades and windows on this canvas (when the graphics card isn't drawing them)
 function drawBase(ox, oy, vw, vh, k, w, h, X, Y) {
   ctx.imageSmoothingEnabled = false;
-  ctx.drawImage(town, ox * T, oy * T, vw * T, (vw * T * h) / w, 0, 0, w, h);
+  for (const c of town.chunks) {
+    if (c.x0 > ox + vw || c.y0 > oy + vh || c.x0 + c.w < ox || c.y0 + c.h < oy)
+      continue;
+    ctx.drawImage(c.canvas, (c.x0 - ox) * k, (c.y0 - oy) * k, c.w * k, c.h * k);
+  }
   // furniture and what's in it (furniture.js), just what's on screen
   const pen = canvasPen(ctx, X, Y, k),
     inView = (f) =>

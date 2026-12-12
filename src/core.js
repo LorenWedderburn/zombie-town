@@ -6,12 +6,12 @@ import { random } from "./rng.js";
 // The screen runs two simulation seconds per real second at 1x, so a day is 16 minutes at 1x and 8
 // at 2x, the speed a run opens at. Walking
 // speeds are in tiles per second, so a longer day means a walk across town eats less of the clock.
-const W = 400,
-  H = 256,
+const W = 840,
+  H = 320,
   T = 10,
   DAY = 1920,
   DT = 1 / 30,
-  TX = 300,
+  TX = 360,
   TS = DAY / 60;
 const ROAD = 0,
   GRASS = 1,

@@ -210,7 +210,17 @@ function profiles(house) {
     }
     for (const s of m) giveBody(s);
   }
-  const school = G.L.find((l) => l.kind === "school");
+  const schools = G.L.filter((l) => l.kind === "school"),
+    schoolFor = (h) =>
+      schools.reduce(
+        (b, l) =>
+          !b ||
+          Math.hypot(l.cx - h.cx, l.cy - h.cy) <
+            Math.hypot(b.cx - h.cx, b.cy - h.cy)
+            ? l
+            : b,
+        null,
+      );
   for (const s of G.S) {
     const pickJob = (kinds) => {
       const c = work.filter((l) => kinds.includes(l.kind));
@@ -220,7 +230,7 @@ function profiles(house) {
       title = "";
     if (s.ageGroup === "child") {
       title = s.age < 5 ? "Too young for school" : "Pupil";
-      if (s.age >= 5) place = school || null;
+      if (s.age >= 5) place = schoolFor(s.home);
     } else if (has(s, "Ex-cop")) {
       title = s.age > 50 ? "Retired police officer" : "Security guard";
       if (s.age <= 50) place = pickJob(["concourse", "supermarket"]);
