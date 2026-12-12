@@ -424,13 +424,18 @@ function think(s) {
   // shelter: home, or a trusted survivor's home if ours is overrun
   let shelter = hv,
     mv = null;
-  if (overrun(hv) || avoided(s, hv.cx, hv.cy)) {
-    let bt = RULES.decisions.moveInTrust;
+  // a child with no grown-up left in the family goes to the grown-up they trust most
+  const orphan =
+    child &&
+    !G.S.some((o) => alive(o) && o.hh === s.hh && o.ageGroup !== "child");
+  if (overrun(hv) || avoided(s, hv.cx, hv.cy) || orphan) {
+    let bt = orphan ? RULES.body.orphanTrust : RULES.decisions.moveInTrust;
     for (const o of G.S)
       if (
         alive(o) &&
         o !== s &&
         o.home !== s.home &&
+        !isChild(o) && // nobody moves in with a child; a child needs a grown-up
         rel(s, o).t > bt &&
         !overrun(o.home)
       ) {

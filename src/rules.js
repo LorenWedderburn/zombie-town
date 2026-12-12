@@ -865,6 +865,7 @@ const RULES = {
     // families with a child or an elderly member at home don't go far for supplies
     familyRange: 70, // tiles: the furthest a parent or carer walks for supplies...
     desperateAt: 80, // ...unless hunger or thirst is past this
+    orphanTrust: 20, // a child left with no grown-up at home moves in with the grown-up they trust most, if at least this much
     farLogDays: 3, // the log mentions it at most once every this many days per person
     // ages: parents of a 3+ household, and how old their children can be
     parentAge: [28, 66],

@@ -251,6 +251,15 @@ function reset(townSeed, runSeed, replay = []) {
       link(a, b, "rival", "rival", RULES.start.rival);
   }
   profiles(house);
+  // ages are known now: children's friends are children, and a grown-up who was down as a
+  // child's friend is just someone they know
+  for (const a of G.S)
+    for (const b of G.S)
+      if (
+        rel(a, b).k === "friend" &&
+        (a.ageGroup === "child") !== (b.ageGroup === "child")
+      )
+        rel(a, b).k = "met";
   G.FC =
     G.L.find((l) => l.kind === "foodcourt") ||
     G.L.find((l) => l.kind === "concourse");
