@@ -11,6 +11,7 @@ import {
   bid,
   clamp,
   dist,
+  drive,
   map,
   zone,
   pick,
@@ -61,7 +62,7 @@ const DELK = [
   "pub",
   "chippy",
 ];
-const isRoad = (c) => map[c] === ROAD || map[c] === PAVE;
+const isRoad = (c) => drive[c] === 1; // roads, car parks, forecourts: never footpaths
 const roadPath = (from, to) =>
   to < 0
     ? null
@@ -147,9 +148,20 @@ function spawnVehicles(house) {
       m[0].home.park,
       m[0].hh,
     );
+  // townsfolk's cars belong to the household: one (or two) on the drive, shared by its grown-ups
+  const homes = new Map();
   for (const a of G.ag)
-    if (a.type === "c" && random() < RULES.civilians.carChance)
-      a.car = addV(pick(["car", "car", "car", "van"]), a.home.park, a);
+    if (a.type === "c" && a.ageGroup !== "child" && a.home) {
+      if (!homes.has(a.home)) homes.set(a.home, []);
+      homes.get(a.home).push(a);
+    }
+  for (const [home, ad] of homes) {
+    if (random() >= RULES.civilians.householdCar) continue;
+    const cars = [addV(pick(["car", "car", "car", "van"]), home.park, ad[0])];
+    if (ad.length > 1 && random() < RULES.civilians.secondCar)
+      cars.push(addV(pick(["car", "car", "van"]), home.park, ad[1]));
+    ad.forEach((a, i) => (a.car = cars[i % cars.length]));
+  }
   if (G.mallBox) {
     const mp = [];
     for (let y = G.mallBox.y0 - 3; y < G.mallBox.y0 + G.mallBox.h + 3; y++)

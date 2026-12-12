@@ -109,6 +109,17 @@ function civRoutine(a) {
     return;
   }
   const l = civWhere(a);
+  // in ordinary times townsfolk keep their tank topped up (they stop for petrol on the way); once the
+  // outbreak takes hold the filling stations are no help, and an empty car stays empty
+  const v0 = a.car;
+  if (
+    v0 &&
+    !v0.driver &&
+    !v0.wreck &&
+    v0.fuel < RULES.civilians.fillUpBelow &&
+    (G.stage || 0) < 2
+  )
+    v0.fuel = RULES.civilians.fillUpTo;
   if (
     a.car &&
     a.type === "c" &&

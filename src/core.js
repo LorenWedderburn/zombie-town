@@ -28,6 +28,7 @@ const ROAD = 0,
 const map = new Uint8Array(W * H),
   bid = new Int16Array(W * H),
   zone = new Uint8Array(W * H), // 1 inside the town (its sprawling edge is set by the map maker), 0 out in the countryside
+  drive = new Uint8Array(W * H), // 1 where vehicles may go: roads, car parks, forecourts, squares (generate.js)
   fb = new Uint8Array(W * H); // 1 where furniture blocks the way (shelves, counters: see furnish.js)
 const rnd = (a, b) => a + random() * (b - a),
   ri = (a, b) => Math.floor(rnd(a, b + 1)),
@@ -73,6 +74,7 @@ export {
   HEDGE,
   map,
   zone,
+  drive,
   fb,
   bid,
   rnd,

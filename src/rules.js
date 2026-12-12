@@ -608,7 +608,10 @@ const RULES = {
     maxCommute: 200, // tiles: nobody takes a job further from home than this (they work from home instead)
     elderlyWork: 0.1, // chance someone of pension age still works
     hoursOffset: 1, // each civilian's day runs up to this many hours early or late
-    carChance: 0.4, // chance a civilian owns a car
+    householdCar: 0.78, // chance a household has a car (UK: about 3 in 4)...
+    secondCar: 0.35, // ...and, if it does, a second one
+    fillUpBelow: 30, // before the outbreak takes hold, townsfolk fill up when their tank drops below this...
+    fillUpTo: 90, // ...to this (compare RULES.vehicles.fuelStart)
   },
 
   // ---- Hospital: staff work shifts round the clock ----
@@ -674,6 +677,7 @@ const RULES = {
     fuelUse: 0.25, // fuel used per tile driven
     fuelNeeded: 3, // a car with less fuel than this can't be driven
     fuelToTake: 15, // survivors only take cars with at least this much fuel
+    joinReach: 40, // tiles: how far the map maker will lay an access road to join a car park or street cut off from the rest
     ownCarRange: 28, // tiles: survivors will walk this far to their own car
     otherCarRange: 14, // tiles: ...or this far to someone else's
     roadkillSpeed: 1.5, // only hits zombies when going faster than this

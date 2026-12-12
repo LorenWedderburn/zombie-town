@@ -18,6 +18,7 @@ import {
   WINDOW,
   bid,
   clamp,
+  drive,
   map,
   zone,
   pick,
@@ -2315,6 +2316,7 @@ function genTown() {
   }
   woods();
   reconnect();
+  driveways();
   let n = 1;
   for (const l of G.L)
     if (l.kind === "house" && l.name === "House")
@@ -2324,7 +2326,120 @@ function genTown() {
   placeWindows();
   nameTown();
 }
-// the road tile nearest to each location's doors: where vehicles park for it
+// Where vehicles can go: roads, and wide paved ground (car parks, forecourts, the square), never
+// footpaths or garden paths. Any street or car park the map maker left cut off from the rest gets a
+// short access road to the nearest road (through grass, trees, hedges or fields, over the railway at a
+// level crossing, never through buildings, fences or water). Whatever still can't be joined isn't
+// driven on.
+function driveways() {
+  const N = W * H;
+  drive.fill(0);
+  for (let i = 0; i < N; i++) if (map[i] === ROAD) drive[i] = 1;
+  for (let y = 1; y < H - 1; y++)
+    for (let x = 1; x < W - 1; x++) {
+      let ok = true;
+      for (let dy = -1; dy <= 1 && ok; dy++)
+        for (let dx = -1; dx <= 1; dx++)
+          if (map[(y + dy) * W + x + dx] !== PAVE) {
+            ok = false;
+            break;
+          }
+      if (ok)
+        for (let dy = -1; dy <= 1; dy++)
+          for (let dx = -1; dx <= 1; dx++) drive[(y + dy) * W + x + dx] = 1;
+    }
+  // the pieces, biggest first
+  const comp = new Int32Array(N).fill(-1),
+    tiles = [];
+  for (let i = 0; i < N; i++) {
+    if (!drive[i] || comp[i] >= 0) continue;
+    const id = tiles.length,
+      list = [i];
+    comp[i] = id;
+    for (let k = 0; k < list.length; k++) {
+      const c = list[k];
+      for (const d of [-1, 1, -W, W]) {
+        const n = c + d;
+        if (n < 0 || n >= N || comp[n] >= 0 || !drive[n]) continue;
+        comp[n] = id;
+        list.push(n);
+      }
+    }
+    tiles.push(list);
+  }
+  if (!tiles.length) return;
+  const root = tiles.map((_, k) => k),
+    find = (k) => (root[k] === k ? k : (root[k] = find(root[k])));
+  let main = 0;
+  tiles.forEach((t, k) => {
+    if (t.length > tiles[main].length) main = k;
+  });
+  const can = (t) =>
+      t === GRASS ||
+      t === TREE ||
+      t === CROP ||
+      t === HEDGE ||
+      t === PAVE ||
+      t === RAIL,
+    depth = new Int16Array(N),
+    reach = RULES.vehicles.joinReach;
+  const order = tiles
+    .map((_, k) => k)
+    .sort((a, b) => tiles[b].length - tiles[a].length);
+  for (const k of order) {
+    if (find(k) === find(main)) continue;
+    prev.fill(-2);
+    let h = 0,
+      t = 0,
+      hit = -1;
+    for (const c of tiles[k]) {
+      Q[t++] = c;
+      prev[c] = -1;
+      depth[c] = 0;
+    }
+    while (h < t && hit < 0) {
+      const c = Q[h++];
+      if (depth[c] >= reach) continue;
+      const cx = c % W,
+        cy = (c / W) | 0;
+      for (const [dx, dy] of D4) {
+        const nx = cx + dx,
+          ny = cy + dy;
+        if (nx < 1 || ny < 1 || nx >= W - 1 || ny >= H - 1) continue;
+        const n = ny * W + nx;
+        if (prev[n] !== -2) continue;
+        if (drive[n]) {
+          prev[n] = c;
+          depth[n] = find(comp[n]) === find(k) ? 0 : depth[c] + 1;
+          if (find(comp[n]) === find(main)) {
+            hit = n;
+            break;
+          }
+          Q[t++] = n;
+          continue;
+        }
+        if (bid[n] >= 0 || !can(map[n])) continue;
+        prev[n] = c;
+        depth[n] = depth[c] + 1;
+        Q[t++] = n;
+      }
+    }
+    if (hit < 0) continue;
+    for (let c = prev[hit]; c >= 0; c = prev[c]) {
+      if (drive[c]) {
+        root[find(comp[c])] = find(main);
+        continue;
+      }
+      if (map[c] === RAIL) G.crossings.push(c);
+      set(c % W, (c / W) | 0, ROAD);
+      drive[c] = 1;
+    }
+  }
+  for (let i = 0; i < N; i++)
+    if (drive[i] && (comp[i] < 0 ? false : find(comp[i]) !== find(main)))
+      drive[i] = 0;
+}
+// the drivable tile nearest to each location's doors, on foot: where vehicles park for it
 function computeParks() {
   prev.fill(-2);
   for (const l of G.L) {
@@ -2346,7 +2461,7 @@ function computeParks() {
     }
     while (h < t) {
       const c = Q[h++];
-      if (map[c] === ROAD || map[c] === PAVE) {
+      if (drive[c]) {
         l.park = c;
         break;
       }
