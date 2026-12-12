@@ -44,13 +44,23 @@ function civWhere(a) {
       : a.job;
   if (a.eveD !== d) {
     a.eveD = d;
+    // children don't go to the pub: their evenings out are anywhere else
+    const leis =
+      a.ageGroup === "child" ? G.LEIS.filter((l) => l.kind !== "pub") : G.LEIS;
     a.eve =
-      random() < RULES.civilians.eveningAtHome || !G.LEIS.length
+      random() < RULES.civilians.eveningAtHome || !leis.length
         ? a.home
         : a.car && random() < RULES.civilians.eveningDrive
-          ? pick(G.LEIS)
+          ? pick(
+              leis.filter(
+                (l) =>
+                  Math.hypot(l.cx - a.home.cx, l.cy - a.home.cy) <
+                  RULES.civilians.maxCommute,
+              ),
+            ) || a.home
           : pick(
-              G.LEIS.slice()
+              leis
+                .slice()
                 .sort(
                   (p, q) =>
                     Math.hypot(p.cx - a.home.cx, p.cy - a.home.cy) -

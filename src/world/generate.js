@@ -1535,17 +1535,20 @@ function genTown() {
     const near = (d) => (s2) =>
       town(s2) && !s2.rd.country && Math.hypot(s2.x - q.x, s2.y - q.y) < d;
     for (const [kind, w, h, d] of RULES.townShape.second.shops) {
-      const l = claim(
-        q.x + rnd(-6, 6),
-        q.y + rnd(-6, 6),
-        w,
-        h,
-        1,
-        1,
-        d,
-        (r) => building(kind, r.x0, r.y0, r.w, r.h, "civic", true, r.door),
-        near(d),
-      );
+      // no room close in: look further along the main streets
+      let l = null;
+      for (let k = 1; k <= 3 && !l; k++)
+        l = claim(
+          q.x + rnd(-6, 6),
+          q.y + rnd(-6, 6),
+          w,
+          h,
+          1,
+          1,
+          d * k,
+          (r) => building(kind, r.x0, r.y0, r.w, r.h, "civic", true, r.door),
+          near(d * k),
+        );
       if (l && kind === "pub") l.name = l.base = pubs.pop() || "The Ship";
       if (l && kind === "church") l.name = l.base = "St Peter's church";
       if (l && kind === "school") l.name = l.base = "Kingsley High School";
