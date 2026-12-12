@@ -21,6 +21,7 @@ const V = {
   S: [],
   sel: -1,
   dots: new Float32Array(0),
+  folk: new Map(), // everyone who isn't a named survivor, by dot label: looks, name, home, job (looks.js)
   was: new Map(),
   carsWas: [],
   at: 0,
@@ -125,6 +126,7 @@ function applyTown(t) {
   V.mallBox = t.mallBox;
   V.S = t.S.map((s) => ({ ...s, file: null, journal: [], jGen: 0 }));
   V.sel = t.selId;
+  V.folk = new Map(t.folk.map((f) => [f.id, f]));
   V.logs = [];
   V.logSeq = 0;
   V.ended = false;
@@ -158,6 +160,7 @@ function applyFrame(f) {
   V.radioT = f.radioT;
   V.counts = f.counts;
   V.dots = f.dots;
+  if (f.folk) for (const p of f.folk) V.folk.set(p.id, p);
   V.cars = f.V;
   V.shots = f.shots;
   f.bars.forEach((b, i) => {

@@ -2,7 +2,8 @@
 // It reads only V, the screen's picture of the run (see client.js); the simulation itself runs in a
 // Web Worker, so everything you do is sent there as a message.
 import { W, clamp, esc } from "../core.js";
-import { cam, cv, view } from "../render/renderer.js";
+import { cam, cv, folkName, view } from "../render/renderer.js";
+import { FIGURES_FROM, FOOT_DROP } from "../render/figures.js";
 import { solid } from "../sim/movement.js";
 import { KL, SPEEDS, TRAITDESC } from "../sim/people.js";
 import { reportText } from "../sim/report.js";
@@ -484,10 +485,93 @@ function tap(e) {
       best = s;
     }
   }
+  // tapping someone who isn't a survivor shows who they are and leaves the selection alone
+  if (!best) {
+    const p = personAt(x, y);
+    if (p && p.f !== undefined) {
+      showWho(e, p, true);
+      return;
+    }
+  }
   select(best ? best.id : -1);
   cam.follow = !!best && cam.z > 1;
   ui();
 }
+// Who's this? Hovering over (or tapping) anyone shows their name and a line about them.
+const whoBox = $("who");
+let whoUntil = 0;
+// the nearest person to a point on the map: a named survivor, or anyone else from the dots
+function personAt(x, y) {
+  const b = cv.getBoundingClientRect(),
+    k = (b.width * Math.min(2, devicePixelRatio || 1)) / view().vw,
+    figs = k >= FIGURES_FROM,
+    // figures stand above their spot, so aim at their middle
+    oy = figs ? FOOT_DROP - 0.45 : 0;
+  let best = null,
+    bd = figs ? 0.6 : Math.max(1.2, 4 / cam.z);
+  for (const s of V.S) {
+    if (s.gone || s.inCar) continue;
+    const d = Math.hypot(s.x - x, s.y + oy - y);
+    if (d < bd) [bd, best] = [d, { s }];
+  }
+  const D = V.dots;
+  for (let j = 0; j < D.length; j += 4) {
+    const d = Math.hypot(D[j] - x, D[j + 1] + oy - y);
+    if (d < bd) [bd, best] = [d, { f: V.folk.get(D[j + 3]), code: D[j + 2] }];
+  }
+  return best;
+}
+function whoHTML(p) {
+  if (p.s) {
+    const s = p.s,
+      what =
+        s.type === "z"
+          ? "One of the dead now"
+          : s.type === "i"
+            ? "Feverish"
+            : "Survivor";
+    return `<b>${esc(s.name)}</b>, ${s.age}<br><span>${what} · tap for their file</span>`;
+  }
+  const l = p.f && p.f.look,
+    nm = folkName(p.f, p.code);
+  if (!nm)
+    return `<b>One of the dead</b><br><span>Nobody here knows who they were.</span>`;
+  const place = (id) => (id >= 0 && V.L[id] ? V.L[id].name : null),
+    home = place(p.f.home),
+    job = place(p.f.job),
+    bits = [];
+  if (p.code === 3) bits.push("One of the dead");
+  else if (p.code === 2) bits.push("Feverish");
+  if (home) bits.push(`${p.code === 3 ? "lived" : "lives"} at ${home}`);
+  if (job && p.code !== 3)
+    bits.push(`${l.group === "child" ? "goes to" : "works at"} ${job}`);
+  const line = bits.join(", ");
+  return `<b>${esc(nm)}</b>${l.age ? `, ${l.age}` : ""}${line ? `<br><span>${esc(line[0].toUpperCase() + line.slice(1))}</span>` : ""}`;
+}
+function showWho(e, p, hold) {
+  if (!p) {
+    if (performance.now() > whoUntil) whoBox.hidden = true;
+    return;
+  }
+  const b = cv.getBoundingClientRect();
+  whoBox.innerHTML = whoHTML(p);
+  whoBox.hidden = false;
+  const x = e.clientX - b.left,
+    y = e.clientY - b.top,
+    w = whoBox.offsetWidth,
+    h = whoBox.offsetHeight;
+  whoBox.style.left = clamp(x + 14, 4, b.width - w - 4) + "px";
+  whoBox.style.top = (y + 16 + h > b.height ? y - h - 10 : y + 16) + "px";
+  whoUntil = hold ? performance.now() + 4000 : 0;
+}
+cv.addEventListener("pointermove", (e) => {
+  if (e.pointerType !== "mouse" || (drag && drag.moved)) return;
+  const [x, y] = toWorld(e);
+  showWho(e, personAt(x, y));
+});
+cv.addEventListener("pointerleave", () => {
+  if (performance.now() > whoUntil) whoBox.hidden = true;
+});
 cv.addEventListener("pointerdown", (e) => {
   drag = { x: e.clientX, y: e.clientY, moved: false };
   try {

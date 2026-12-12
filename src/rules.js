@@ -331,6 +331,7 @@ const RULES = {
   // See src/sim/holing-up.js. "Things are bad" means: at least uneasy, and either saw one of the dead
   // in the last few hours or badly frightened.
   holeUp: {
+    namesInLog: 2, // the log names this many of the townsfolk sheltering with someone, then says "and N others"
     spookedHours: 6, // in-game hours after last seeing one of the dead that someone stays on edge
     fearAt: 50, // ...or fear at least this high
     // how risky a trip looks: each of the dead near the route or the destination counts 1, darkness
@@ -870,6 +871,32 @@ const RULES = {
     // ages: parents of a 3+ household, and how old their children can be
     parentAge: [28, 66],
     childAgeGap: [20, 42], // children are this many years younger than the older parent
+  },
+
+  // ---- Looks and names (src/sim/looks.js) ----
+  // Only how people are drawn and what they're called: these numbers never change what happens.
+  // Names and looks come from a random generator of their own, so a seeded run plays out the same.
+  looks: {
+    // how common each family background is among townsfolk households (lists in name-lists.js)
+    backgrounds: {
+      british: 0.72,
+      eastEuropean: 0.06,
+      southAsianMuslim: 0.06,
+      southAsianHindu: 0.05,
+      blackAfrican: 0.04,
+      blackCaribbean: 0.03,
+      eastAsian: 0.025,
+      middleEastern: 0.015,
+    },
+    mixedCouple: 0.1, // chance the second grown-up in a home comes from another background (they share a surname; children are a mix)
+    flatHousehold: [1, 4], // a block of flats is split into households of this many people
+    childAge: [3, 15], // ages shown for townsfolk (named survivors keep their own)
+    adultAge: [18, 66],
+    elderlyAge: [67, 93],
+    greyFrom: 48, // hair starts going grey from this age...
+    allGreyAt: 75, // ...and is grey or white for everyone by this age
+    baldChance: 0.3, // chance a man over 50 is bald or balding
+    stickChance: 0.45, // chance an elderly person walks with a stick
   },
 
   // ---- Carrying: weight limits, set by strength (src/sim/body.js) ----

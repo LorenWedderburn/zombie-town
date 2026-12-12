@@ -163,6 +163,24 @@ header p {
   color: #ffe9a8;
   pointer-events: none;
 }
+.who {
+  position: absolute;
+  background: #000d;
+  border: 1px solid #ffffff2a;
+  border-radius: 8px;
+  padding: 5px 9px;
+  font-size: 13px;
+  line-height: 1.35;
+  pointer-events: none;
+  max-width: 240px;
+  z-index: 3;
+}
+.who b {
+  font-size: 14px;
+}
+.who span {
+  color: var(--mute);
+}
 .radio b {
   color: var(--s);
 }

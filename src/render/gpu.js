@@ -5,9 +5,11 @@
 // renderer.js draws everything itself, as before.
 import {
   Application,
+  CanvasSource,
   Container,
   Graphics,
   Particle,
+  Rectangle,
   ParticleContainer,
   Sprite,
   Texture,
@@ -15,6 +17,15 @@ import {
 import { T, W } from "../core.js";
 import { V, lerp } from "../ui/client.js";
 import { town } from "./town.js";
+import {
+  FEET,
+  FIGURES_FROM,
+  FOOT_DROP,
+  SC,
+  UNIT,
+  atlas,
+  layers,
+} from "./figures.js";
 
 const gpu = { ready: false };
 let townVer = -1,
@@ -25,6 +36,8 @@ let townVer = -1,
   night,
   dots,
   dotTex,
+  figs,
+  figTex,
   lastWIN,
   panesAt;
 const COL = [0x8fb3d9, 0x3d6bff, 0xff8a3d, 0x9be04a]; // townsfolk, police, infected, zombies
@@ -63,7 +76,27 @@ async function initGPU(under) {
     dots = new ParticleContainer({
       dynamicProperties: { position: true, color: true, vertex: true },
     });
-    app.stage.addChild(world, night, dots);
+    // zoomed in, everyone is a little figure instead (figures.js): layers cut from one atlas
+    const at = atlas(),
+      src = new CanvasSource({
+        resource: at.canvas,
+        autoGenerateMipmaps: true, // smooth when shrunk right down
+      });
+    figTex = {};
+    for (const [n, f] of Object.entries(at.frames))
+      figTex[n] = new Texture({
+        source: src,
+        frame: new Rectangle(f.x, f.y, f.w, f.h),
+      });
+    figs = new ParticleContainer({
+      dynamicProperties: {
+        position: true,
+        color: true,
+        vertex: true,
+        uvs: true,
+      },
+    });
+    app.stage.addChild(world, night, dots, figs);
     gpu.ready = true;
   } catch {
     gpu.ready = false;
@@ -133,6 +166,14 @@ function gpuDraw(ox, oy, k, w, h, d, r) {
   night.clear();
   if (d > 0) night.rect(0, 0, w, h).fill({ color: 0x080e28, alpha: d * 0.5 });
   // everyone but the named survivors, gliding between snapshots
+  const asFigs = k >= FIGURES_FROM;
+  dots.visible = !asFigs;
+  figs.visible = asFigs;
+  if (asFigs) {
+    drawFigs(ox, oy, k, w, h);
+    app.render();
+    return;
+  }
   const src = V.dots,
     n = src.length / 4,
     ps = dots.particleChildren;
@@ -155,6 +196,53 @@ function gpuDraw(ox, oy, k, w, h, d, r) {
     q.tint = COL[t];
   }
   app.render();
+}
+
+// Zoomed in: the people on screen as little figures, furthest back first so nearer ones overlap them.
+const KIND = ["c", "p", "i", "z"],
+  vis = [];
+function drawFigs(ox, oy, k, w, h) {
+  const src = V.dots,
+    ps = figs.particleChildren,
+    vw = w / k,
+    vh = h / k;
+  vis.length = 0;
+  for (let j = 0; j < src.length; j += 4) {
+    const p = V.was.get(src[j + 3]),
+      [x, y] = lerp(p && p[0], p && p[1], src[j], src[j + 1]);
+    if (x < ox - 1 || y < oy - 1 || x > ox + vw + 1 || y > oy + vh + 2)
+      continue;
+    vis.push([y, x, j]);
+  }
+  vis.sort((a, b) => a[0] - b[0]);
+  const s = (k * UNIT) / SC;
+  let n = 0;
+  for (const [y, x, j] of vis) {
+    const f = V.folk.get(src[j + 3]),
+      L = layers(f && f.look, KIND[src[j + 2]], null),
+      px = (x - ox) * k,
+      py = (y + FOOT_DROP - oy) * k;
+    for (const l of L) {
+      let q = ps[n];
+      if (!q) {
+        q = new Particle({
+          texture: figTex[l[0]],
+          anchorX: 0.5,
+          anchorY: FEET / 36,
+        });
+        ps.push(q);
+      }
+      q.texture = figTex[l[0]];
+      q.x = px;
+      q.y = py;
+      q.scaleX = q.scaleY = s;
+      q.tint = l[3];
+      q.alpha = l[2];
+      n++;
+    }
+  }
+  ps.length = n;
+  figs.update();
 }
 
 export { gpu, initGPU, gpuDraw };

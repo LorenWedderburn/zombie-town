@@ -25,6 +25,18 @@ const uid = (a) => {
   if (!i) ids.set(a, (i = nextId++));
   return i;
 };
+// what the screen needs to draw and name someone who isn't a named survivor (looks.js); sent once
+// per person, the first time they show up
+let sentFolk = new WeakSet();
+const folkView = (a) => {
+  sentFolk.add(a);
+  return {
+    id: uid(a),
+    look: a.look || null,
+    home: a.home ? a.home.id : -1,
+    job: a.job && a.job !== a.home ? a.job.id : -1,
+  };
+};
 const plain = (o) => {
   const r = {};
   for (const k in o) {
@@ -62,7 +74,9 @@ function townView() {
       col: s.col,
       age: s.age,
       home: s.home.id,
+      look: s.look || null,
     })),
+    folk: G.ag.filter((a) => !a.name).map(folkView),
   };
 }
 
@@ -78,7 +92,8 @@ function frameView(selId, wantSlow) {
     i = 0,
     z = 0,
     n = 0;
-  const dots = new Float32Array(G.ag.length * 4);
+  const dots = new Float32Array(G.ag.length * 4),
+    folk = [];
   for (const a of G.ag) {
     if (a.dead) continue;
     if (a.type === "c" || a.type === "p") c++;
@@ -89,6 +104,7 @@ function frameView(selId, wantSlow) {
     dots[n * 4 + 1] = a.y;
     dots[n * 4 + 2] = TYPE[a.type];
     dots[n * 4 + 3] = uid(a);
+    if (!sentFolk.has(a)) folk.push(folkView(a));
     n++;
   }
   // the event log: only lines added since the last snapshot (all of them for a new run)
@@ -110,6 +126,7 @@ function frameView(selId, wantSlow) {
     radioT: G.radioT,
     counts: { c, i, z, al: G.S.filter(alive).length },
     dots: dots.subarray(0, n * 4),
+    folk: folk.length ? folk : null,
     V: G.V.map((v) => ({
       kind: v.kind,
       x: v.x,
@@ -229,6 +246,7 @@ function fileView(s) {
 
 // a new run: the next snapshots start the log, windows and journal afresh
 function resetViews() {
+  sentFolk = new WeakSet();
   logRun = null;
   logSent = 0;
   winTick = -1;
