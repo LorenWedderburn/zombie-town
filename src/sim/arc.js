@@ -20,6 +20,7 @@ import { KNOW } from "./awareness.js";
 import { recompute } from "./knowledge.js";
 import { alive } from "./people.js";
 import { inL } from "./movement.js";
+import { considerLeaving } from "./fleeing.js";
 import { dayNo, hour, log, say, stamp, stampAt } from "./time.js";
 
 const R = RULES.arc;
@@ -114,6 +115,7 @@ function arcHour() {
   if (G.stage === 0 || G.stage === 3) return;
   oddities(h, d);
   if (h === R.choiceHour) choices(d);
+  if (h >= R.choiceHour && h <= R.fleeUntilHour) leavingTown(d);
   leaving();
 }
 
@@ -178,7 +180,7 @@ function oddities(h, d) {
 function choices(d) {
   const homes = new Map();
   for (const s of G.S)
-    if (alive(s) && s.ageGroup === "adult" && KNOW(s) === 1) {
+    if (alive(s) && s.ageGroup === "adult" && KNOW(s) >= 1) {
       const b = homes.get(s.hh);
       if (!b || s.aw > b.aw) homes.set(s.hh, s);
     }
@@ -186,6 +188,7 @@ function choices(d) {
     const kids = G.S.filter(
       (o) => alive(o) && o.hh === s.hh && o.ageGroup === "child",
     );
+    if (KNOW(s) === 2) continue;
     if (kids.length && s.aw >= R.keepHomeAt && G.stage === 1) {
       for (const k of kids) k.keptHome = d;
       log(
@@ -216,6 +219,17 @@ function choices(d) {
       log(s, `${s.first} is doing a big shop, just in case.`, 0, "choice");
     }
   }
+}
+
+// any daytime hour, a household may decide to get out to the countryside (fleeing.js)
+function leavingTown(d) {
+  const homes = new Map();
+  for (const s of G.S)
+    if (alive(s) && s.ageGroup === "adult") {
+      const b = homes.get(s.hh);
+      if (!b || s.aw > b.aw) homes.set(s.hh, s);
+    }
+  for (const s of homes.values()) considerLeaving(s, d);
 }
 
 // townsfolk who have seen it head for the station and leave town

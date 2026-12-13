@@ -512,6 +512,7 @@ const RULES = {
     sirenRange: 40, // tiles: a police car this close at night is heard
     sirenWorry: 3, // ...unease from sirens in the night
     choiceHour: 7, // hours: the uneasy make their early choices for the day at this time
+    fleeUntilHour: 20, // hours: households may decide to leave town any hour from choiceHour until this (fleeing.js)
     keepHomeAt: 25, // awareness: a parent this uneasy keeps children home from school
     stockUpSelfPres: 6, // self-preservation this high (or wits from stockUpWits) and uneasy: a big shop, just in case
     stockUpWits: 7,
@@ -520,6 +521,31 @@ const RULES = {
     laughOffWits: 4,
     laughOffDrop: 8,
     leaveChance: 0.003, // chance per hour a townsperson who has seen it heads for the station to leave town (strange days and outbreak)
+  },
+
+  // ---- Fleeing town early (sim/fleeing.js) ----
+  // Each morning in the strange days and early outbreak, each household's most uneasy adult weighs
+  // getting out to the countryside. Keenness adds up these (per point above or below the middle):
+  flee: {
+    selfPreservation: 0.5, // per point of self-preservation above 5
+    kids: 1.5, // children to protect
+    unease: 0.08, // per point of unease above the keep-children-home level
+    seenIt: 2.5, // has seen the dead walk
+    stageBoost: [0, 0.5, 1.5], // by arc stage: the town's mood (talk, sirens, the news) pushes people to go
+    stubbornness: 0.35, // per point of stubbornness above 5 (holds them back)
+    care: 0.45, // per step of circle of care (neighbours and friends they won't leave)
+    duty: 2.5, // works somewhere people depend on: hospital, police, surgery, care home
+    noise: 1, // random swing either way
+    at: 2.5, // keenness at which the household goes
+    talkedAbout: 1.5, // ...within this much of it, they talk about it but stay
+    refuseStubborn: 8, // another adult this stubborn refuses to go (unless they've seen the dead walk)
+    lastStage: 2, // arc stage after which it's too late to think about leaving (2 = the outbreak)
+    minDistance: 120, // tiles: the refuge is at least this far from home...
+    maxDistance: 420, // ...and no further than this
+    quietWithin: 25, // tiles: no dead this close to the refuge
+    pickSpread: 120, // random spread when choosing among refuges (so it isn't always the nearest)
+    weight: 2, // weight of leaving (or waiting at home for the car) once decided: above almost anything
+    giveUpHours: 24, // hours: still not there after this long, they give up
   },
 
   radio: {

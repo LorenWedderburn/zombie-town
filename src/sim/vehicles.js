@@ -19,8 +19,9 @@ import {
   ti,
 } from "../core.js";
 import { KNOW } from "./awareness.js";
-import { D4, Q, bfs, each, nearest, pathTo, prev } from "./movement.js";
+import { D4, Q, bfs, each, inL, nearest, pathTo, prev } from "./movement.js";
 import { alive } from "./people.js";
+import { arrivedOut } from "./fleeing.js";
 import { hour, log, say } from "./time.js";
 import { random } from "../rng.js";
 import { RULES } from "../rules.js";
@@ -244,6 +245,7 @@ function park(v) {
     for (const p of v.pass) {
       p.home = d.goal.b;
       p.evac = true;
+      arrivedOut(p);
       p.goal = null;
       p.thinkT = 0;
     }
@@ -294,7 +296,7 @@ function boardS(s, v) {
         o.hh === s.hh &&
         !o.inCar &&
         !o.busy &&
-        dist(o, s) < 6,
+        (dist(o, s) < 6 || (o.fleeWith === s && inL(o, o.home))),
     );
     for (const o of fam) {
       v.pass.push(o);
