@@ -8,6 +8,7 @@ import { darkAt } from "../sim/time.js";
 import { VK } from "../sim/vehicles.js";
 import { FIGURES_FROM, FOOT_DROP, paint } from "./figures.js";
 import { canvasPen, drawContents, drawPiece } from "./furniture.js";
+import { DOORS_FROM, drawDoors } from "./doors.js";
 
 const cv = document.getElementById("cv"),
   ctx = cv.getContext("2d");
@@ -208,6 +209,8 @@ function render() {
     gpuDraw(ox, oy, k, w, h, d, r);
     ctx.clearRect(0, 0, w, h);
   } else drawBase(ox, oy, vw, vh, k, w, h, X, Y);
+  // doors, once zoomed in: shut, or open while someone's in the doorway (doors.js)
+  if (k >= DOORS_FROM) drawDoors(canvasPen(ctx, X, Y, k), ox, oy, vw, vh);
   for (const v of V.cars) drawVehicle(v, X, Y, k, 0);
   // rowing boats: a little wooden hull on the water
   for (const b of V.boats) {
