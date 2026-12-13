@@ -994,3 +994,61 @@ table.fates {
 .ws-row.fear {
   color: #e0a94a;
 }
+
+/* above the map: where the town is in the outbreak arc (ui.js arcUI) */
+.arcbar {
+  margin: 0 0 8px;
+  padding-top: 22px;
+  cursor: help;
+}
+.arc-track {
+  position: relative;
+  height: 8px;
+  border-radius: 4px;
+  background: linear-gradient(
+    90deg,
+    #4caf6e 0%,
+    #9bc34a 18%,
+    #e0c24a 30%,
+    #e0a94a 45%,
+    #e8584a 60%,
+    #b0342a 75%,
+    #4a1a16 90%,
+    #1d1d1a 100%
+  );
+}
+.arc-track i {
+  position: absolute;
+  top: 50%;
+  left: 0;
+  width: 14px;
+  height: 14px;
+  margin: -7px 0 0 -7px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 0 0 2px #0008;
+  transition: left 1s linear;
+}
+.arc-track b {
+  position: absolute;
+  left: 50%;
+  top: -22px;
+  transform: translateX(-50%);
+  white-space: nowrap;
+  font-size: 12px;
+  color: #fff;
+  background: #000a;
+  padding: 1px 6px;
+  border-radius: 6px;
+}
+.arc-labels {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  font-size: 11px;
+  color: var(--mute);
+  margin-top: 4px;
+}
+.arc-labels .on {
+  color: #fff;
+  font-weight: bold;
+}

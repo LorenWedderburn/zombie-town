@@ -132,6 +132,8 @@ function applyTown(t) {
   V.sel = t.selId;
   V.folk = new Map(t.folk.map((f) => [f.id, f]));
   V.pzCard = t.pz;
+  V.stageNames = t.stageNames;
+  V.arcStages = [];
   V.pz = null;
   V.followPz = false;
   V.boxRefs = t.boxRefs;
@@ -169,6 +171,8 @@ function applyFrame(f) {
   V.radioT = f.radioT;
   V.counts = f.counts;
   V.pz = f.pz;
+  V.arc = f.arc;
+  if (f.arcStages) V.arcStages = f.arcStages;
   V.dots = f.dots;
   if (f.folk) for (const p of f.folk) V.folk.set(p.id, p);
   V.cars = f.V;

@@ -41,6 +41,7 @@ const STAGES = [
 
 function arcReset() {
   G.stage = 0;
+  G.arcPos = 0;
   G.stages = [{ stage: 0, t: stampAt(0) }];
   G.pop0 = 0;
   G.townsfolk = new Set();
@@ -83,13 +84,33 @@ function arcHour() {
         : G.stage < 1 && dead >= R.strangeAt
           ? 1
           : G.stage;
+  // what tipped it, in a few words (shown when you hover over the arc bar)
+  const lost = Math.max(0, G.pop0 - living),
+    why = [
+      "",
+      `${dead} of the dead walking`,
+      `${dead} of the dead walking: ${Math.round((100 * dead) / G.pop0)}% of the town`,
+      `only ${Math.round((100 * living) / G.pop0)}% of the town still alive and well`,
+    ];
   if (next > G.stage) {
     for (let k = G.stage + 1; k <= next; k++) {
-      G.stages.push({ stage: k, t: stamp() });
+      G.stages.push({ stage: k, t: stamp(), why: why[k] });
       log(null, STAGES[k][1], 0, "stage");
     }
     G.stage = next;
   }
+  // how far along the arc the town is, smoothly: the stage plus how close it is to the next one
+  const frac = [
+    dead / R.strangeAt,
+    dead / (G.pop0 * R.outbreakShare),
+    lost / (G.pop0 * (1 - R.aftermathShare)),
+    1 - living / Math.max(1, G.pop0 * R.aftermathShare),
+  ][G.stage];
+  // never slides back (the walking dead get put down, but the town has seen what it has seen)
+  G.arcPos = Math.max(
+    G.arcPos || 0,
+    G.stage + Math.min(0.99, Math.max(0, frac || 0)),
+  );
   if (G.stage === 0 || G.stage === 3) return;
   oddities(h, d);
   if (h === R.choiceHour) choices(d);
@@ -225,6 +246,7 @@ function arcReport() {
   return (G.stages || []).map((x) => ({
     name: STAGES[x.stage][0],
     t: x.t.replace(/^D(\d+)/, "Day $1"),
+    why: x.why || "",
   }));
 }
 

@@ -346,9 +346,29 @@ function stripUI() {
       : ""
   }`;
 }
+// Above the map: where the town is in the outbreak arc, as a marker on a calm-to-dark gradient.
+// Hovering shows when each stage began and what tipped it (sim/arc.js).
+let arcKey = "";
+function arcUI() {
+  const a = V.arc;
+  if (!a) return;
+  const names = V.stageNames || [];
+  const st = V.arcStages || [];
+  const key = a.p.toFixed(3) + "|" + st.length;
+  if (key === arcKey) return;
+  arcKey = key;
+  $("arcMark").style.left = (Math.min(3.999, a.p) / 4) * 100 + "%";
+  $("arcName").textContent = names[a.st] || "";
+  const spans = $("arcBar").querySelectorAll(".arc-labels span");
+  spans.forEach((sp, i) => sp.classList.toggle("on", i === a.st));
+  $("arcBar").title = st
+    .map((x) => x.name + ": from " + x.t + (x.why ? ", when " + x.why : ""))
+    .join("\n");
+}
 function ui() {
   if (!V.ready) return;
   stripUI();
+  arcUI();
   const { c, i, z, al } = V.counts;
   $("sS").textContent = al;
   $("sC").textContent = c;

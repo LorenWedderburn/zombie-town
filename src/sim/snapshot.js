@@ -3,6 +3,7 @@
 // snapshot: positions every frame, slower-changing things (windows, the selected survivor's file)
 // less often, and the town itself once per run. Nothing here changes the simulation or draws on its
 // random numbers, so taking snapshots never affects a run.
+import { arcReport, STAGES } from "./arc.js";
 import { intentOf } from "./choices.js";
 import { bagItems, listOf, weapon } from "./items.js";
 import { weaponWear } from "./weapons.js";
@@ -64,8 +65,10 @@ const uid = (a) => {
 };
 // what the screen needs to draw and name someone who isn't a named survivor (looks.js); sent once
 // per person, the first time they show up
+let arcSent = -1;
 let sentFolk = new WeakSet(),
   sentZ = new WeakSet();
+arcSent = -1;
 // sent again once they turn: when, and what they had on (lifecycle.js)
 const folkView = (a) => {
   sentFolk.add(a);
@@ -124,6 +127,7 @@ function townView() {
     folk: G.ag.filter((a) => !a.name).map(folkView),
     // a townsperson who's patient zero: their temporary roster card (setup.js)
     pz: G.pzCard && G.pzA ? { ...G.pzCard, id: uid(G.pzA) } : null,
+    stageNames: STAGES.map((x) => x[0]),
     boxRefs: boxRefs(),
   };
 }
@@ -174,6 +178,12 @@ function frameView(selId, wantSlow) {
     radio: G.radio,
     radioT: G.radioT,
     counts: { c, i, z, al: G.S.filter(alive).length },
+    // where the town is in the outbreak's arc (arc.js): 0 to 4, and each stage reached
+    arc: { p: G.arcPos || 0, st: G.stage || 0, n: (G.stages || []).length },
+    arcStages:
+      (G.stages || []).length !== arcSent
+        ? ((arcSent = G.stages.length), arcReport())
+        : null,
     pz:
       G.pzCard && G.pzA && !G.pzA.dead
         ? {
