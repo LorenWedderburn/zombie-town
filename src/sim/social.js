@@ -9,7 +9,7 @@ import { FAMILY, alive, has, rel, trust } from "./people.js";
 import { dayNo, log, say, stamp } from "./time.js";
 import { random } from "../rng.js";
 import { RULES } from "../rules.js";
-import { rememberWho } from "./lifecycle.js";
+import { biteMul, rememberWho } from "./lifecycle.js";
 import { deedTalk, rumourFate, rumourTalk } from "./rumours.js";
 import { diaryChat } from "./diary.js";
 import { actedOn, remember, remembers } from "./memories.js";
@@ -269,7 +269,7 @@ function credit(s, z) {
 function infect(v) {
   if (v.hidBite) return; // already carrying a bite they're hiding
   rumourFate(v); // bitten while following a rumour?
-  const t = rnd(...RULES.infection.namedTurn) * TS;
+  const t = rnd(...RULES.infection.namedTurn) * TS * biteMul(); // the run's virulence (lifecycle.js)
   v.biteSpot = biteSpot();
   v.bitAt = G.clock; // amputation only works soon after (amputation.js)
   if (willHide(v)) {

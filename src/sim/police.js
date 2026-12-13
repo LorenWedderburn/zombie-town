@@ -21,7 +21,7 @@ import { TR, board, carFree } from "./vehicles.js";
 import { noise } from "./windows.js";
 import { random } from "../rng.js";
 import { RULES } from "../rules.js";
-import { downMul } from "./lifecycle.js";
+import { biteMul, downMul } from "./lifecycle.js";
 
 // A prisoner locked in the cells at the police station. They stay shut in their cell, unable to reach
 // anyone, until the cells give way (see step.js). Someone shut in at home is a different matter: they
@@ -47,7 +47,7 @@ function officer(o, night) {
         if (random() < P.bite / 100) {
           o.type = "i";
           o.wasCop = true;
-          o.t = rnd(...RULES.infection.civilianTurn) * TS;
+          o.t = rnd(...RULES.infection.civilianTurn) * TS * biteMul();
           log(
             null,
             `${o.pname}'s prisoner broke free and bit them.`,

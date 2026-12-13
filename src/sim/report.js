@@ -12,6 +12,7 @@ import { actionText } from "./actions.js";
 import { dayNo } from "./time.js";
 import { GRUDGES, MEMTXT } from "./memories.js";
 import { RULES } from "../rules.js";
+import { pzHours } from "./lifecycle.js";
 
 // Builds a summary of the run from the event history, survivor stats and the trust matrix.
 const firstOf = (k) => G.events.find((e) => e.kind === k),
@@ -207,6 +208,10 @@ function buildReport() {
   const n = (k) => G.events.filter((e) => e.kind === k).length;
   const stats = [
     ["Day reached", day],
+    [
+      "Strain",
+      `${(G.vir ?? 0.5) > 0.66 ? "fast" : (G.vir ?? 0.5) < 0.33 ? "slow" : "middling"} (patient zero turned within ${Math.round(pzHours(0.5))}h)`,
+    ],
     ["Survivors alive", `${al.length} of ${G.S.length}`],
     ["Townsfolk left", `${civNow} of ${civStart}`],
     ["Peak zombies", G.peakZ],

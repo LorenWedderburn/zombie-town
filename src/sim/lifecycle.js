@@ -67,6 +67,23 @@ function rememberWho(a) {
   if (a.ageGroup === "child") a.small = true;
 }
 
+// The run's virulence (0 slow to 1 fast): every bite's time to turning is scaled by this.
+function biteMul() {
+  const I = RULES.infection,
+    v = G.vir ?? 0.5;
+  return I.biteSlow + (I.biteFast - I.biteSlow) * v;
+}
+// hours from the start (6am) until patient zero turns
+function pzHours(r) {
+  const I = RULES.infection,
+    v = G.vir ?? 0.5,
+    h = I.pzSlowest + (I.pzFastest - I.pzSlowest) * v;
+  return Math.min(
+    I.pzSlowest,
+    Math.max(I.pzFastest, h * (1 + (r * 2 - 1) * I.pzSpread)),
+  );
+}
+
 // a line for the who-box: how long dead and how it moves (shared with the screen)
 function freshLine(turnedAt, clock) {
   const d = turnedAt == null ? R.unknownDays : (clock - turnedAt) / DAY;
@@ -79,4 +96,13 @@ function freshLine(turnedAt, clock) {
   return `Dead ${days} days: ${m > 0.85 ? "steady pace" : m > 0.65 ? "slowing down" : "a slow, rotting shambler"}`;
 }
 
-export { deadFor, zSpeed, downMul, hitMul, rememberWho, freshLine };
+export {
+  deadFor,
+  zSpeed,
+  downMul,
+  hitMul,
+  rememberWho,
+  freshLine,
+  biteMul,
+  pzHours,
+};

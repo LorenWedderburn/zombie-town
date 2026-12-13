@@ -574,6 +574,12 @@ const RULES = {
   infection: {
     namedTurn: [35, 60], // beats from a bite to turning, for a named survivor (14 to 24 hours)
     civilianTurn: [15, 25], // beats for a civilian or officer (6 to 10 hours)
+    // virulence: each run rolls how fast this strain works, from 0 (slow) to 1 (fast)
+    pzSlowest: 24, // hours from 6am until patient zero turns, at the slowest...
+    pzFastest: 2, // ...and at the fastest
+    pzSpread: 0.15, // give or take this share
+    biteSlow: 1.5, // every bite's time to turning is times this at the slowest...
+    biteFast: 0.6, // ...and this at the fastest
     patientZeroTurnsAt: [19, 22], // hours after 6am that patient zero turns (1am to 4am)
     sickWalk: 0.7, // walking speed when feverish and heading to bed
     stumble: 0.9, // walking speed when stumbling home alone
@@ -607,18 +613,11 @@ const RULES = {
     ],
     childShot: 0.65, // a child is small: shots hit this much less often
     childSeen: 0.6, // ...and survivors only notice one at this share of their usual sight
-    // patient zero (setup.js): who and where varies each run
+    // patient zero (setup.js): who it is varies each run; what they do about the fever is their own
+    // choice (sickness.js), and when they turn depends on the run's virulence (RULES.infection)
     patientZero: {
       namedChance: 0.4, // chance it's one of the named survivors, not a townsperson
-      where: { family: 3, alone: 1.5, work: 2, pub: 1.5, hospital: 1.5 }, // how likely each start is
-      workWithin: 60, // tiles: only someone who works this close to home struggles in feverish
-      workGoAt: 2, // hours after 6am: they struggle in to work...
-      workTurns: [5, 9], // ...and collapse there this many hours after 6am
-      pubGoAt: 12.5, // hours after 6am: they head to the pub anyway...
-      pubWithin: 80, // tiles: only someone this close to a pub goes out to it
-      pubTurns: [14, 16], // ...and collapse there
-      hospitalTurns: [10, 18], // hours after 6am: taken to A&E, they turn on the ward
-      hospitalWithin: 70, // tiles: only someone living this close goes to A&E
+      where: { family: 3, alone: 1 }, // living with family, or alone (always in a town)
     },
   },
   zombies: {
@@ -1392,6 +1391,16 @@ const RULES = {
     gpNotStubborn: 0.8, // ...plus this times (10 - stubbornness) / 10
     hospital: 0.2, // weight of taking themselves to A&E...
     hospitalSelfPreservation: 0.6, // ...plus this times self-preservation / 10
+    // pushing through: carrying on with the day (work, lunch, an evening out) as if it's nothing
+    push: 0.3, // weight...
+    pushStubborn: 0.5, // ...plus this times stubbornness / 10
+    pushStamina: 0.4, // ...plus this times stamina / 10
+    pushResolve: 0.3, // ...plus this times resolve / 10
+    pushProvider: 0.2, // ...plus this if others depend on them (they look after more than themselves)
+    pushSelfPreservation: 0.4, // ...minus this times self-preservation / 10
+    giveUpHours: 2, // hours before turning when even the stubborn give up and head home
+    pushFor: [2, 12], // hours they manage to keep going before giving up anyway
+    pushWorkFrom: 7.5, // hours: named survivors pushing through go to work from this time until work ends
     gpFrom: 5, // hours: from this early, a feverish person may plan to see the GP when it opens
     gpOpens: 8, // hours: the GP surgery is open from...
     gpCloses: 18, // ...to

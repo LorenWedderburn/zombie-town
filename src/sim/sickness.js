@@ -31,8 +31,21 @@ const place = (kind) => G.L.find((l) => l.kind === kind);
 function choosePlan(a) {
   const st = a.stubbornness ?? 5,
     sp = a.selfPreservation ?? 5,
+    stam = a.body ? (a.body.stamina ?? 5) : 5,
+    res = a.resolve ?? 5,
     w = {
       home: R.home + (st / 10) * R.homeStubborn,
+      // carrying on as if it's nothing: the stubborn, the tough, the determined, and those with
+      // people depending on them; not those who put their own survival first
+      push: Math.max(
+        0,
+        R.push +
+          (st / 10) * R.pushStubborn +
+          (stam / 10) * R.pushStamina +
+          (res / 10) * R.pushResolve +
+          ((a.care ?? 0) >= 1 ? R.pushProvider : 0) -
+          (sp / 10) * R.pushSelfPreservation,
+      ),
       gp:
         hour() >= R.gpFrom && hour() < R.gpCloses && place("surgery")
           ? R.gp + ((10 - st) / 10) * R.gpNotStubborn
@@ -41,8 +54,8 @@ function choosePlan(a) {
         ? R.hospital + (sp / 10) * R.hospitalSelfPreservation
         : 0,
     };
-  let r = random() * (w.home + w.gp + w.hospital);
-  for (const k of ["home", "gp", "hospital"]) {
+  let r = random() * (w.home + w.push + w.gp + w.hospital);
+  for (const k of ["home", "push", "gp", "hospital"]) {
     r -= w[k];
     if (r < 0) return k;
   }
@@ -54,15 +67,44 @@ function sickTarget(a) {
   if (a.bedL) return a.bedL;
   if (!a.sickPlan) {
     a.sickPlan = choosePlan(a);
+    if (a.sickPlan === "push")
+      a.pushUntil =
+        G.clock +
+        (R.pushFor[0] + random() * (R.pushFor[1] - R.pushFor[0])) * HOUR;
     if (a.name) {
       const txt = {
         home: `${a.first} feels terrible and wants nothing but their own bed.`,
         gp: `${a.first} feels terrible and is going to see the GP.`,
         hospital: `${a.first} feels terrible and is taking themselves to A&E.`,
+        push: `${a.first} feels awful, but is determined to get through the day.`,
       }[a.sickPlan];
       log(a, txt, 0, "care");
       note(a, "sickPlan", { plan: a.sickPlan });
     }
+  }
+  if (a.sickPlan === "push") {
+    // close to the end, or just worn down: give up and go home to bed
+    if (a.t < R.giveUpHours * HOUR || G.clock > (a.pushUntil ?? Infinity)) {
+      a.sickPlan = "home";
+      if (a.name) {
+        log(
+          a,
+          `${a.first} couldn't push through any more, and headed home.`,
+          0,
+          "care",
+        );
+        say(a, "I can't… I need to lie down.");
+      }
+      return a.home;
+    }
+    // named survivors: work in working hours, home otherwise (townsfolk keep their routine: civilians.js)
+    const h = hour();
+    return a.job &&
+      a.job !== a.home &&
+      h >= R.pushWorkFrom &&
+      h < RULES.civilians.workUntil
+      ? a.job
+      : a.home;
   }
   if (a.sickPlan === "gp") {
     const gp = place("surgery");
@@ -182,4 +224,4 @@ function civSick(a) {
   return t;
 }
 
-export { sickTarget, arrived, persuade, civSick };
+export { sickTarget, arrived, persuade, civSick, choosePlan };

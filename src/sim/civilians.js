@@ -17,7 +17,11 @@ function civWhere(a) {
     d = dayNo();
   if (a.leaving) return a.leaving; // off to the station to leave town (arc.js)
   if (a.hide) return a.home;
-  if (a.type === "i") return civSick(a); // home, the GP or A&E (sickness.js)
+  if (a.type === "i") {
+    const t = civSick(a); // home, the GP or A&E (sickness.js)
+    if (a.sickPlan !== "push") return t;
+    // pushing through: the usual day, feeling rotten (sickness.js gives up for them in time)
+  }
   if (a.shift) {
     // shift workers keep the rota's hours, not their own body clock
     // they set off early enough to get there for the start, and leave when it ends

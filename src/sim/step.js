@@ -46,7 +46,7 @@ import { vehicleStep } from "./vehicles.js";
 import { random } from "../rng.js";
 import { welfareTick } from "./welfare.js";
 import { rumourCheck, rumourTick } from "./rumours.js";
-import { zSpeed, hitMul, rememberWho } from "./lifecycle.js";
+import { biteMul, zSpeed, hitMul, rememberWho } from "./lifecycle.js";
 
 function step() {
   G.tick++;
@@ -219,7 +219,7 @@ function step() {
                   ? RULES.radio.officerBitten
                   : RULES.radio.civilianBitten;
               v.type = "i";
-              v.t = rnd(...RULES.infection.civilianTurn) * TS;
+              v.t = rnd(...RULES.infection.civilianTurn) * TS * biteMul();
               witness(v.x, v.y, RULES.awareness.seeBite);
               report(rp.weight, rp.chance);
             }
@@ -259,16 +259,6 @@ function step() {
       }
     } else if (a.type === "i") {
       a.t -= DT;
-      // patient zero getting up to go in to work, or out to the pub, feverish (setup.js)
-      if (a.pzGo && G.clock >= a.pzGo.at) {
-        if (a.pzGo.to) {
-          a.bedL = a.pzGo.to;
-          a.bedT = -1;
-          a.path = null;
-          if (a.name) a.status = `Off to ${a.pzGo.to.name}, feverish`;
-        }
-        a.pzGo = null;
-      }
       if (a.name) {
         if (a.thT > 0) a.thT -= DT;
         if (a.bedL && inL(a, a.bedL)) {
@@ -302,7 +292,10 @@ function step() {
           a.bedT = -1;
           // home to bed, the GP surgery or A&E, depending on who they are (sickness.js)
           const tg = sickTarget(a);
-          if (inL(a, tg)) {
+          const pushing = a.sickPlan === "push";
+          if (inL(a, tg) && pushing && tg !== a.home) {
+            a.status = `Pushing through at ${tg.name}, feverish`;
+          } else if (inL(a, tg)) {
             if (!a.bedL && arrived(a, tg)) {
               a.bedL = tg;
               if (tg.kind !== "hospital") {
@@ -316,8 +309,9 @@ function step() {
               }
             }
           } else {
-            a.status =
-              tg === a.home
+            a.status = pushing
+              ? `Off to ${tg.name}, feeling rough`
+              : tg === a.home
                 ? "Stumbling home, feverish"
                 : `Stumbling to the ${tg.kind === "hospital" ? "hospital" : "GP surgery"}, feverish`;
             if (!flowStep(a, tg, RULES.infection.stumble)) {
