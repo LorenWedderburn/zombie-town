@@ -343,7 +343,7 @@ function end(w, how) {
   st[how]++;
   st.topics[topic] = (st.topics[topic] || 0) + 1;
   if (how === "cut") return;
-  const rec = { day: dayNo(), what, how };
+  const rec = { day: dayNo(), c: G.clock, what, how };
   for (const [s, o] of [
     [a, b],
     [b, a],

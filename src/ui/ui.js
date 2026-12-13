@@ -595,6 +595,7 @@ async function showReport() {
   <div><h3>What people came to believe</h3>${beliefsHTML(r.beliefRows || [])}</div>
   <div><h3>Rumours</h3>${rumoursHTML(r.rumourRows || [], r.deeds || [])}</div>
   <div><h3>Rows before the outbreak</h3>${r.rows ? `<p>${r.rows.lines.map(esc).join("<br>")}</p>` : '<p class="mute">No rows.</p>'}</div>
+  <div><h3>Tender moments</h3><p>${esc(r.tender || "None.")}</p></div>
   <div><h3>How people were changed</h3><p class="mute">Memories came back ${r.relived || 0} times.</p><ul class="tl">${(r.changes || []).map((c) => `<li><span>${esc(c)}</span></li>`).join("") || '<li class="empty">Nobody was changed for good yet.</li>'}</ul></div>
   <div><h3>Notable moments</h3><ul class="tl">${r.stories.map((e) => `<li><time>${esc(e.t)}</time><span>${esc(e.txt)}</span></li>`).join("") || '<li class="empty">Nothing yet.</li>'}</ul></div>
   <div><h3>Your interventions</h3><ul class="tl">${r.actions.map((a) => `<li><span>${esc(a)}</span></li>`).join("") || '<li class="empty">None: this run can be replayed from its two seeds alone.</li>'}</ul></div>

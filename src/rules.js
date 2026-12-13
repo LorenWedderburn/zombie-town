@@ -639,6 +639,40 @@ const RULES = {
     fileShows: 3, // rows shown in the survivor file
   },
 
+  tender: {
+    near: 6, // tiles apart, in sight, to count as together outdoors
+    sameBuilding: 14, // ...or anywhere within this many tiles in the same building (another room)
+    lowFear: 80, // someone low can be this frightened and still be comforted (helpers: calmFear)
+    calmFear: 50, // too frightened (fear) for a tender moment; interrupted at 1.5 times this
+    recentHours: 12, // how far back a bad day counts towards feeling low
+    fearPart: 0.3, // lowness: dread + fear times this + bad notes
+    perBadNote: 2, // ...plus this per point of bad journal entries lately
+    lowAt: 22, // this low and someone may notice and comfort them
+    tooLowToHelp: 45, // this low yourself and you can't comfort anyone
+    trustMin: 55, // trust needed to comfort someone who isn't family or a friend
+    gap: 6, // game hours before the same two share another moment
+    lowGap: 10, // game hours before the same low person is comforted again
+    comfort: 0.25, // chance an hour someone close comforts a low person (times trust 0-1)
+    perCare: 0.25, // ...times 1 + this per step of circle of care
+    outsideCircle: 0.4, // ...times this if the low one is outside their circle of care
+    ease: 12, // dread a comfort takes off
+    heartMul: 1.4, // ...times this for a heart-to-heart
+    easeFear: 10, // fear it takes off
+    trustUp: 4, // trust both gain
+    coolOff: 1, // game hours after a row before they may make up
+    makeUp: 0.25, // chance an hour two who rowed, together and calm, make up
+    stubborn: 0.08, // ...times 1 - this per point of the other's stubbornness above 5.5
+    makeUpTrust: 6, // trust each gets back on making up (and the "fell out" grudge goes)
+    eveningFrom: 18, // partners' cuddles and kisses happen from this hour
+    affection: 0.12, // chance an hour partners together share a kiss or a cuddle (times trust 0-1)
+    bedtime: 20, // hour parents tuck children in
+    tuckIn: 0.6, // chance they do
+    fondEase: 3, // dread a kiss, cuddle or tuck-in takes off
+    fondTrust: 1, // trust both gain
+    lineGap: 4, // seconds between lines
+    bubble: 6, // seconds a line stays in a speech bubble
+  },
+
   chores: {
     weight: 0.45, // weight of a chore at its most needed (about the same as pottering at home in the evening)
     fairShare: 0.15, // ...times 1 + this per chore fewer than the household average (so the work gets shared round)
@@ -746,6 +780,7 @@ const RULES = {
         ],
       },
       freedPin: { feel: "relief", str: 4 },
+      comforted: { feel: "gratitude", str: 3 }, // someone held them when they were low (tender.js)
       pickedUp: { feel: "relief", str: 3 },
     },
     slots: 6, // lingering memories each survivor holds; a new one pushes out the weakest

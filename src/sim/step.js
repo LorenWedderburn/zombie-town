@@ -1,6 +1,7 @@
 // One simulation tick for the whole world.
 import { choresHour } from "./chores.js";
 import { rowsHour, rowsTick } from "./rows.js";
+import { tenderHour, tenderTick } from "./tender.js";
 import { hiddenFrom } from "./hiding.js";
 import { corpse, leaveBody } from "./dead.js";
 import { nameOf } from "./looks.js";
@@ -59,6 +60,7 @@ function step() {
   detailTick();
   welfareTick(); // checking on people nobody has seen (welfare.js)
   rowsTick(); // rows going on, a line at a time (rows.js)
+  tenderTick(); // hugs and heart-to-hearts, a line at a time (tender.js)
   G.radioT -= DT;
   if (
     Math.floor(G.clock / (DAY / 24)) !== Math.floor((G.clock - DT) / (DAY / 24))
@@ -84,6 +86,7 @@ function step() {
     if (hr === 6) spoilDay(G, log);
     choresHour(); // homes get messier, people grubbier (chores.js)
     rowsHour(); // everyday rows before the outbreak (rows.js)
+    tenderHour(); // comfort, making up and affection (tender.js)
     if (hr >= 19 && hr <= 23)
       for (const s of G.S)
         if (

@@ -734,6 +734,34 @@ const BOOK = {
     -3,
     ["It looked right at me."],
   ],
+  comforted: (s, t, { o, heart }) => [
+    heart
+      ? `Talked for hours with ${o.first}. Felt lighter after.`
+      : `${o.first} held me when I needed it.`,
+    "warmth",
+    3,
+    ["Didn't know how much I needed that.", "Not on my own. Not really."],
+  ],
+  comfortedThem: (s, t, { o, heart }) => [
+    heart
+      ? `Heart-to-heart with ${o.first}.`
+      : `${o.first} was low. Did what I could.`,
+    "warmth",
+    1,
+    ["Glad I was there.", "We look after each other. That's what you do."],
+  ],
+  madeUp: (s, t, { o }) => [
+    `Made up with ${o.first}.`,
+    "relief",
+    2,
+    ["Life's too short.", "Should have done it sooner."],
+  ],
+  fond: (s, t, { o, how }) => [
+    how === "kiss" ? `A kiss with ${o.first}.` : `Cuddled up with ${o.first}.`,
+    "warmth",
+    1,
+    ["Little things.", "Still got each other."],
+  ],
   rowSorted: (s, t, { o, what }) => [
     `Had words with ${o.first} about ${what}. Sorted it out in the end.`,
     "relief",

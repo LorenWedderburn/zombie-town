@@ -1,6 +1,7 @@
 // Builds the end-of-run report: outcome, timeline, fates, awards, bonds and notable moments.
 import { changeRows } from "./lingering.js";
 import { rowReport } from "./rows.js";
+import { tenderReport } from "./tender.js";
 import { arcReport } from "./arc.js";
 import { ATTRS, CIRCLES, SKILLS } from "./character.js";
 import { capacity } from "./body.js";
@@ -273,6 +274,7 @@ function buildReport() {
     changes: changeRows(), // memories that changed people for good (lingering.js)
     relived: G.relived || 0,
     rows: rowReport(), // everyday rows before the outbreak (rows.js)
+    tender: tenderReport(), // comfort, making up and affection (tender.js)
     deeds: (G.deeds || []).slice(0, RULES.rumours.reportDeeds),
     rumours: rumourReport(),
     amps: ampReport(),
@@ -394,6 +396,9 @@ function reportText(r) {
     "",
     "ROWS BEFORE THE OUTBREAK",
     ...(r.rows ? r.rows.lines : ["No rows."]),
+    "",
+    "TENDER MOMENTS",
+    r.tender || "None.",
     "",
     "HOW PEOPLE WERE CHANGED",
     `Memories came back ${r.relived} times.`,
