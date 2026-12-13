@@ -36,6 +36,7 @@ const LABEL = {
   carry: "Help",
   shelter: "Take shelter",
   petfood: "Eat pet food",
+  rumour: "Follow a rumour to",
 };
 
 const label = (o) => {
@@ -87,6 +88,7 @@ function reason(s, o) {
       carry: "can't manage on their own",
       shelter: "too dangerous to be out",
       petfood: "desperate",
+      rumour: "they've heard things",
     }[o.kind] || "";
   if (o.kind === "home") r = `wants to ${HOME[o.act] || "be at home"}`;
   if (o.b && o.kind !== "home") {

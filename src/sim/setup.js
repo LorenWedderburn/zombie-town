@@ -1,5 +1,6 @@
 // Creates households, relationships, civilians, police and zombies for a run.
 import { deadReset, placeGuns } from "./dead.js";
+import { rumourReset } from "./rumours.js";
 import { giveBag, giveItem, stockBuilding } from "./items.js";
 import { arcReset } from "./arc.js";
 import { G } from "../state.js";
@@ -59,6 +60,7 @@ function reset(townSeed, runSeed, replay = []) {
   G.hist = [];
   arcReset();
   deadReset();
+  rumourReset();
   G.peakZ = 0;
   G.shots = [];
   G.amps = [];

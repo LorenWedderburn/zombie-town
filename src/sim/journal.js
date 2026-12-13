@@ -374,6 +374,35 @@ const BOOK = {
               -3,
               ["Did I just kill them?", "I keep looking at the door."],
             ],
+  // rumours (src/sim/rumours.js)
+  rumourSaw: (s, t, { txt }) => [
+    `Saw it with my own eyes: ${txt}. People need to know.`,
+    "fear",
+    -1,
+    ["Nobody's going near there. Nobody."],
+  ],
+  rumourHeard: (s, t, { txt, src }) => [
+    `Heard from ${src} that ${txt}.`,
+    "hope",
+    0,
+    ["Could be nothing. Could be everything.", "Worth remembering."],
+  ],
+  rumourFound: (s, t, { txt, ok, from }) =>
+    ok
+      ? [
+          `Went to see for myself. It's true: ${txt}.`,
+          "relief",
+          1,
+          ["Something went right for once."],
+        ]
+      : [
+          `Went to see for myself. It isn't true that ${txt}.`,
+          "anger",
+          -2,
+          from
+            ? [`${from} told me. ${from} was wrong.`, "Never again on hearsay."]
+            : ["All that way for nothing."],
+        ],
   // a memory changed what they did (src/sim/memories.js)
   memory: (s, t, { txt, feel }) => [
     txt,

@@ -206,6 +206,65 @@ const RULES = {
 
   // ---- Knowledge: what people believe about the outbreak, one fact at a time ----
   // See src/sim/knowledge.js. Belief in each fact runs from 0 to 100.
+  // rumours about places, and news of the dead (rumours.js)
+  rumours: {
+    every: 80, // seconds between chances for a rumour to start (80 is one game hour)
+    max: 10, // rumours started from scratch in a run (garbled ones can add as many again)
+    hearsayChance: 0.12, // once things turn strange: chance each hour that someone picks one up
+    hearsayBelief: 70, // how much the one who heard it believes it
+    sources: [
+      "someone at the shop",
+      "a neighbour over the fence",
+      "a friend's text",
+      "a man at the bus stop",
+      "a caller on local radio",
+      "someone at work",
+    ],
+    claims: { safe: 5, food: 3, overrun: 2 }, // how likely each kind of hearsay is
+    safeKinds: [
+      "school",
+      "leisure",
+      "church",
+      "hospital",
+      "police",
+      "station",
+      "cinema",
+      "carehome",
+      "library",
+    ],
+    foodKinds: ["supermarket", "foodwh", "farmhouse", "foodcourt", "stores"],
+    reach: 220, // tiles: rumours are about places within this of home, and believers go this far
+    seeWithin: 15, // tiles: how close a survivor must be to a crowd of the dead to start a true rumour
+    overrunSeen: 6, // dead round a building that make someone start an "overrun" rumour
+    nearPlace: 8, // tiles round a place that count when judging it
+    safeMax: 1, // "safe" is true if no more of the dead than this are in or around the place
+    foodEnough: 5, // "food" is true if the place has at least this much food
+    overrunMin: 4, // "overrun" is true if at least this many dead are in or around it
+    believeAt: 50, // belief from which someone acts on a rumour
+    speakBase: 0.35, // chance of passing a rumour on in a chat...
+    speakTrust: 0.4, // ...plus this times trust / 100
+    talkGain: 75, // belief gained from being told, times the teller's certainty and credibility
+    sawItBonus: 1.4, // told by the person who saw it
+    garbleRattled: 0.2, // chance of garbling it, times how rattled the teller is
+    garbleLoose: 0.15, // extra chance for someone not very honest...
+    looseHonesty: 3, // ...(honesty this or lower)
+    garbleNear: 60, // tiles: a garbled place is one of the same kind within this
+    correctGain: 60, // belief taken away when someone who saw the truth sets them straight
+    leaderFix: 0.5, // leaders correct better: up to this much more at leadership 10
+    checkWithin: 10, // tiles from a rumoured place at which a believer sees the truth
+    checkGap: 2, // seconds between checks
+    knowFor: 0.5, // days: seeing a place was fine only counts for this long (it may not be fine later)
+    trustRight: 8, // trust gained in whoever told them, if it was true
+    trustWrong: 15, // trust lost if it wasn't
+    safePull: 1.2, // how strongly a frightened believer heads for a "safe" place
+    foodPull: 1.1, // how strongly a hungry believer heads for promised food
+    avoidPull: 0.15, // supply runs to a place believed overrun count for this much
+    diedNear: 25, // tiles: bitten or killed this close to the place while following it counts
+    newsChance: 0.5, // chance per chat of passing on news of what someone now dead did
+    newsTrust: 3, // trust change in the dead person for each point of that memory's weight
+    newsFamily: 0.4, // ...and this share of it towards their family
+    reportDeeds: 8, // news of the dead listed in the report
+  },
   knowledge: {
     believeAt: 60, // belief from which someone acts on a fact (and it counts fully towards understanding)
     // the facts. weight: how much each counts towards understanding (they add up to 100)

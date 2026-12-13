@@ -382,6 +382,8 @@ const cmpStamp = (a, b) => {
 };
 
 export {
+  credibility,
+  composure,
   beliefLine,
   knowledgeReport,
   FACTS,

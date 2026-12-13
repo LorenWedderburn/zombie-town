@@ -542,6 +542,8 @@ function diaryDecide(s, o) {
       "Someone out there looks really ill. Going to see if they're all right.",
     shelter: b && `Caught out in the open. Getting inside ${b.name}.`,
     visit: b && `Heading over to ${b.name}.`,
+    rumour:
+      b && `Everyone's saying ${b.name} is the place to be. Going to see.`,
     movein: o.mv && `Can't go home. Going to ${o.mv.first}'s.`,
   }[o.kind];
   // the same kind of plan isn't written down again too soon (people rethink every few seconds)

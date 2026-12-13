@@ -1,4 +1,5 @@
 // Utility AI: how a survivor scores options and picks a goal, and what happens on arrival.
+import { rumourArrive, rumourMul, rumourOption } from "./rumours.js";
 import { bodyNear, bodyWeight, searchBody } from "./dead.js";
 import { andList, listOf, searchFor, toOpen } from "./items.js";
 import { bedtimeNow } from "./sleep.js";
@@ -132,6 +133,7 @@ const TH = {
     "{p} looks terrible. I'm taking care of them.",
     "Hold on, {p}. I've got you.",
   ],
+  rumour: ["Everyone says {p}. We have to try.", "If it's true about {p}…"],
   welfare: [
     "Not like them to go quiet. Popping round to {p}.",
     "No answer all day. I'm going to {p}.",
@@ -179,6 +181,7 @@ const GL = {
   shelter: "Taking shelter",
   island: "Making for the boats",
   welfare: "Checking on someone",
+  rumour: "Following a rumour",
   ashore: "Rowing back from the island",
 };
 const LOOT = ["food", "water", "meds", "arm", "planks"];
@@ -247,6 +250,7 @@ function think(s) {
               : 1) *
             (l === hv ? RULES.decisions.homeBonus : 1) *
             cu *
+            rumourMul(s, l) *
             (av ? RULES.decisions.avoidedPenalty : 1)) /
           (1 + d / RULES.decisions.distanceScale) /
           (1 + dz * fk);
@@ -681,6 +685,16 @@ function think(s) {
       }
     }
   }
+  // a rumour they believe: safety for the frightened, food for the hungry (rumours.js)
+  if (!child) {
+    const ro = rumourOption(
+      s,
+      scared,
+      (s.hunger / 100) ** RULES.decisions.curve * RULES.decisions.food,
+      s.inv.food < stock,
+    );
+    if (ro) opts.push(ro);
+  }
   // under pressure the jumpy don't think straight: their choices go a bit wild (nerve)
   const muddle = panicMuddle(s);
   if (muddle > 0) for (const p of opts) p.v *= 1 + (random() * 2 - 1) * muddle;
@@ -772,17 +786,20 @@ function think(s) {
     }
   }
   const tgt = o.b ? o.b.name : o.p ? o.p.first : "";
+  s.rumGo = o.kind === "rumour" ? o.rid : null;
   s.status =
     o.kind === "evacuate"
       ? "Evacuating to " + o.b.name
-      : GL[o.kind] +
-        (o.p
-          ? o.p.first
-            ? " " + o.p.first
-            : ""
-          : o.b && o.kind !== "patrol"
-            ? " at " + o.b.name
-            : "");
+      : o.kind === "rumour"
+        ? `Making for ${o.b.name}, on the strength of a rumour`
+        : GL[o.kind] +
+          (o.p
+            ? o.p.first
+              ? " " + o.p.first
+              : ""
+            : o.b && o.kind !== "patrol"
+              ? " at " + o.b.name
+              : "");
   if (!same) diaryDecide(s, o);
   if (!same && o.kind !== "home" && random() < RULES.decisions.speakChance)
     say(
@@ -954,6 +971,7 @@ function arrive(s) {
   const g = s.goal,
     b = g.b;
   diaryArrive(s, g);
+  if (g.kind === "rumour" && rumourArrive(s, g)) return;
   if (g.kind === "welfare") {
     const z = s.welfare;
     s.welfare = null;

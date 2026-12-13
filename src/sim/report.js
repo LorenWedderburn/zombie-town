@@ -3,6 +3,7 @@ import { arcReport } from "./arc.js";
 import { ATTRS, CIRCLES, SKILLS } from "./character.js";
 import { capacity } from "./body.js";
 import { knowledgeReport } from "./knowledge.js";
+import { rumourReport } from "./rumours.js";
 import { ampReport } from "./amputation.js";
 import { maulingReport } from "./mauling.js";
 import { G } from "../state.js";
@@ -260,6 +261,7 @@ function buildReport() {
     told,
     ...grudgesAndDebts(),
     beliefs: knowledgeReport(),
+    rumours: rumourReport(),
     amps: ampReport(),
     maulings: maulingReport(),
     stats,
@@ -373,6 +375,9 @@ function reportText(r) {
     "",
     "WHAT PEOPLE CAME TO BELIEVE",
     ...r.beliefs,
+    "",
+    "RUMOURS",
+    ...(r.rumours || []),
     "",
     "DRAGGED DOWN",
     ...(r.maulings.length

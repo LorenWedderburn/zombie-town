@@ -10,6 +10,7 @@ import { dayNo, log, say, stamp } from "./time.js";
 import { random } from "../rng.js";
 import { RULES } from "../rules.js";
 import { rememberWho } from "./lifecycle.js";
+import { deedTalk, rumourFate, rumourTalk } from "./rumours.js";
 import { diaryChat } from "./diary.js";
 import { actedOn, remember, remembers } from "./memories.js";
 import { turnedAway } from "./encounters.js";
@@ -131,6 +132,8 @@ function social(s) {
     if (G.clock - (s.tell[o.id] || -99) > RULES.social.warnAgain) {
       s.tell[o.id] = G.clock;
       talk(s, o);
+      rumourTalk(s, o); // places: safe, food, overrun (rumours.js)
+      deedTalk(s, o); // what someone now dead once did
       // chatting makes a little noise (sounds.js)
       if (G.clock - (s.talkT || -99) > RULES.sounds.talkGap) {
         s.talkT = G.clock;
@@ -265,6 +268,7 @@ function credit(s, z) {
 }
 function infect(v) {
   if (v.hidBite) return; // already carrying a bite they're hiding
+  rumourFate(v); // bitten while following a rumour?
   const t = rnd(...RULES.infection.namedTurn) * TS;
   v.biteSpot = biteSpot();
   v.bitAt = G.clock; // amputation only works soon after (amputation.js)
@@ -319,6 +323,7 @@ function turn(s, why) {
   witness(s.x, s.y, RULES.awareness.seeTurn);
   // how fresh they look depends on when and how they died (see encounters.js)
   s.turnedAt = G.clock;
+  rumourFate(s); // caught while following a rumour?
   rememberWho(s); // what they had on, how big they are (lifecycle.js)
   s.mauled = why.includes("torn apart");
   s.cd = rnd(...RULES.encounters.risingFor);

@@ -45,6 +45,7 @@ import { patientRose, wardsTick } from "./wards.js";
 import { vehicleStep } from "./vehicles.js";
 import { random } from "../rng.js";
 import { welfareTick } from "./welfare.js";
+import { rumourCheck, rumourTick } from "./rumours.js";
 import { zSpeed, hitMul, rememberWho } from "./lifecycle.js";
 
 function step() {
@@ -87,6 +88,7 @@ function step() {
           comfortEvening(s, dayNo(), log);
   }
   radioTick();
+  rumourTick();
   wardsTick();
   const night = darkness() > 0.5,
     zsp = P.zs * (night ? RULES.zombies.nightSpeed : 1);
@@ -129,6 +131,7 @@ function step() {
           dreadTick(a);
           watchNeeds(a);
           diaryTick(a);
+          rumourCheck(a); // close to a rumoured place: see for themselves (rumours.js)
         }
         continue;
       }
