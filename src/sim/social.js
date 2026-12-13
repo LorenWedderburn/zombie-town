@@ -1,4 +1,5 @@
 // Sharing, refusing, bandaging, stealing, warnings, rescues and grief.
+import { markGone, newsTalk } from "./mourning.js";
 import { inCircle, practise, pressureMul, skillMul } from "./character.js";
 import { G } from "../state.js";
 import { TS, dist, pick, rnd } from "../core.js";
@@ -134,6 +135,7 @@ function social(s) {
       talk(s, o);
       rumourTalk(s, o); // places: safe, food, overrun (rumours.js)
       deedTalk(s, o); // what someone now dead once did
+      newsTalk(s, o); // that someone is gone (mourning.js)
       // chatting makes a little noise (sounds.js)
       if (G.clock - (s.talkT || -99) > RULES.sounds.talkGap) {
         s.talkT = G.clock;
@@ -329,6 +331,7 @@ function turn(s, why) {
   s.cd = rnd(...RULES.encounters.risingFor);
   // family don't grieve yet: they find out when they see what's left of them
   turnedAway(s);
+  markGone(s); // unless they saw it (mourning.js)
 }
 
 // Torn apart by the dead: too much damage to get back up. They stay where they fell, a body
@@ -357,6 +360,7 @@ function tornApart(s, why) {
   s.corpse = true;
   s.dead = true; // off the map now; step.js leaves the body (dead.js)
   turnedAway(s);
+  markGone(s);
 }
 
 export { willing, offer, bandage, social, credit, infect, turn, tornApart };

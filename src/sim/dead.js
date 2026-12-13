@@ -12,6 +12,7 @@
 // Light-detail townsfolk: bodies only come from officers and named survivors, who are never light.
 import { note } from "./journal.js";
 import { brought } from "./lingering.js";
+import { knowGone } from "./mourning.js";
 import { RULES } from "../rules.js";
 import { G } from "../state.js";
 import { random } from "../rng.js";
@@ -118,6 +119,7 @@ function corpseSight(s, sight) {
       s,
       pick(["Oh God. Oh God.", "What did this?", "Don't look. Don't look."]),
     );
+    if (known) knowGone(s, known); // now they know (mourning.js)
     if (fam) note(s, "watchedDie", { o: known });
     else note(s, "sawBody", { o: known || null, key: "body:" + c.id });
     // not knowing what's going on, it looks like something wild did it

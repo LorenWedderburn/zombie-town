@@ -396,6 +396,24 @@ function lake(river, cx, cy) {
     }
   }
 }
+// Trees planted after the lake (woods, bushes) can wall the island landing off from the hut: clear
+// a way through to every door of the hut again.
+function islandPath() {
+  const L = G.LAKE;
+  if (!L || !L.isle) return;
+  const hut = G.L[L.hut];
+  for (const d of hut.doors) {
+    const p = bfs(
+      L.isle[0] % W,
+      (L.isle[0] / W) | 0,
+      (c) => c === d[1] * W + d[0],
+      (c) => map[c] === GRASS || map[c] === TREE || map[c] === DOOR,
+      16,
+    );
+    if (p)
+      for (const c of p) if (map[c] === TREE) set(c % W, (c / W) | 0, GRASS);
+  }
+}
 // a dry tile right by the water near (x, y), and the water tile beside it: [land, water]
 function landing(x, y, r, grassOnly) {
   let best = null,
@@ -2596,6 +2614,7 @@ function genTown() {
       }
   }
   woods();
+  islandPath();
   reconnect();
   driveways();
   let n = 1;

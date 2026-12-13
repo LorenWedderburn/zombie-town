@@ -18,6 +18,7 @@
 //
 // Session 12 (zombie lifecycle) will give zombies real decay; `looks` is the hook for it.
 // Townsfolk (civilians) are untouched for now: they already just stare until grabbed or warned.
+import { knowGone } from "./mourning.js";
 import { G } from "../state.js";
 import { DAY, DT, clamp, dist, pick } from "../core.js";
 import { KNOW, learn, report } from "./awareness.js";
@@ -186,6 +187,7 @@ function realise(s, z, b, how) {
   learn(s, E.learn[b]);
   s.fear = Math.max(s.fear, E.fearOnRealising[b]);
   if (s.lost) s.lost = s.lost.filter((x) => x.id !== z.id);
+  if (z.first && G.S[z.id] === z) knowGone(s, z); // face to face: now they know (mourning.js)
   if (b === "stranger" || !nm) {
     if (how !== "first")
       note(s, "realisedStranger", { how, key: "realisedStranger" });

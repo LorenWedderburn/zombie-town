@@ -639,6 +639,13 @@ const RULES = {
     fileShows: 3, // rows shown in the survivor file
   },
 
+  mourning: {
+    sawWithin: 12, // tiles: close enough (and in sight) to know someone died or turned
+    closeTrust: 60, // trust at which someone grieves who isn't family or a friend
+    tellChance: 0.8, // chance someone passes on the news when talking with someone who knew them
+    griefDread: 15, // dread the news adds for someone close
+  },
+
   tender: {
     near: 6, // tiles apart, in sight, to count as together outdoors
     sameBuilding: 14, // ...or anywhere within this many tiles in the same building (another room)
@@ -647,12 +654,12 @@ const RULES = {
     recentHours: 12, // how far back a bad day counts towards feeling low
     fearPart: 0.3, // lowness: dread + fear times this + bad notes
     perBadNote: 2, // ...plus this per point of bad journal entries lately
-    lowAt: 22, // this low and someone may notice and comfort them
+    lowAt: 30, // this low and someone may notice and comfort them
     tooLowToHelp: 45, // this low yourself and you can't comfort anyone
     trustMin: 55, // trust needed to comfort someone who isn't family or a friend
     gap: 6, // game hours before the same two share another moment
     lowGap: 10, // game hours before the same low person is comforted again
-    comfort: 0.25, // chance an hour someone close comforts a low person (times trust 0-1)
+    comfort: 0.15, // chance an hour someone close comforts a low person (times trust 0-1)
     perCare: 0.25, // ...times 1 + this per step of circle of care
     outsideCircle: 0.4, // ...times this if the low one is outside their circle of care
     ease: 12, // dread a comfort takes off
@@ -1791,7 +1798,7 @@ const RULES = {
     stealFromTrustScared: 45, // ...and they'll steal from anyone they trust less than this (25 otherwise)
     selfPreservationScale: 5, // steal chance is times self-preservation / this (so 5 is average)
     // knocking on doors when caught outside
-    knockRange: 14, // tiles: how far away a survivor home with someone in can be to go and knock
+    knockRange: 40, // tiles: how far away a survivor home with someone in can be to go and knock
     knockAgain: 150, // seconds before knocking at the same door again
     openBase: 0.55, // chance the door opens for someone they don't trust enough to just let in...
     openTrust: 0.4, // ...plus this times trust / 100...
@@ -2127,6 +2134,7 @@ const RULES = {
     minAge: 6, // children younger than this can't
     speed: 0.35, // share of walking speed while clambering over something, for an ordinary build...
     perFitness: 0.08, // ...and this much better (or worse) per point of fitness above (below) ordinary
+    pocket: 400, // tiles: someone who can only walk to fewer than this is trapped, and may climb out
   },
   curtains: {
     giveUpAfter: 60, // seconds: if it's taking longer than this they leave the rest

@@ -348,15 +348,16 @@ function bfs(sx, sy, goal, pass, reach = 1e9) {
       Q[t++] = n;
     }
   }
-  // no ordinary way: someone fit enough tries again, over furniture and fences
-  // no ordinary way: someone fit enough tries again, climbing: anything when escaping, otherwise only
+  // no ordinary way: someone fit enough tries again, climbing: anything when escaping (being chased,
+  // or shut in a small pocket they can't walk out of, like a walled back yard), otherwise only
   // furniture, and only to reach something in the building they're already in
   if (!pass && !CLIMB && canClimb(BQ.who)) {
-    const mode = BQ.chased
-      ? 2
-      : b0 >= 0 && BQ.dest === b0 && RESK.has(G.L[b0].kind)
-        ? 1
-        : 0;
+    const mode =
+      BQ.chased || t < RULES.climbing.pocket
+        ? 2
+        : b0 >= 0 && BQ.dest === b0 && RESK.has(G.L[b0].kind)
+          ? 1
+          : 0;
     if (mode) {
       CLIMB = mode;
       try {
