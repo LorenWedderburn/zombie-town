@@ -16,7 +16,7 @@
 // Light detail (once Session 7 exists): sounds only reach the dead and survivors in full detail;
 // townsfolk in light detail neither make nor hear them.
 import { G } from "../state.js";
-import { W, bid, dist, rnd } from "../core.js";
+import { W, bid, dist, rnd, zone } from "../core.js";
 import { KNOW } from "./awareness.js";
 import { each } from "./movement.js";
 import { alive } from "./people.js";
@@ -136,4 +136,32 @@ Object.assign(BOOK, {
   ],
 });
 
-export { sound, zombieDrift, herdTurn, moan, regroup };
+// Out in the countryside, with nothing closer to go for, the dead drift towards the glow and hum of
+// the nearest town or village (RULES.sounds.townPull). Every town and village has a school, so
+// those stand for where people are. Only out in the open: the dead never leave a building by
+// themselves. Returns true if it turned them.
+function townPull(a) {
+  const T = R.townPull,
+    c = Math.floor(a.y) * W + Math.floor(a.x);
+  a.pulled = zone[c] !== 1 && bid[c] < 0; // out in the countryside (shorter pauses at night)
+  if (!a.pulled || random() >= T.chance) return false;
+  if (!G.popC || G.popC.run !== G.L)
+    G.popC = Object.assign(
+      G.L.filter((l) => l.kind === "school").map((l) => [l.cx, l.cy]),
+      { run: G.L },
+    );
+  let best = null,
+    bd = Infinity;
+  for (const [x, y] of G.popC) {
+    const d = (x - a.x) ** 2 + (y - a.y) ** 2;
+    if (d < bd) {
+      bd = d;
+      best = [x, y];
+    }
+  }
+  if (!best) return false;
+  a.a = Math.atan2(best[1] - a.y, best[0] - a.x) + rnd(-T.jitter, T.jitter);
+  return true;
+}
+
+export { sound, zombieDrift, herdTurn, moan, regroup, townPull };

@@ -13,7 +13,7 @@ import { diaryTick } from "./diary.js";
 import { arrived, sickTarget } from "./sickness.js";
 import { hiddenTick, secretTurn, secretsHour } from "./secrets.js";
 import { ampHour } from "./amputation.js";
-import { herdTurn, moan, zombieDrift } from "./sounds.js";
+import { herdTurn, moan, townPull, zombieDrift } from "./sounds.js";
 import { wake } from "./sleep.js";
 import { tryGrab } from "./mauling.js";
 import { applyActions } from "./actions.js";
@@ -250,7 +250,10 @@ function step() {
           a.idleT = a.idle
             ? rnd(...RULES.zombies.idleFor)
             : rnd(...RULES.zombies.wanderFor);
-          if (!a.idle) herdTurn(a); // towards others of its kind, or off alone
+          // out in the countryside: the town's light and noise draw them in, slowly (sounds.js)
+          if (!a.idle && !townPull(a)) herdTurn(a); // towards others of its kind, or off alone
+          if (a.idle && night && a.pulled)
+            a.idleT *= RULES.sounds.townPull.nightIdle;
         }
         if (!a.idle) bounce(a, zsp * RULES.zombies.shamble * zSpeed(a));
       }

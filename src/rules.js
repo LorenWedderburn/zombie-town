@@ -1315,6 +1315,12 @@ const RULES = {
 
   // ---- Sounds and hordes (see src/sim/sounds.js) ----
   sounds: {
+    // the dead out in the countryside drift towards the nearest town or village (sounds.js townPull)
+    townPull: {
+      chance: 0.85, // chance each time they set off wandering that they head that way
+      jitter: 0.5, // radians either side of straight at it
+      nightIdle: 0.5, // at night (lit windows) they stand about for this share of the usual time
+    },
     // how far each sound carries, in tiles: the dead inside it head for where it came from
     reach: {
       talk: 4, // people chatting
