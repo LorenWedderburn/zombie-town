@@ -1,4 +1,5 @@
 // One simulation tick for the whole world.
+import { hiddenFrom } from "./hiding.js";
 import { leaveBody } from "./dead.js";
 import { nameOf } from "./looks.js";
 import { keysFromBody, keysHour } from "./keys.js";
@@ -161,7 +162,8 @@ function step() {
           (b.type === "c" ||
             b.type === "s" ||
             b.type === "p" ||
-            b.type === "i"),
+            b.type === "i") &&
+          !hiddenFrom(b, a),
       );
       a.chase = !!n;
       if (!n && G.movers.length) {

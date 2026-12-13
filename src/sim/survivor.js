@@ -62,6 +62,7 @@ import { pinnedTick, rescueTick } from "./mauling.js";
 import { believes } from "./knowledge.js";
 import { remember } from "./memories.js";
 import { boatGoal, rowTick } from "./boats.js";
+import { hideNow, hideTick } from "./hiding.js";
 
 function survivor(s, night) {
   const dd = DT / TS;
@@ -207,6 +208,8 @@ function survivor(s, night) {
     if (s.thT <= 0) say(s, pick(["I can't... I can't move.", "No, no, no..."]));
     return;
   }
+  // hidden in a wardrobe, under a bed...: keeping still until it's quiet (hiding.js)
+  if (s.hiding && hideTick(s, n)) return;
   // the first sight of someone: maybe confusion, not flight (see encounters.js)
   if (n && firstLook(s, n, kn)) return;
   if (n && kn < 2) {
@@ -245,6 +248,7 @@ function survivor(s, night) {
     }
     const fl = fleeAt(kn, count) * fleeBravery(s);
     if (d < fl && !s.busy && !(s.goal && s.goal.kind === "check")) {
+      if (hideNow(s, z, kn)) return;
       if (freezes(s)) return;
       s.a = Math.atan2(s.y - z.y, s.x - z.x) + rnd(-0.4, 0.4);
       slide(
@@ -374,6 +378,7 @@ function survivor(s, night) {
       !s.busy &&
       !(s.goal && s.goal.kind === "help" && d > RULES.combat.helpHoldGround)
     ) {
+      if (hideNow(s, z, kn)) return;
       if (freezes(s)) return;
       s.a = Math.atan2(s.y - z.y, s.x - z.x) + rnd(-0.4, 0.4);
       slide(

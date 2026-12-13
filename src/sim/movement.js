@@ -1,4 +1,5 @@
 // Collision, spatial hash, line of sight, BFS pathfinding and steering.
+import { breachHide } from "./hiding.js";
 import { G } from "../state.js";
 import {
   fb,
@@ -144,6 +145,7 @@ function blocked(a, x, y) {
           0,
           "breach",
         );
+        breachHide(l, a);
       }
       return true;
     }

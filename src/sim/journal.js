@@ -718,6 +718,18 @@ const BOOK = {
     1,
     ["Better with two.", `Glad it's ${o.first}.`],
   ],
+  hid: (s, t, { where, place }) => [
+    `Hid ${where} at ${place} while they came in.`,
+    "fear",
+    -2,
+    ["Don't breathe. Don't breathe.", "I could hear it moving about."],
+  ],
+  found: (s, t, { place }) => [
+    `They found me hiding at ${place}.`,
+    "fear",
+    -3,
+    ["It looked right at me."],
+  ],
   pickedUp: (s, t, { o, place }) => [
     `Got ${o.first} out of ${place}.`,
     "relief",

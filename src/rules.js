@@ -559,6 +559,33 @@ const RULES = {
     claimHours: 1, // hours: once one grown-up has set off for a child, the others leave it to them this long
   },
 
+  // ---- Hiding in place (sim/hiding.js) ----
+  // When one of the dead gets inside, some hide instead of running.
+  hiding: {
+    base: 0.35, // chance of hiding rather than running, before character
+    breach: 0.25, // ...plus this when the dead have just broken through the barricade (they heard it coming)
+    perBravery: 0.05, // ...plus this per point of bravery below 5 (minus above)
+    perSneaking: 0.02, // ...plus this per point of sneaking skill
+    child: 0.35, // ...plus this for a child
+    elderly: 0.2, // ...plus this for the elderly
+    cowardly: 0.15, // ...plus this if Cowardly
+    brave: 0.15, // ...minus this if Brave
+    most: 0.85, // never more likely than this
+    rollGap: 20, // seconds: after deciding not to hide, they don't think about it again for this long
+    atTheDoor: 10, // tiles: one of the dead outside but this close counts as getting in (they see it coming)
+    minFromDead: 3, // tiles: a hiding place must be at least this far from the one that got in
+    reach: 14, // tiles: hiding places further than this are out of reach
+    dashSpeed: 1.9, // speed getting to the hiding place
+    barricadeStrength: 5, // strength this high (adults): they may barricade themselves in instead
+    barricadeChance: 0.4, // ...with this chance
+    barricadeBreak: 0.05, // chance per second the dead break through a barricade they're right at
+    foundWithin: 1.6, // tiles: the dead find someone hidden only this close
+    panicWithin: 4, // tiles: one of the dead this close may make the jumpy break cover...
+    panicPer: 0.006, // ...chance per second per point of nerve below 10
+    quietFor: 40, // seconds: the building quiet and nothing in sight this long, they come out
+    longest: 600, // seconds: nobody stays hidden longer than this
+  },
+
   radio: {
     reportChance: 0.45, // chance a report reaches the authorities, unless stated below
     reportSpread: [0.6, 1.4], // each report counts for this range times its weight
