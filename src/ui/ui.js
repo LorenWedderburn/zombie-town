@@ -184,7 +184,7 @@ function bodyHTML(f) {
       : "";
   const bars0 = `<h4>Body</h4>` + Object.entries(f.body).map(bar).join("");
   const bars = bars0 + at + sk;
-  return `${f.charLine ? `<div class="fam">${esc(f.charLine)}${f.topSkills.length ? ` Good at ${esc(f.topSkills.join(", "))}.` : ""}</div>` : ""}<div class="fam">${esc(f.bodyLine || "Nothing unusual about their health.")} <a href="#" class="statsTog" onclick="this.parentNode.nextElementSibling.hidden=!(window.__ztStats=!window.__ztStats);return false">stats</a></div><div class="bars"${window.__ztStats ? "" : " hidden"}>${bars}</div>${f.hygiene ? `<div class="fam">${esc(f.hygiene)}</div>` : ""}`;
+  return `${f.charLine ? `<div class="fam">${esc(f.charLine)}${f.topSkills.length ? ` Good at ${esc(f.topSkills.join(", "))}.` : ""}</div>` : ""}<div class="fam">${esc(f.bodyLine || "Nothing unusual about their health.")} <a href="#" class="statsTog" onclick="this.parentNode.nextElementSibling.hidden=!(window.__ztStats=!window.__ztStats);return false">stats</a></div><div class="bars"${window.__ztStats ? "" : " hidden"}>${bars}</div>${f.hygiene ? `<div class="fam">${esc(f.hygiene)}</div>` : ""}${f.linger && f.linger.on.length ? `<div class="fam">On their mind: ${f.linger.on.map((m) => `${esc(m.feel)}, "${esc(m.txt)}" (day ${m.day}${m.relived ? `, came back ${m.relived}×` : ""})`).join("; ")}</div>` : ""}${f.linger && f.linger.changed.length ? `<div class="fam changed">Changed: ${f.linger.changed.map(esc).join("; ")}</div>` : ""}`;
 }
 // the last decision: what they weighed up, the chosen one marked, the ruled-out ones greyed
 function whyHTML(f) {
@@ -594,6 +594,7 @@ async function showReport() {
   <div><h3>How the outbreak unfolded</h3><ul class="tl">${(r.arc || []).map((x) => `<li><time>${esc(x.t)}</time><span>${esc(x.name)}</span></li>`).join("")}${r.leftTown ? `<li><span>${r.leftTown} townsfolk left town on the train.</span></li>` : ""}</ul></div>
   <div><h3>What people came to believe</h3>${beliefsHTML(r.beliefRows || [])}</div>
   <div><h3>Rumours</h3>${rumoursHTML(r.rumourRows || [], r.deeds || [])}</div>
+  <div><h3>How people were changed</h3><p class="mute">Memories came back ${r.relived || 0} times.</p><ul class="tl">${(r.changes || []).map((c) => `<li><span>${esc(c)}</span></li>`).join("") || '<li class="empty">Nobody was changed for good yet.</li>'}</ul></div>
   <div><h3>Notable moments</h3><ul class="tl">${r.stories.map((e) => `<li><time>${esc(e.t)}</time><span>${esc(e.txt)}</span></li>`).join("") || '<li class="empty">Nothing yet.</li>'}</ul></div>
   <div><h3>Your interventions</h3><ul class="tl">${r.actions.map((a) => `<li><span>${esc(a)}</span></li>`).join("") || '<li class="empty">None: this run can be replayed from its two seeds alone.</li>'}</ul></div>
   <div><h3>What happened to everyone</h3><div class="scroll"><table class="fates stack"><thead><tr><th>Survivor</th><th>Fate</th><th>Understood</th><th>Kills</th><th>Helped</th><th>Saved</th></tr></thead><tbody>

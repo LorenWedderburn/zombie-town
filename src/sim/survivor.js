@@ -1,4 +1,5 @@
 // Per-tick survivor update: needs, combat, fleeing, sleeping, following goals.
+import { lingerTick } from "./lingering.js";
 import { ateAt, choreArrive } from "./chores.js";
 import { corpseSight } from "./dead.js";
 import {
@@ -162,6 +163,7 @@ function survivor(s, night) {
   if (rescueTick(s)) return;
   if (s.thT > 0) s.thT -= DT;
   sleepTick(s, DT); // habits that get them up in the night (sleep.js)
+  lingerTick(s); // big moments come back to them (lingering.js)
   s.cd -= DT;
   s.shareCD -= DT;
   s.askCD -= DT;

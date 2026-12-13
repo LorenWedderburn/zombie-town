@@ -19,6 +19,10 @@
 // - Anyone with a `first` name can have a log, so civilians who step up into named characters
 //   later just start getting entries: the log is created on their first entry.
 import { G } from "../state.js";
+
+// Other modules listen to every note() here (lingering.js). A hook list, not an
+// import, so journal.js stays free of import cycles.
+export const noteHooks = [];
 import { RULES } from "../rules.js";
 import { dayNo, stamp } from "./time.js";
 
@@ -730,6 +734,13 @@ const BOOK = {
     -3,
     ["It looked right at me."],
   ],
+  relived: (s, t, x) => [x.txt, x.feel, x.weight, [x.thought]],
+  sawBody: (s, t, { o }) => [
+    o ? `Found what was left of ${o.first}.` : "Found a body, torn to pieces.",
+    "fear",
+    o ? -4 : -2,
+    ["I'll never unsee it.", "What does that to a person?"],
+  ],
   pickedUp: (s, t, { o, place }) => [
     `Got ${o.first} out of ${place}.`,
     "relief",
@@ -935,7 +946,7 @@ function note(s, kind, x = {}) {
     return;
   s.jlast[key] = G.clock;
   const [txt, feel, weight, thoughts] = BOOK[kind](s, tone(s), x);
-  s.journal.push({
+  const entry = {
     t: stamp(),
     day: dayNo(),
     c: G.clock,
@@ -945,8 +956,10 @@ function note(s, kind, x = {}) {
     feel,
     weight,
     about: x.o && x.o.id != null ? x.o.id : null,
-  });
+  };
+  s.journal.push(entry);
   if (s.journal.length > J.keep) s.journal.shift();
+  for (const h of noteHooks) h(s, kind, x, entry); // a big moment may stay with them (lingering.js registers here)
 }
 
 // Checked every tick for each survivor: hunger, thirst, fear and wounds crossing a line.

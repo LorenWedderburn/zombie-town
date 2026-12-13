@@ -10,6 +10,8 @@
 // body searched loses trust in whoever did it, and every witness is shaken by it.
 //
 // Light-detail townsfolk: bodies only come from officers and named survivors, who are never light.
+import { note } from "./journal.js";
+import { brought } from "./lingering.js";
 import { RULES } from "../rules.js";
 import { G } from "../state.js";
 import { random } from "../rng.js";
@@ -98,6 +100,7 @@ function corpseSight(s, sight) {
       continue;
     if (!los(s, c)) continue;
     s.seenCorpses.add(c.id);
+    brought(s); // brings back the worst thing they've seen (lingering.js)
     s.fear = Math.min(100, s.fear + D.corpseFear);
     s.dread = Math.min(RULES.dread.most, (s.dread || 0) + D.corpseDread);
     const known = c.who && G.S.find((o) => o.first === c.who && o.corpse);
@@ -116,6 +119,7 @@ function corpseSight(s, sight) {
       pick(["Oh God. Oh God.", "What did this?", "Don't look. Don't look."]),
     );
     if (fam) note(s, "watchedDie", { o: known });
+    else note(s, "sawBody", { o: known || null, key: "body:" + c.id });
     // not knowing what's going on, it looks like something wild did it
     if (KNOW(s) < 2 && !believes(s, "violent") && random() < D.animalChance) {
       learn(s, { animal: D.animalBelief }, { how: "saw" });

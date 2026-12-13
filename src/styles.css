@@ -1052,3 +1052,8 @@ table.fates {
   color: #fff;
   font-weight: bold;
 }
+
+/* survivor file: how a memory changed them for good (lingering.js) */
+.fam.changed {
+  color: #e08aff;
+}

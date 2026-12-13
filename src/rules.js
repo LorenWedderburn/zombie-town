@@ -634,6 +634,99 @@ const RULES = {
     slackerTrust: 6, // trust lost in the slacker
   },
 
+  // ---- Memories that linger (sim/lingering.js, after Dwarf Fortress) ----
+  linger: {
+    // the moments that stay with people (journal entry kinds): feeling, strength (0-10), and the
+    // traits it can shift for good if it becomes part of them ([trait, change], one picked)
+    kinds: {
+      watchedDie: {
+        feel: "grief",
+        str: 8,
+        shift: [
+          ["nerve", -1],
+          ["selfPreservation", 1],
+          ["resolve", 1],
+        ],
+      },
+      grief: {
+        feel: "grief",
+        str: 7,
+        shift: [
+          ["resolve", -1],
+          ["care", -1],
+        ],
+      },
+      couldntSave: {
+        feel: "guilt",
+        str: 8,
+        shift: [
+          ["bravery", 1],
+          ["nerve", -1],
+        ],
+      },
+      hungBack: {
+        feel: "guilt",
+        str: 7,
+        shift: [
+          ["bravery", 1],
+          ["selfPreservation", 1],
+        ],
+      },
+      bittenByLoved: { feel: "horror", str: 7, shift: [["nerve", -1]] },
+      pinned: {
+        feel: "horror",
+        str: 6,
+        shift: [
+          ["nerve", -1],
+          ["selfPreservation", 1],
+        ],
+      },
+      realised: {
+        feel: "horror",
+        str: 6,
+        onlyFamily: true,
+        shift: [
+          ["nerve", -1],
+          ["resolve", 1],
+        ],
+      },
+      found: { feel: "horror", str: 6, shift: [["nerve", -1]] },
+      sawBody: { feel: "horror", str: 4, shift: [["nerve", -1]] },
+      kills: { feel: "horror", str: 4, onlyFirst: true, shift: [["nerve", 1]] },
+      familyBitten: { feel: "grief", str: 5 },
+      savedMe: {
+        feel: "gratitude",
+        str: 6,
+        shift: [
+          ["bravery", 1],
+          ["care", 1],
+        ],
+      },
+      freedPin: { feel: "relief", str: 4 },
+      pickedUp: { feel: "relief", str: 3 },
+    },
+    slots: 6, // lingering memories each survivor holds; a new one pushes out the weakest
+    minStr: 1, // weaker than this and it's gone
+    perBravery: 0.06, // strength times 1 - this per point of bravery above 5
+    perNerve: 0.06, // ...times 1 + this per point of nerve below 5
+    perCare: 0.12, // grief and guilt over someone in their circle: times 1 + this per step of circle of care
+    fadePerDay: 1, // strength lost per in-game day
+    deepen: 1, // the same kind of memory again adds this much to the one already held
+    gap: 240, // sim seconds (DAY/8 = 3 game hours) at least between two relivings
+    checkEvery: 30, // seconds between chances for a memory to come back
+    relive: 0.02, // chance per check that a strength-10 memory comes back (weaker ones less)
+    nightMul: 2, // ...times this at night (nightmares)
+    aloneMul: 1.5, // ...times this with nobody within aloneWithin tiles
+    aloneWithin: 12,
+    wakeChance: 0.5, // chance a nightmare wakes them
+    dreadPer: 1.5, // dread added per point of strength when a bad memory comes back
+    easePer: 1, // dread eased per point of strength when a good one does
+    sayChance: 0.3, // chance they say something when it comes back (awake)
+    coreMin: 4, // only memories at least this strong can change someone
+    coreChance: 0.15, // chance each time such a memory comes back that it changes them for good
+    fileShows: 3, // lingering memories shown in the survivor file
+  },
+
   radio: {
     reportChance: 0.45, // chance a report reaches the authorities, unless stated below
     reportSpread: [0.6, 1.4], // each report counts for this range times its weight
