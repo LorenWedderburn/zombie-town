@@ -439,3 +439,8 @@ Multiple floors come right before the isometric view, because they belong togeth
 
 - An always-running town on the home machine (needs a server, see README)
 - More farmsteads and a second town down the road
+- **Nerve narrows the options (planned, not approved yet).** The lower a survivor's nerve at that
+  moment, the more of their best-scoring options get struck off, best first, so a panicking person is
+  left with things like run, hide or freeze. Bad news (a loved one dies, home or the area falls)
+  knocks nerve down for a while, and calm stretches slowly bring it back. The why strip under the map
+  would show which options fear took away.
