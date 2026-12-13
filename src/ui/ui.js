@@ -893,7 +893,11 @@ function whoHTML(p) {
         `<br><span class="story"><time>${esc(x.t)}</time> ${esc(x.txt)}</span>`,
     )
     .join("");
-  return `<b>${p.code === 3 ? "What was once " : ""}${esc(nm)}</b>${l.age ? `, ${l.age}` : ""}${line ? `<br><span>${esc(line[0].toUpperCase() + line.slice(1))}</span>` : ""}${dead ? `<br><span>${esc(dead)}</span>` : ""}${story}`;
+  const quiet =
+    !story && p.code !== 3
+      ? `<br><span class="story">Nothing out of the ordinary has happened to them yet.</span>`
+      : "";
+  return `<b>${p.code === 3 ? "What was once " : ""}${esc(nm)}</b>${l.age ? `, ${l.age}` : ""}${line ? `<br><span>${esc(line[0].toUpperCase() + line.slice(1))}</span>` : ""}${dead ? `<br><span>${esc(dead)}</span>` : ""}${story}${quiet}`;
 }
 function showWho(e, p, hold) {
   if (!p) {
