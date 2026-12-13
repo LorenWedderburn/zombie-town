@@ -47,6 +47,7 @@ const RECALL = {
   abandoned: "leaving them out there alone",
   shutOut: "shutting the door on them",
   tookLast: "taking the last of the food",
+  fellOut: "that row",
 };
 
 // How much less willing someone is to share when things are bad: fear and hunger make people hoard.

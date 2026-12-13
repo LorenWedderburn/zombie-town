@@ -596,6 +596,49 @@ const RULES = {
   },
 
   // ---- Everyday chores and hygiene (sim/chores.js) ----
+  rows: {
+    lastStage: 1, // rows happen while the town is in "Before" (0) or "Strange days" (1)
+    from: 7, // hours of the day rows can start
+    until: 23,
+    nextDoorFrom: 9, // neighbours only have words from this hour
+    noiseFrom: 20, // ...and only complain about the noise from this hour
+    lateHour: 22, // a teenager still out at this hour is "in late"
+    teenFrom: 13, // age a child counts as a teenager
+    perDay: 2, // most rows one person starts or gets drawn into a day
+    calmFear: 40, // too frightened (fear) for petty rows
+    base: 0.05, // chance an hour that two people in the right place start a row
+    perTemper: 0.25, // times 1 + this per point of their average temper above 5.5
+    trustMid: 50, // trust between them below this makes it likelier, above less
+    messFuel: 50, // chores row: times 1 + house mess / this
+    slackFuel: 0.1, // ...plus this per chore the starter has done more than the other
+    moneyFuel: 0.8, // money rows: times this
+    lateFuel: 6, // a teenager came in late: times this
+    rivalFuel: 4, // rivals who run into each other: times this
+    // the row itself
+    turnGap: 5, // seconds between lines (about 4 game minutes)
+    bubble: 6, // seconds a line stays in a speech bubble
+    startHeat: 2, // how heated it starts (0 = sorted, blow = blows up)
+    climb: 0.5, // heat each line adds anyway
+    temperHeat: 0.25, // ...plus this per point of the speaker's temper above 5.5
+    stubbornHeat: 0.12, // ...plus this per point of stubbornness above 5.5
+    jitter: 0.8, // ...plus or minus up to this
+    hot: 4, // from this heat lines turn nasty
+    blow: 6, // at this heat it blows up and someone storms off
+    most: 7, // lines before it fizzles out into a sulk
+    calmBase: 0.2, // chance a line tries to cool it down
+    persuasionCalm: 0.04, // ...plus this per point of persuasion above 5.5
+    temperCalm: 0.04, // ...plus this per point of temper below 5.5
+    trustCalm: 0.2, // ...plus this times trust (0-1) in the other
+    stubbornCalm: 0.03, // ...minus this per point of stubbornness above 5.5
+    calmBy: 1.6, // heat a calming line takes off
+    // how it ends
+    sortTrust: 3, // trust each gains when they sort it out
+    sulkTrust: 3, // trust each loses in a sulk
+    blowTrust: 10, // trust each loses when it blows up (and both remember "fell out with me")
+    blowDread: 6, // dread a blow-up adds to both
+    fileShows: 3, // rows shown in the survivor file
+  },
+
   chores: {
     weight: 0.45, // weight of a chore at its most needed (about the same as pottering at home in the evening)
     fairShare: 0.15, // ...times 1 + this per chore fewer than the household average (so the work gets shared round)
@@ -1697,6 +1740,7 @@ const RULES = {
       shared: 2,
       watched: 2,
       refused: 2,
+      fellOut: 2,
       warned: 1,
     },
   },

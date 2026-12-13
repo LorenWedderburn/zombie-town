@@ -734,6 +734,28 @@ const BOOK = {
     -3,
     ["It looked right at me."],
   ],
+  rowSorted: (s, t, { o, what }) => [
+    `Had words with ${o.first} about ${what}. Sorted it out in the end.`,
+    "relief",
+    1,
+    ["Clears the air, a row.", "We're alright, me and them."],
+  ],
+  rowSulk: (s, t, { o, what }) => [
+    `Row with ${o.first} about ${what}. Not speaking now.`,
+    "anger",
+    -1,
+    ["Why is everything a fight?", "They'll come round. Or they won't."],
+  ],
+  rowBlew: (s, t, { o, what }) => [
+    `Blazing row with ${o.first} about ${what}.`,
+    "anger",
+    -3,
+    [
+      "I'm not having it any more.",
+      "Never speaking to them again.",
+      "Still shaking with it.",
+    ],
+  ],
   relived: (s, t, x) => [x.txt, x.feel, x.weight, [x.thought]],
   sawBody: (s, t, { o }) => [
     o ? `Found what was left of ${o.first}.` : "Found a body, torn to pieces.",

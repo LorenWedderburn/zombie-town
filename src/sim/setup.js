@@ -68,6 +68,10 @@ function reset(townSeed, runSeed, replay = []) {
   G.amps = [];
   G.lightCount = 0; // townsfolk in light detail right now (detail.js)
   resetDetail();
+  G.relived = 0; // memories that came back (lingering.js)
+  G.changes = []; // people changed for good by them
+  G.rows = []; // rows going on right now (rows.js)
+  G.rowStats = null;
   G.maulings = []; // people dragged down by the dead (mauling.js) // amputation attempts this run (amputation.js)
   G.clock = 0;
   G.kills = 0;

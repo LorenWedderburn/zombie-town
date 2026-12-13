@@ -5,6 +5,7 @@
 // random numbers, so taking snapshots never affects a run.
 import { lingerFile } from "./lingering.js";
 import { hygieneLine } from "./chores.js";
+import { rowLines } from "./rows.js";
 import { arcReport, STAGES } from "./arc.js";
 import { intentOf } from "./choices.js";
 import { bagItems, listOf, weapon } from "./items.js";
@@ -294,6 +295,7 @@ function fileView(s) {
       : null,
     bodyLine: bodyLine(s),
     hygiene: hygieneLine(s), // how clean they and their home are (chores.js)
+    rows: rowLines(s), // their recent rows (rows.js)
     linger: lingerFile(s), // what's on their mind, and how it changed them (lingering.js)
     attrs:
       s.care == null ? null : Object.fromEntries(ATTRS.map((k) => [k, s[k]])),
