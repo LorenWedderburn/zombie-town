@@ -936,3 +936,61 @@ table.fates {
   font-weight: normal;
   opacity: 0.6;
 }
+
+/* under the map: what the selected survivor is doing and why (ui.js stripUI) */
+.whystrip {
+  background: #0003;
+  border-radius: 10px;
+  padding: 10px 14px;
+  margin: 10px 0 4px;
+  font-size: 14px;
+  min-height: 3.2em;
+}
+.whystrip .empty {
+  margin: 0;
+  color: var(--mute);
+}
+.ws-now {
+  font-size: 16px;
+}
+.ws-now .dot {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--k);
+  margin-right: 6px;
+}
+.ws-now strong {
+  color: var(--s);
+}
+.ws-now em {
+  font-style: normal;
+  color: #e8e4d6;
+}
+.ws-now q {
+  color: var(--mute);
+  font-style: italic;
+  margin-left: 6px;
+}
+.ws-row {
+  margin-top: 5px;
+  color: #d8d4c6;
+}
+.ws-row i {
+  font-style: normal;
+  color: var(--mute);
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  margin-right: 6px;
+}
+.ws-row span {
+  color: var(--mute);
+}
+.ws-row .t {
+  font-variant-numeric: tabular-nums;
+}
+.ws-row.fear {
+  color: #e0a94a;
+}

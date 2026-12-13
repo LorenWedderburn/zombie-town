@@ -291,8 +291,64 @@ function rosterUI() {
     th.style.width = 100 - s.thirst + "%";
   }
 }
+// Under the map: what the selected survivor is doing right now and why, what else they weighed,
+// and their last few changes of plan, so what's on screen makes sense as it happens.
+let stripKey = "";
+function stripUI() {
+  const el = $("whyStrip"),
+    s = V.S[V.sel];
+  if (!s) {
+    if (stripKey !== "none") {
+      stripKey = "none";
+      el.innerHTML =
+        '<p class="empty">Tap a survivor to see what they are doing and why.</p>';
+    }
+    return;
+  }
+  const f = s.file,
+    w = f && f.why,
+    now = s.gone
+      ? "Put down"
+      : s.type === "z"
+        ? "One of the dead now"
+        : s.intent || s.status || "",
+    key = [
+      s.id,
+      now,
+      s.th,
+      w && w.at,
+      f && f.plans && f.plans.length && f.plans[0].at,
+    ].join("|");
+  if (key === stripKey) return;
+  stripKey = key;
+  const [doing, because] = now.split(/: (.+)/);
+  const others = w
+    ? w.top
+        .filter((o) => !o.chosen)
+        .slice(0, 2)
+        .map((o) => `${esc(o.what)} <span>(${esc(o.why)})</span>`)
+    : [];
+  const ruled = w
+    ? w.ruled
+        .slice(0, 2)
+        .map((o) => `${esc(o.what)} <span>(${esc(o.why)})</span>`)
+    : [];
+  el.innerHTML = `<div class="ws-now"><span class="dot" style="--k:${s.col}"></span><b>${esc(s.first)}</b> <strong>${esc(doing || "")}</strong>${because ? ` <em>because ${esc(because)}</em>` : ""}${s.th && s.thT > -20 ? ` <q>${esc(s.th)}</q>` : ""}</div>
+  ${others.length ? `<div class="ws-row"><i>Also weighed</i> ${others.join(" · ")}</div>` : ""}
+  ${ruled.length ? `<div class="ws-row"><i>Ruled out</i> ${ruled.join(" · ")}</div>` : ""}
+  ${w && w.fear ? `<div class="ws-row fear">${esc(w.fear)}</div>` : ""}
+  ${
+    f && f.plans && f.plans.length
+      ? `<div class="ws-row"><i>Plan changes</i> ${f.plans
+          .slice(0, 3)
+          .map((p) => `<span class="t">${esc(p.at)}</span> ${esc(p.txt)}`)
+          .join(" · ")}</div>`
+      : ""
+  }`;
+}
 function ui() {
   if (!V.ready) return;
+  stripUI();
   const { c, i, z, al } = V.counts;
   $("sS").textContent = al;
   $("sC").textContent = c;

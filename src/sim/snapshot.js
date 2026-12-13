@@ -3,6 +3,7 @@
 // snapshot: positions every frame, slower-changing things (windows, the selected survivor's file)
 // less often, and the town itself once per run. Nothing here changes the simulation or draws on its
 // random numbers, so taking snapshots never affects a run.
+import { intentOf } from "./choices.js";
 import { bagItems, listOf, weapon } from "./items.js";
 import { weaponWear } from "./weapons.js";
 import { ATTRS, CIRCLES, characterLine, topSkills } from "./character.js";
@@ -212,6 +213,7 @@ function frameView(selId, wantSlow) {
       hunger: s.hunger,
       thirst: s.thirst,
       turnedAt: s.type === "z" ? s.turnedAt : null,
+      intent: intentOf(s), // what they're doing and why (choices.js)
       // trust towards everyone else, for the lines drawn from whoever is selected
       t: s.id === selId ? G.S.map((o) => rel(s, o).t) : null,
     })),
@@ -282,6 +284,7 @@ function fileView(s) {
     topSkills: topSkills(s),
     backpack: !!s.backpack,
     why: s.why || null,
+    plans: (s.plans || []).slice().reverse(),
     weapon: weapon(s) ? RULES.items[weapon(s)].one : s.gun ? "shotgun" : "",
     wear: weaponWear(s),
     load: load(s),

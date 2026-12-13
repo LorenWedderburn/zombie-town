@@ -20,6 +20,8 @@ function view() {
   cam.cy = clamp(cam.cy, vh / 2, H - vh / 2);
   return { ox: cam.cx - vw / 2, oy: cam.cy - vh / 2, vw, vh };
 }
+// zoom (pixels per tile) from which survivors show what they are doing over their heads
+const INTENT_FROM = 6;
 function label(t, x, y, size) {
   ctx.font = `700 ${size}px "Barlow Condensed",sans-serif`;
   const tw = ctx.measureText(t).width;
@@ -434,6 +436,42 @@ function render() {
       const f = V.folk.get(V.dots[j + 3]),
         nm = folkName(f, V.dots[j + 2]);
       if (nm) tag(nm, X(x), Y(y + FOOT_DROP) + k * 0.12, "#e8e4d6");
+    }
+  }
+  // what each survivor is doing and why, over their head (choices.js intentOf)
+  if (k >= INTENT_FROM) {
+    const fs = Math.min(13 * dpr, Math.max(10 * dpr, k * 0.22));
+    ctx.font = `600 ${fs}px Barlow,sans-serif`;
+    ctx.textAlign = "center";
+    const up = figMode ? 1.7 : 0.9;
+    // the selected survivor's goes first; one that would overlap another is left out
+    const boxes = [],
+      order = V.S.slice().sort((a, b) => (b.id === V.sel) - (a.id === V.sel));
+    for (const s of order) {
+      if (s.gone || s.inCar || s.type !== "s" || !s.intent) continue;
+      const t = s.intent.length > 44 ? s.intent.slice(0, 43) + "…" : s.intent,
+        tw = ctx.measureText(t).width,
+        x = X(s.dx),
+        y = Y(s.dy) - up * k - fs * 0.6,
+        urgent = /^(Froze|Running|Pinned)/.test(t),
+        bx = [x - tw / 2 - 5, y - fs, x + tw / 2 + 5, y + fs * 0.35];
+      if (
+        boxes.some(
+          (o) => bx[0] < o[2] && bx[2] > o[0] && bx[1] < o[3] && bx[3] > o[1],
+        )
+      )
+        continue;
+      boxes.push(bx);
+      ctx.fillStyle = urgent ? "#7a1f18e0" : "#000c";
+      ctx.beginPath();
+      ctx.roundRect(x - tw / 2 - 5, y - fs, tw + 10, fs * 1.35, 4 * dpr);
+      ctx.fill();
+      ctx.fillStyle = urgent
+        ? "#ffd9d4"
+        : s.id === V.sel
+          ? "#ffd34d"
+          : "#e8e4d6";
+      ctx.fillText(t, x, y);
     }
   }
   ctx.textAlign = "left";

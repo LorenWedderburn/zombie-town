@@ -5,7 +5,7 @@
 // Light detail: townsfolk have no list; only named survivors think, so only they get one.
 import { G } from "../state.js";
 import { stampAt } from "./time.js";
-import { zNear } from "./movement.js";
+import { nearest, zNear } from "./movement.js";
 import { RULES } from "../rules.js";
 
 const R = RULES.choices;
@@ -125,6 +125,13 @@ function recordChoices(s, opts, ruled, scared, hv) {
       why: "too risky",
       fear: true,
     });
+  // a change of plan: remembered for the strip under the map (last few only)
+  const now = top[0] ? `${top[0].what}: ${top[0].why}` : "";
+  if (now && top[0].what !== s.planWas) {
+    s.planWas = top[0].what;
+    (s.plans = s.plans || []).push({ at: stampAt(G.clock), txt: now });
+    if (s.plans.length > R.plansKept) s.plans.shift();
+  }
   const risky = out.filter((r) => r.fear).length;
   s.why = {
     at: stampAt(G.clock),
@@ -138,4 +145,23 @@ function recordChoices(s, opts, ruled, scared, hv) {
   };
 }
 
-export { recordChoices, LABEL };
+// What they're doing right now and why, in a few words, for the label over their head and the
+// strip under the map. Read-only: worked out from their state each snapshot.
+function intentOf(s) {
+  if (s.type !== "s" || s.gone) return "";
+  if (s.sleeping) return s.guarding ? "On watch" : "Asleep";
+  const z = () => {
+    const n = nearest(s, R.zombieWithin, (b) => b.type === "z");
+    return n ? `zombie ${Math.max(1, Math.round(n[1]))}m away` : "";
+  };
+  if (s.frozen > 0) return `Froze: ${z() || "too frightened to move"}`;
+  if (s.pinned) return "Pinned down by the dead";
+  if (s.status === "Running!" || s.fleeT > 0)
+    return `Running: ${z() || "getting clear"}`;
+  if (s.isle) return "On the island";
+  const g = s.goal;
+  if (g && LABEL[g.kind]) return `${label(g)}: ${reason(s, g)}`;
+  return s.status || "";
+}
+
+export { recordChoices, LABEL, intentOf };

@@ -1840,6 +1840,8 @@ const RULES = {
   },
   // the survivor file's "why they did it" list (only for showing; never changes a decision)
   choices: {
+    plansKept: 5, // changes of plan remembered for the strip under the map
+    zombieWithin: 14, // tiles: how far "zombie Nm away" looks
     keep: 5, // options kept from the last decision
     keepRuled: 4, // places ruled out, shown greyed
     feltAt: 40, // hunger, thirst or tiredness this high is named as the reason
