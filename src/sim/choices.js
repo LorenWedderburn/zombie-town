@@ -37,12 +37,14 @@ const LABEL = {
   shelter: "Take shelter",
   petfood: "Eat pet food",
   rumour: "Follow a rumour to",
+  pickup: "Fetch",
 };
 
 const label = (o) => {
   const l = LABEL[o.kind] || o.kind;
   if (o.p && o.p.first) return `${l} ${o.p.first}`;
   if (o.kind === "movein" && o.mv) return `Move in with ${o.mv.first}`;
+  if (o.kind === "pickup" && o.p2) return `Fetch ${o.p2.first} from school`;
   if (o.b && o.kind !== "patrol" && o.kind !== "home")
     return /to$|from$|^Visit$/.test(l)
       ? `${l} ${o.b.name}`
@@ -89,6 +91,7 @@ function reason(s, o) {
       shelter: "too dangerous to be out",
       petfood: "desperate",
       rumour: "they've heard things",
+      pickup: "still at school",
     }[o.kind] || "";
   if (o.kind === "home") r = `wants to ${HOME[o.act] || "be at home"}`;
   if (o.b && o.kind !== "home") {

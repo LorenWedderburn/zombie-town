@@ -548,6 +548,17 @@ const RULES = {
     giveUpHours: 24, // hours: still not there after this long, they give up
   },
 
+  // ---- School pickups (sim/pickup.js) ----
+  // Once things turn bad, a grown-up whose child is at school goes to fetch them.
+  pickup: {
+    weight: 1.1, // weight of fetching a child from school (about the same as helping someone in trouble)
+    perCare: 0.15, // ...times 1 + this per step of circle of care
+    danger: 1.4, // ...times this when the dead are near the school
+    schoolDanger: 20, // tiles: the dead this close to the school make it urgent (and start the worry)
+    homeWeight: 1.6, // weight of getting the child home once they have them
+    claimHours: 1, // hours: once one grown-up has set off for a child, the others leave it to them this long
+  },
+
   radio: {
     reportChance: 0.45, // chance a report reaches the authorities, unless stated below
     reportSpread: [0.6, 1.4], // each report counts for this range times its weight

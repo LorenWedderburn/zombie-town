@@ -718,6 +718,12 @@ const BOOK = {
     1,
     ["Better with two.", `Glad it's ${o.first}.`],
   ],
+  pickedUp: (s, t, { o, place }) => [
+    `Got ${o.first} out of ${place}.`,
+    "relief",
+    2,
+    ["Never letting go of that hand again.", "Thank God. Thank God."],
+  ],
   escorting: (s, t, { o, place }) => [
     `Covering ${o.first} on a run to ${place}.`,
     "resolve",

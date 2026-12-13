@@ -288,6 +288,19 @@ function boardS(s, v) {
     );
   }
   if (v.kind === "police") carGun(s, v);
+  // a child being fetched from school gets in too (pickup.js)
+  if (s.fetched) {
+    for (const c of G.S)
+      if (c.lead === s && !c.inCar && alive(c) && dist(c, s) < 8) {
+        v.pass.push(c);
+        c.inCar = v;
+        c.goal = null;
+        c.lead = null;
+        c.path = null;
+      }
+    s.esc = null;
+    s.fetched = null;
+  }
   if (s.goal.kind === "evacuate") {
     const fam = G.S.filter(
       (o) =>

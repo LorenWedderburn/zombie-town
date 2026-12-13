@@ -45,6 +45,12 @@ import { darkness, dayNo, hour, log, say } from "./time.js";
 import { note } from "./journal.js";
 import { pickCar } from "./vehicles.js";
 import { arrivedOut, fleeOption, walkedIn } from "./fleeing.js";
+import {
+  pickupArrive,
+  pickupChosen,
+  pickupHome,
+  pickupOptions,
+} from "./pickup.js";
 import { besideWindow, curtainsToDo, noise } from "./windows.js";
 import { random } from "../rng.js";
 import { RULES } from "../rules.js";
@@ -135,6 +141,7 @@ const TH = {
     "Hold on, {p}. I've got you.",
   ],
   rumour: ["Everyone says {p}. We have to try.", "If it's true about {p}…"],
+  pickup: ["I'm getting the kids.", "They're still at school!"],
   welfare: [
     "Not like them to go quiet. Popping round to {p}.",
     "No answer all day. I'm going to {p}.",
@@ -182,6 +189,7 @@ const GL = {
   shelter: "Taking shelter",
   island: "Making for the boats",
   welfare: "Checking on someone",
+  pickup: "Fetching a child",
   rumour: "Following a rumour",
   ashore: "Rowing back from the island",
 };
@@ -371,7 +379,8 @@ function think(s) {
     s.job !== s.home &&
     kn === 0 &&
     !night &&
-    s.keptHome !== dayNo()
+    s.keptHome !== dayNo() &&
+    !s.noSchool
   ) {
     const h = hour();
     if (
@@ -686,6 +695,11 @@ function think(s) {
       }
     }
   }
+  // fetching children from school, then getting them home (pickup.js)
+  if (!child) {
+    pickupOptions(s, scared, opts);
+    pickupHome(s, hv, opts);
+  }
   // leaving town early with the household (fleeing.js)
   const fo = fleeOption(s);
   if (fo === "follow") return;
@@ -792,19 +806,22 @@ function think(s) {
   }
   const tgt = o.b ? o.b.name : o.p ? o.p.first : "";
   s.rumGo = o.kind === "rumour" ? o.rid : null;
+  if (o.kind === "pickup") pickupChosen(s, o);
   s.status =
     o.kind === "evacuate"
       ? (s.fleeWith ? "Leaving town for " : "Evacuating to ") + o.b.name
       : o.kind === "rumour"
         ? `Making for ${o.b.name}, on the strength of a rumour`
-        : GL[o.kind] +
-          (o.p
-            ? o.p.first
-              ? " " + o.p.first
-              : ""
-            : o.b && o.kind !== "patrol"
-              ? " at " + o.b.name
-              : "");
+        : o.kind === "pickup"
+          ? `Fetching ${o.p2.first} from ${o.b.name}`
+          : GL[o.kind] +
+            (o.p
+              ? o.p.first
+                ? " " + o.p.first
+                : ""
+              : o.b && o.kind !== "patrol"
+                ? " at " + o.b.name
+                : "");
   if (!same) diaryDecide(s, o);
   if (!same && o.kind !== "home" && random() < RULES.decisions.speakChance)
     say(
@@ -977,6 +994,7 @@ function arrive(s) {
     b = g.b;
   diaryArrive(s, g);
   if (g.kind === "rumour" && rumourArrive(s, g)) return;
+  if (g.kind === "pickup") return pickupArrive(s, g);
   if (g.kind === "welfare") {
     const z = s.welfare;
     s.welfare = null;

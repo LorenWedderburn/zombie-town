@@ -545,6 +545,7 @@ function diaryDecide(s, o) {
     rumour:
       b && `Everyone's saying ${b.name} is the place to be. Going to see.`,
     movein: o.mv && `Can't go home. Going to ${o.mv.first}'s.`,
+    pickup: o.p2 && `${o.p2.first} is still at school. Going to get them.`,
   }[o.kind];
   // the same kind of plan isn't written down again too soon (people rethink every few seconds)
   s.decT = s.decT || {};
