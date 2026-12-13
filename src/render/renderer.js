@@ -262,6 +262,24 @@ function render() {
     ctx.stroke();
   }
   ctx.globalAlpha = 1;
+  // the torn apart, where they fell: a dark stain and what's left of them (dead.js corpse())
+  if (V.corpses && V.corpses.length) {
+    const cr = Math.max(1.5, k * 0.45);
+    for (const c of V.corpses) {
+      const x = X(c.x),
+        y = Y(c.y);
+      if (x < -20 || y < -20 || x > cv.width + 20 || y > cv.height + 20)
+        continue;
+      ctx.fillStyle = "rgba(90,10,10,0.55)";
+      ctx.beginPath();
+      ctx.ellipse(x, y, cr * 1.6, cr * 1.1, c.a, 0, 6.283);
+      ctx.fill();
+      ctx.fillStyle = "#6b5a4e";
+      ctx.beginPath();
+      ctx.ellipse(x, y, cr * 0.9, cr * 0.35, c.a, 0, 6.283);
+      ctx.fill();
+    }
+  }
   // zoomed in, everyone is a little figure (figures.js); the graphics card draws the townsfolk
   const figMode = k >= FIGURES_FROM,
     seen = figMode ? onScreen(ox, oy, vw, vh) : null;

@@ -1,4 +1,5 @@
 // Per-tick survivor update: needs, combat, fleeing, sleeping, following goals.
+import { corpseSight } from "./dead.js";
 import {
   fearMul,
   fleeBravery,
@@ -186,6 +187,7 @@ function survivor(s, night) {
     ),
     // asleep, they only notice it if they wake (sleep.js)
     n = seen && s.sleeping && !stirs(s, seen[1], DT) ? null : seen;
+  corpseSight(s, sight); // someone torn apart, lying in sight (dead.js)
   const kn = KNOW(s);
   if (n) s.zSeenT = G.clock; // when they last saw one of the dead (see holing-up.js)
   // how many of the dead are in sight: a lone figure is confusing, a group is alarming

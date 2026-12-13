@@ -1,6 +1,6 @@
 // One simulation tick for the whole world.
 import { hiddenFrom } from "./hiding.js";
-import { leaveBody } from "./dead.js";
+import { corpse, leaveBody } from "./dead.js";
 import { nameOf } from "./looks.js";
 import { keysFromBody, keysHour } from "./keys.js";
 import { comfortEvening, spoilDay } from "./items.js";
@@ -37,7 +37,7 @@ import {
 import { bedSpot } from "./home-life.js";
 import { alive } from "./people.js";
 import { inCells, officer } from "./police.js";
-import { infect, turn } from "./social.js";
+import { infect, tornApart, turn } from "./social.js";
 import { survivor } from "./survivor.js";
 import { darkness, dayNo, hour, log, say } from "./time.js";
 import { note, watchNeeds } from "./journal.js";
@@ -193,7 +193,11 @@ function step() {
             if (v.name) {
               v.hp -= RULES.zombies.hitDamage * hitMul(a);
               say(v, "Get off me!");
-              if (v.hp <= 0) turn(v, "was torn apart and rose again");
+              if (v.hp <= 0) tornApart(v, "was torn apart by the dead");
+            } else if (random() < RULES.zombies.tearApart) {
+              // a bitten townsperson set on again: sometimes torn apart, and they stay down
+              v.dead = true;
+              corpse(v.x, v.y);
             } else v.t = Math.min(v.t, RULES.zombies.infectedMauled * TS);
           } else if (random() < P.bite / 100) {
             a.p0 = false;
@@ -229,7 +233,7 @@ function step() {
             v.hp -= RULES.zombies.hitDamage * hitMul(a);
             say(v, "Argh! It got me!");
             note(v, "hit");
-            if (v.hp <= 0) turn(v, "was torn apart and rose again");
+            if (v.hp <= 0) tornApart(v, "was torn apart by the dead");
           }
         }
       }
@@ -404,7 +408,11 @@ function step() {
   for (const v of G.V) vehicleStep(v);
   G.movers = G.V.filter((v) => v.driver && v.spd > 1);
   for (const a of G.ag)
-    if (a.dead && a.name) {
+    if (a.dead && a.corpse && a.name) {
+      corpse(a.x, a.y, a.first);
+      keysFromBody(a);
+      leaveBody(a); // what they had on them (dead.js)
+    } else if (a.dead && a.name) {
       a.gone = true;
       log(a, `What was once ${a.first} was put down.`, 0, "putdown");
       keysFromBody(a);

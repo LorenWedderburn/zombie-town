@@ -331,4 +331,32 @@ function turn(s, why) {
   turnedAway(s);
 }
 
-export { willing, offer, bandage, social, credit, infect, turn };
+// Torn apart by the dead: too much damage to get back up. They stay where they fell, a body
+// (dead.js), and family find out when they come across what's left, as with turning.
+function tornApart(s, why) {
+  const rp = RULES.radio.namedTurned;
+  report(rp.weight, rp.chance);
+  turnedAnyway(s, why);
+  s.fate = why;
+  s.fateAt = stamp();
+  s.fateDay = dayNo();
+  s.goal = null;
+  s.sleeping = false;
+  s.guarding = false;
+  release(s);
+  if (s.lead) {
+    s.lead.esc = null;
+    s.lead = null;
+  }
+  log(s, `${s.first} ${why}.`, 0, "death");
+  note(s, "end", { why, key: false });
+  s.carer = null;
+  witness(s.x, s.y, RULES.awareness.seeBite);
+  rumourFate(s);
+  s.mauled = true;
+  s.corpse = true;
+  s.dead = true; // off the map now; step.js leaves the body (dead.js)
+  turnedAway(s);
+}
+
+export { willing, offer, bandage, social, credit, infect, turn, tornApart };

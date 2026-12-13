@@ -13,7 +13,9 @@
 import { RULES } from "../rules.js";
 import { G } from "../state.js";
 import { random } from "../rng.js";
-import { pick, ri } from "../core.js";
+import { DT, pick, ri } from "../core.js";
+import { KNOW, learn } from "./awareness.js";
+import { believes } from "./knowledge.js";
 import { FAMILY, alive, rel, trust } from "./people.js";
 import { los } from "./movement.js";
 import { log, say } from "./time.js";
@@ -24,6 +26,20 @@ const D = RULES.dead,
 
 function deadReset() {
   G.bodies = [];
+  G.corpses = [];
+}
+
+// someone torn apart: what's left stays where they fell (drawn on the map, renderer.js)
+function corpse(x, y, who) {
+  G.corpseSeq = (G.corpseSeq || 0) + 1;
+  G.corpses.push({
+    x,
+    y,
+    a: random() * 6.283,
+    id: G.corpseSeq,
+    who: who || null,
+  });
+  if (G.corpses.length > D.corpsesKept) G.corpses.shift();
 }
 
 // a licensed shotgun in a home or two, and one in each police car
@@ -64,6 +80,57 @@ function leaveBody(a) {
     items,
     refused: {},
   });
+}
+
+// Coming across someone torn apart: a heavy fright that stays with them (dread), and a reason to
+// think something is very wrong. Seen for the first time by someone who doesn't know what's going
+// on, a savage enough attack may be taken for an animal's (a wrong idea, knowledge.js). Checked
+// every couple of seconds for awake named survivors (survivor.js); light-detail townsfolk don't.
+function corpseSight(s, sight) {
+  if (!G.corpses.length || s.sleeping || s.inCar) return;
+  s.corpseT = (s.corpseT || 0) - DT;
+  if (s.corpseT > 0) return;
+  s.corpseT = D.corpseCheck;
+  s.seenCorpses = s.seenCorpses || new Set();
+  for (const c of G.corpses) {
+    if (s.seenCorpses.has(c.id)) continue;
+    if (Math.hypot(c.x - s.x, c.y - s.y) > Math.min(sight, D.corpseSight))
+      continue;
+    if (!los(s, c)) continue;
+    s.seenCorpses.add(c.id);
+    s.fear = Math.min(100, s.fear + D.corpseFear);
+    s.dread = Math.min(RULES.dread.most, (s.dread || 0) + D.corpseDread);
+    const known = c.who && G.S.find((o) => o.first === c.who && o.corpse);
+    const fam = known && FAMILY.includes(rel(s, known).k);
+    if (s.seenCorpses.size === 1 || known)
+      log(
+        s,
+        known
+          ? `${s.first} found what was left of ${known.first}.${fam ? " Family." : ""}`
+          : `${s.first} came across a body, torn to pieces. ${pick(["They were sick on the spot.", "They couldn't look away.", "They'll never unsee it."])}`,
+        known ? 1 : 0,
+        "corpse",
+      );
+    say(
+      s,
+      pick(["Oh God. Oh God.", "What did this?", "Don't look. Don't look."]),
+    );
+    if (fam) note(s, "watchedDie", { o: known });
+    // not knowing what's going on, it looks like something wild did it
+    if (KNOW(s) < 2 && !believes(s, "violent") && random() < D.animalChance) {
+      learn(s, { animal: D.animalBelief }, { how: "saw" });
+      if (!s.thoughtAnimal) {
+        s.thoughtAnimal = true;
+        log(
+          s,
+          `${s.first} thinks an animal did it: a big dog, or something escaped from somewhere.`,
+          0,
+          "corpse",
+        );
+      }
+    } else learn(s, D.corpseLearn, { how: "saw" });
+    return; // one at a time
+  }
 }
 
 // a survivor taking a police car finds the shotgun in it
@@ -159,6 +226,8 @@ function searchBody(s, b) {
 }
 
 export {
+  corpse,
+  corpseSight,
   deadReset,
   placeGuns,
   leaveBody,

@@ -21,7 +21,7 @@ import { dayNo, log, say, stamp } from "./time.js";
 import { BOOK, note } from "./journal.js";
 import { remember, remembers } from "./memories.js";
 import { sound } from "./sounds.js";
-import { infect, turn, credit } from "./social.js";
+import { infect, credit, tornApart } from "./social.js";
 import { random } from "../rng.js";
 import { RULES } from "../rules.js";
 
@@ -137,7 +137,7 @@ function pinnedTick(v) {
       const s = G.S[id];
       if (s && alive(s)) note(s, "watchedDie", { o: v });
     }
-    turn(v, "was dragged down and torn apart, and rose again");
+    tornApart(v, "was dragged down and torn apart");
     return true;
   }
   if (random() < R.biteEach * n * DT) {

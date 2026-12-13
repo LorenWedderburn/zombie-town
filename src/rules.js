@@ -299,6 +299,11 @@ const RULES = {
         appeal: 1.6,
         txt: "it's some bad drug going round, not the dead getting up",
       },
+      animal: {
+        of: "violent",
+        appeal: 1.4,
+        txt: "a wild animal is mauling people: a big dog, or something escaped",
+      },
       burn: {
         of: "cut",
         appeal: 1.4,
@@ -342,6 +347,10 @@ const RULES = {
       body: [
         "Hit them hard enough and they go down.",
         "Just keep hitting. They drop eventually.",
+      ],
+      animal: [
+        "Something's killing people. An animal. I saw what it left.",
+        "Keep the kids in. There's a dog or something out there tearing people apart.",
       ],
       drugs: [
         "It's drugs. Some bad batch going round.",
@@ -692,8 +701,9 @@ const RULES = {
     hearCars: 10, // tiles: with nobody to chase, zombies turn towards moving cars this close
     reach: 0.7, // tiles: close enough to bite
     attackGap: [2, 3.5], // seconds between attacks
+    tearApart: 0.03, // chance each time the dead get at a bitten townsperson that they tear them apart (they stay dead)
+    infectedMauled: 0.25, // beats (about 6 in-game minutes): otherwise a mauled bitten townsperson rises this soon
     hitDamage: 25, // health lost when an attack doesn't break the skin
-    infectedMauled: 0.25, // beats (about 6 in-game minutes): a bitten townsperson set on by the dead rises this soon (named ones lose health instead)
     checkOnSickHurt: 20, // health lost by someone who walks up to a "sick" stranger and gets away
     idleFor: [15, 45], // seconds a zombie stands and sways
     wanderFor: [4, 12], // seconds it shuffles on before standing again
@@ -1927,6 +1937,14 @@ const RULES = {
     witnessRange: 8, // tiles: who sees it happen
     witnessTrust: -10, // trust lost by someone who watches a friend or relative's body being searched
     witnessDread: 6, // dread for anyone who watches
+    corpsesKept: 600, // the torn apart left lying on the map (oldest cleared first, to keep it light)
+    corpseCheck: 2, // seconds between looks for bodies nearby
+    corpseSight: 12, // tiles: a body this close (and in sight) is noticed
+    corpseFear: 45, // fear from coming across one
+    corpseDread: 18, // dread added (it stays with them; see dread.js)
+    corpseLearn: { violent: 30 }, // what it tells someone who sees it
+    animalChance: 0.55, // chance someone who doesn't know what's going on takes it for an animal attack
+    animalBelief: 70, // ...and how sure they are
   },
   // which furniture holds which categories, and where it is in a log line (`shop`: in a shop or workplace)
   containers: {

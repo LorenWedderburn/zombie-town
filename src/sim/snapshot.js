@@ -65,10 +65,10 @@ const uid = (a) => {
 };
 // what the screen needs to draw and name someone who isn't a named survivor (looks.js); sent once
 // per person, the first time they show up
-let arcSent = -1;
+let arcSent = -1,
+  corpseSent = -1;
 let sentFolk = new WeakSet(),
   sentZ = new WeakSet();
-arcSent = -1;
 // sent again once they turn: when, and what they had on (lifecycle.js)
 const folkView = (a) => {
   sentFolk.add(a);
@@ -180,6 +180,11 @@ function frameView(selId, wantSlow) {
     counts: { c, i, z, al: G.S.filter(alive).length },
     // where the town is in the outbreak's arc (arc.js): 0 to 4, and each stage reached
     arc: { p: G.arcPos || 0, st: G.stage || 0, n: (G.stages || []).length },
+    // the torn apart, lying where they fell (sent only when it changes)
+    corpses:
+      (G.corpseSeq || 0) !== corpseSent
+        ? ((corpseSent = G.corpseSeq || 0), (G.corpses || []).map(plain))
+        : null,
     arcStages:
       (G.stages || []).length !== arcSent
         ? ((arcSent = G.stages.length), arcReport())
@@ -333,6 +338,8 @@ function resetViews() {
   winTick = -1;
   jFor = null;
   jLast = null;
+  arcSent = -1;
+  corpseSent = -1;
 }
 
 export { townView, frameView, resetViews, DAY, CATS };

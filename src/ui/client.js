@@ -134,6 +134,7 @@ function applyTown(t) {
   V.pzCard = t.pz;
   V.stageNames = t.stageNames;
   V.arcStages = [];
+  V.corpses = [];
   V.pz = null;
   V.followPz = false;
   V.boxRefs = t.boxRefs;
@@ -173,6 +174,7 @@ function applyFrame(f) {
   V.pz = f.pz;
   V.arc = f.arc;
   if (f.arcStages) V.arcStages = f.arcStages;
+  if (f.corpses) V.corpses = f.corpses;
   V.dots = f.dots;
   if (f.folk) for (const p of f.folk) V.folk.set(p.id, p);
   V.cars = f.V;
