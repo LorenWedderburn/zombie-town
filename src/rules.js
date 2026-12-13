@@ -639,6 +639,30 @@ const RULES = {
     fileShows: 3, // rows shown in the survivor file
   },
 
+  households: {
+    dayFrom: 8, // hours when households go out to stock up or set off to leave
+    dayUntil: 19,
+    stageWorry: [0, 1, 2, 2.5], // how worried a household is in each arc stage...
+    seenWorry: 1, // ...plus this if anyone in it has seen the dead
+    kidsWorry: 0.5, // ...plus this if there are children
+    temperament: [0.3, 1.2], // a household's caution: the first plus up to the second (rolled once)
+    stockUp: 0.03, // chance an hour, times worry and caution, they send someone to stock up
+    shopWithin: 150, // tiles: the nearest food shop within this
+    shopFor: 0.75, // game hours spent in the shop
+    bring: 6, // food and water each they come back with (if the shop has it)
+    stayIn: 0.015, // chance an hour, times worry and caution, they decide to stay in
+    boardUp: 0.04, // chance an hour, times worry, a household staying in boards up (once it's bad)
+    boardTo: 40, // how well boarded (0 to 100, like a survivor's barricade)
+    flee: 0.002, // chance an hour, times worry and caution, they leave town
+    carMul: 1.5, // ...times this if they have a car
+    summaryHour: 21, // hour the day's household decisions go in the log
+  },
+
+  story: {
+    keep: 8, // lines kept in a townsperson's life story (story.js)
+    shows: 4, // lines shown when you hover over or tap them
+  },
+
   mourning: {
     sawWithin: 12, // tiles: close enough (and in sight) to know someone died or turned
     closeTrust: 60, // trust at which someone grieves who isn't family or a friend

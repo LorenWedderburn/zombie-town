@@ -71,10 +71,12 @@ const uid = (a) => {
 let arcSent = -1,
   corpseSent = -1;
 let sentFolk = new WeakSet(),
-  sentZ = new WeakSet();
+  sentZ = new WeakSet(),
+  sentStory = new WeakMap(); // how many story lines each townsperson had when last sent (story.js)
 // sent again once they turn: when, and what they had on (lifecycle.js)
 const folkView = (a) => {
   sentFolk.add(a);
+  if (a.storyN) sentStory.set(a, a.storyN);
   const z = a.type === "z";
   if (z) sentZ.add(a);
   return {
@@ -83,6 +85,7 @@ const folkView = (a) => {
     home: a.home ? a.home.id : -1,
     job: a.job && a.job !== a.home ? a.job.id : -1,
     turnedAt: z ? (a.turnedAt ?? null) : undefined,
+    story: a.story ? a.story.slice(-RULES.story.shows) : null, // their life story (story.js)
     vest: z && !!a.vest,
     workwear: z && !!a.workwear,
   };
@@ -159,7 +162,11 @@ function frameView(selId, wantSlow) {
     dots[n * 4 + 1] = a.y;
     dots[n * 4 + 2] = TYPE[a.type];
     dots[n * 4 + 3] = uid(a);
-    if (!sentFolk.has(a) || (a.type === "z" && !sentZ.has(a)))
+    if (
+      !sentFolk.has(a) ||
+      (a.type === "z" && !sentZ.has(a)) ||
+      (a.storyN || 0) !== (sentStory.get(a) || 0)
+    )
       folk.push(folkView(a));
     n++;
   }
@@ -339,6 +346,7 @@ function fileView(s) {
 function resetViews() {
   sentFolk = new WeakSet();
   sentZ = new WeakSet();
+  sentStory = new WeakMap();
   logRun = null;
   logSent = 0;
   winTick = -1;

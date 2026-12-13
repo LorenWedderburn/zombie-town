@@ -9,6 +9,7 @@ import { handoverLine, onShift } from "./shifts.js";
 import { random } from "../rng.js";
 import { RULES } from "../rules.js";
 import { civSick } from "./sickness.js";
+import { errandWhere } from "./households.js";
 
 // home overnight, work in the day, lunch at the food court, an evening out, then home; once they know, they hide at home
 
@@ -17,6 +18,7 @@ function civWhere(a) {
     d = dayNo();
   if (a.leaving) return a.leaving; // off to the station to leave town (arc.js)
   if (a.hide) return a.home;
+  if (a.errand) return errandWhere(a); // stocking up for the household (households.js)
   if (a.type === "i") {
     const t = civSick(a); // home, the GP or A&E (sickness.js)
     if (a.sickPlan !== "push") return t;

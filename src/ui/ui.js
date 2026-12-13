@@ -595,6 +595,7 @@ async function showReport() {
   <div><h3>What people came to believe</h3>${beliefsHTML(r.beliefRows || [])}</div>
   <div><h3>Rumours</h3>${rumoursHTML(r.rumourRows || [], r.deeds || [])}</div>
   <div><h3>Rows before the outbreak</h3>${r.rows ? `<p>${r.rows.lines.map(esc).join("<br>")}</p>` : '<p class="mute">No rows.</p>'}</div>
+  <div><h3>Townsfolk households</h3><p>${esc(r.households || "None.")}</p></div>
   <div><h3>Tender moments</h3><p>${esc(r.tender || "None.")}</p></div>
   <div><h3>How people were changed</h3><p class="mute">Memories came back ${r.relived || 0} times.</p><ul class="tl">${(r.changes || []).map((c) => `<li><span>${esc(c)}</span></li>`).join("") || '<li class="empty">Nobody was changed for good yet.</li>'}</ul></div>
   <div><h3>Notable moments</h3><ul class="tl">${r.stories.map((e) => `<li><time>${esc(e.t)}</time><span>${esc(e.txt)}</span></li>`).join("") || '<li class="empty">Nothing yet.</li>'}</ul></div>
@@ -885,7 +886,14 @@ function whoHTML(p) {
   if (job && p.code !== 3)
     bits.push(`${l.group === "child" ? "goes to" : "works at"} ${job}`);
   const line = bits.join(", ");
-  return `<b>${p.code === 3 ? "What was once " : ""}${esc(nm)}</b>${l.age ? `, ${l.age}` : ""}${line ? `<br><span>${esc(line[0].toUpperCase() + line.slice(1))}</span>` : ""}${dead ? `<br><span>${esc(dead)}</span>` : ""}`;
+  // their life story so far (story.js)
+  const story = (p.f.story || [])
+    .map(
+      (x) =>
+        `<br><span class="story"><time>${esc(x.t)}</time> ${esc(x.txt)}</span>`,
+    )
+    .join("");
+  return `<b>${p.code === 3 ? "What was once " : ""}${esc(nm)}</b>${l.age ? `, ${l.age}` : ""}${line ? `<br><span>${esc(line[0].toUpperCase() + line.slice(1))}</span>` : ""}${dead ? `<br><span>${esc(dead)}</span>` : ""}${story}`;
 }
 function showWho(e, p, hold) {
   if (!p) {

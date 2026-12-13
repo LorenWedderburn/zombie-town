@@ -1,4 +1,5 @@
 // Creates households, relationships, civilians, police and zombies for a run.
+import { householdsSetup } from "./households.js";
 import { deadReset, placeGuns } from "./dead.js";
 import { rumourReset } from "./rumours.js";
 import { pzHours } from "./lifecycle.js";
@@ -392,6 +393,7 @@ function reset(townSeed, runSeed, replay = []) {
     G.ag.push(c);
   }
   staffHospital(G.ag.filter((a) => a.type === "c" && a.ageGroup === "adult"));
+  householdsSetup(); // townsfolk households, who decide things together (households.js)
   const st = G.L.find((l) => l.kind === "police");
   if (st)
     for (const n of COPS) {

@@ -1,5 +1,7 @@
 // One simulation tick for the whole world.
 import { choresHour } from "./chores.js";
+import { householdsHour } from "./households.js";
+import { lostHousemate, story, whereAt } from "./story.js";
 import { rowsHour, rowsTick } from "./rows.js";
 import { tenderHour, tenderTick } from "./tender.js";
 import { hiddenFrom } from "./hiding.js";
@@ -86,6 +88,7 @@ function step() {
     if (hr === 6) spoilDay(G, log);
     choresHour(); // homes get messier, people grubbier (chores.js)
     rowsHour(); // everyday rows before the outbreak (rows.js)
+    householdsHour(); // townsfolk households decide things together (households.js)
     tenderHour(); // comfort, making up and affection (tender.js)
     if (hr >= 19 && hr <= 23)
       for (const s of G.S)
@@ -233,6 +236,7 @@ function step() {
                   ? RULES.radio.officerBitten
                   : RULES.radio.civilianBitten;
               v.type = "i";
+              story(v, `Bitten by one of the dead ${whereAt(v)}.`); // story.js
               v.t = rnd(...RULES.infection.civilianTurn) * TS * biteMul();
               witness(v.x, v.y, RULES.awareness.seeBite);
               report(rp.weight, rp.chance);
@@ -364,6 +368,8 @@ function step() {
           // someone locked in at home stays shut in there after turning
           if (a.quarantined && a.bedL && inL(a, a.bedL)) a.jail = a.bedL;
         } else {
+          story(a, `Died ${whereAt(a)}, then got back up.`); // story.js
+          lostHousemate(a);
           a.type = "z";
           a.turnedAt = G.clock;
           rememberWho(a);
@@ -395,6 +401,13 @@ function step() {
         (b) => b.type === "z" && !b.jail,
       );
       if (n && (a.aw || n[1] < RULES.civilians.grabbed)) {
+        if (!a.hide)
+          story(
+            a,
+            a.aw
+              ? `Saw one of the dead ${whereAt(a)} and ran for home.`
+              : `Something grabbed at them ${whereAt(a)}. They ran for home.`,
+          );
         a.aw = true;
         a.hide = true;
         a.path = null;

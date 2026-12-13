@@ -12,6 +12,7 @@
 //
 // Light-detail townsfolk: leaving only applies to people who have seen it, who are never light
 // for long, and the station trip goes through civWhere like any other trip.
+import { story } from "./story.js";
 import { RULES } from "../rules.js";
 import { G } from "../state.js";
 import { random } from "../rng.js";
@@ -243,7 +244,10 @@ function leaving() {
       a.dead = true; // off the map, not killed
       G.leftTown++;
       G.leftToday++;
-    } else if (!a.leaving && a.aw && random() < R.leaveChance) a.leaving = st;
+    } else if (!a.leaving && a.aw && random() < R.leaveChance) {
+      a.leaving = st;
+      story(a, "Decided to get out of town on the train."); // story.js
+    }
   }
   if (Math.floor(hour()) === 21 && G.leftToday) {
     log(

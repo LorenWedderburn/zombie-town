@@ -12,6 +12,7 @@
 //
 // Feverish townsfolk pick a plan the same way, by chance alone, and their routine takes them there.
 // Light detail (once Session 7 exists): townsfolk just pick a plan and jump to the place on the clock.
+import { story } from "./story.js";
 import { G } from "../state.js";
 import { DAY, clamp } from "../core.js";
 import { report } from "./awareness.js";
@@ -71,6 +72,16 @@ function sickTarget(a) {
       a.pushUntil =
         G.clock +
         (R.pushFor[0] + random() * (R.pushFor[1] - R.pushFor[0])) * HOUR;
+    if (!a.name)
+      story(
+        a,
+        {
+          home: "Felt terrible and took to bed.",
+          gp: "Felt feverish and went to see the GP.",
+          hospital: "Felt awful and took themselves to A&E.",
+          push: "Felt rotten, but went in to work anyway.",
+        }[a.sickPlan],
+      ); // story.js
     if (a.name) {
       const txt = {
         home: `${a.first} feels terrible and wants nothing but their own bed.`,
