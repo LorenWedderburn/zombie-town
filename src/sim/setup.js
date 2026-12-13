@@ -30,6 +30,7 @@ import { log, say } from "./time.js";
 import { spawnVehicles } from "./vehicles.js";
 import { genTown } from "../world/generate.js";
 import { setupBoats } from "./boats.js";
+import { lampsSetup } from "./lights.js";
 import { KIND } from "../world/locations.js";
 import { resetDetail } from "./detail.js";
 import { townBody } from "./body.js";
@@ -43,6 +44,7 @@ function reset(townSeed, runSeed, replay = []) {
   useTownSeed(townSeed);
   genTown();
   setupBoats();
+  lampsSetup(); // street lights along the town's roads, nothing lit yet (lights.js)
   useRunSeed(runSeed);
   G.tick = 0;
   G.pending = [];

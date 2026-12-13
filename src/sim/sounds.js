@@ -36,7 +36,16 @@ function sound(x, y, kind, by = null) {
     if (z.type === "z") {
       if (z.dead || z.held || z.jail) return;
       z.a = Math.atan2(y - z.y, x - z.x) + rnd(-0.3, 0.3);
-      z.heardAt = { x, y, until: G.clock + R.followFor };
+      z.heardAt = {
+        x,
+        y,
+        until:
+          G.clock +
+          Math.max(
+            R.followFor,
+            Math.sqrt((z.x - x) ** 2 + (z.y - y) ** 2) * R.followPerTile,
+          ),
+      };
       z.idle = false;
     } else if (z.type === "s" && z.sleeping && RULES.sleep.wokenBy[kind]) {
       wake(z, kind); // a scream, a gunshot or breaking glass wakes anyone in reach (sleep.js)

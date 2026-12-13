@@ -10,6 +10,7 @@ import { nameOf } from "./looks.js";
 import { keysFromBody, keysHour } from "./keys.js";
 import { comfortEvening, spoilDay } from "./items.js";
 import { arcHour } from "./arc.js";
+import { lightPull, lightsTick } from "./lights.js";
 import { G } from "../state.js";
 import { detailTick, lightTick } from "./detail.js";
 import { DAY, DT, TS, bid, dist, pick, rnd, ti } from "../core.js";
@@ -27,6 +28,7 @@ import { radioTick, report, witness } from "./awareness.js";
 import { civRoutine } from "./civilians.js";
 import {
   bounce,
+  steer,
   countHomes,
   flowStep,
   follow,
@@ -100,6 +102,7 @@ function step() {
           comfortEvening(s, dayNo(), log);
   }
   radioTick();
+  lightsTick(); // which windows are lit, street lights on (lights.js)
   rumourTick();
   wardsTick();
   const night = darkness() > 0.5,
@@ -253,14 +256,14 @@ function step() {
       // fresh ones run, old ones crawl along (lifecycle.js)
       if (n || a.chaseMv) {
         a.idle = false;
-        bounce(
+        steer(
           a,
           n ? zsp * zSpeed(a, true) : zsp * RULES.zombies.shamble * zSpeed(a),
         );
       } else if (zombieDrift(a)) {
-        // heading for something it heard (sounds.js)
+        // heading for something it heard or a light it saw (sounds.js, lights.js), round walls in the way
         a.idle = false;
-        bounce(a, zsp * RULES.zombies.shamble * zSpeed(a));
+        steer(a, zsp * RULES.zombies.shamble * zSpeed(a));
       } else {
         a.idleT = (a.idleT || 0) - DT;
         if (a.idleT <= 0) {
@@ -268,8 +271,9 @@ function step() {
           a.idleT = a.idle
             ? rnd(...RULES.zombies.idleFor)
             : rnd(...RULES.zombies.wanderFor);
-          // out in the countryside: the town's light and noise draw them in, slowly (sounds.js)
-          if (!a.idle && !townPull(a)) herdTurn(a); // towards others of its kind, or off alone
+          // at night a lit window or a street light draws them (lights.js); out in the countryside the
+          // town's light and noise draw them in, slowly (sounds.js)
+          if (!a.idle && !(night && lightPull(a)) && !townPull(a)) herdTurn(a); // towards others of its kind, or off alone
           if (a.idle && night && a.pulled)
             a.idleT *= RULES.sounds.townPull.nightIdle;
         }

@@ -779,6 +779,34 @@ function bounce(a, sp) {
   if (!blocked(a, a.x, a.y + dy)) a.y += dy;
   else a.a = -a.a + rnd(-0.6, 0.6);
 }
+// Heading for something with a wall or fence in the way (the dead chasing someone, or making for a
+// noise or a light): straight on if it can, otherwise feel round the obstacle, keeping to the same
+// side for a moment so it works its way along the wall instead of bumping on the spot.
+function steer(a, sp) {
+  const go = (ang) => {
+    const dx = Math.cos(ang) * sp * DT,
+      dy = Math.sin(ang) * sp * DT;
+    if (blocked(a, a.x + dx, a.y + dy)) return false;
+    a.x += dx;
+    a.y += dy;
+    return true;
+  };
+  if (go(a.a)) return;
+  if (a.stT > 0) {
+    a.stT -= DT;
+    if (go(a.a + a.stO)) return;
+  }
+  if (!a.side) a.side = random() < 0.5 ? 1 : -1;
+  for (const o of [0.8, 1.6, 2.4])
+    for (const sg of [a.side, -a.side])
+      if (go(a.a + sg * o)) {
+        a.stT = RULES.walking.wallFollow;
+        a.stO = sg * o;
+        a.side = sg;
+        return;
+      }
+  bounce(a, sp);
+}
 function follow(s, sp) {
   if (!s.path || !s.path.length) return true;
   const i = s.path[0],
@@ -796,6 +824,7 @@ function follow(s, sp) {
 const inL = (s, l) => bid[ti(s)] === l.id;
 
 export {
+  steer,
   solid,
   farFrom,
   farSpotPath,

@@ -47,6 +47,54 @@ function bubble(x, y, txt, dpr) {
   ctx.fillStyle = "#1d1d1a";
   ctx.fillText(t, bx + 7 * dpr, by + 15 * dpr);
 }
+// A soft warm glow, drawn once and stamped wherever there's a light.
+let glow = null;
+function glowSprite() {
+  if (glow) return glow;
+  glow = document.createElement("canvas");
+  glow.width = glow.height = 64;
+  const g = glow.getContext("2d"),
+    r = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+  r.addColorStop(0, "rgba(255,214,140,1)");
+  r.addColorStop(0.35, "rgba(255,190,100,0.45)");
+  r.addColorStop(1, "rgba(255,170,80,0)");
+  g.fillStyle = r;
+  g.fillRect(0, 0, 64, 64);
+  return glow;
+}
+// After dark: street lights pooling on the road, and the windows of anywhere someone's still up
+// (lights.js). Curtained or boarded windows only show a faint glow.
+function drawLights(ox, oy, vw, vh, k, X, Y, d) {
+  const sp = glowSprite(),
+    seen = (x, y) =>
+      x > ox - 8 && y > oy - 8 && x < ox + vw + 8 && y < oy + vh + 8;
+  ctx.save();
+  ctx.globalCompositeOperation = "lighter";
+  if (V.lampsOn) {
+    const r = 6 * k;
+    ctx.globalAlpha = 0.35 * d;
+    for (const i of V.lamps) {
+      const x = (i % W) + 0.5,
+        y = Math.floor(i / W) + 0.5;
+      if (seen(x, y)) ctx.drawImage(sp, X(x) - r, Y(y) - r, 2 * r, 2 * r);
+    }
+  }
+  const r = 2.6 * k;
+  for (const v of V.lit) {
+    const i = v >> 1,
+      dim = v & 1,
+      x = i % W,
+      y = Math.floor(i / W);
+    if (!seen(x, y)) continue;
+    ctx.globalAlpha = (dim ? 0.2 : 0.5) * d;
+    ctx.drawImage(sp, X(x + 0.5) - r, Y(y + 0.5) - r, 2 * r, 2 * r);
+    ctx.globalAlpha = (dim ? 0.3 : 0.85) * d;
+    ctx.fillStyle = "#ffd58a";
+    ctx.fillRect(X(x + 0.15), Y(y + 0.15), 0.7 * k, 0.7 * k);
+  }
+  ctx.restore();
+}
+
 function drawVehicle(v, X, Y, k, dark) {
   const s = VK[v.kind],
     w = s.w * k,
@@ -232,6 +280,7 @@ function render() {
       ctx.fillStyle = `rgba(8,14,40,${d * 0.5})`;
       ctx.fillRect(0, 0, w, h);
     }
+    drawLights(ox, oy, vw, vh, k, X, Y, d);
     ctx.fillStyle = `rgba(255,200,110,${d * 0.3})`;
     for (const s of V.S)
       if (alive(s) && (s.sleeping || s.guarding) && !s.inCar) {

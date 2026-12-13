@@ -32,6 +32,9 @@ const V = {
   boats: [], // rowing boats on the lake (boats.js)
   shots: [],
   WIN: [],
+  lamps: [], // street lights (lights.js)
+  lit: [], // lit windows: tile x 2, +1 if dimmed by curtains or boards
+  lampsOn: false,
   clock: 0,
   tick: 0,
   kills: 0,
@@ -125,6 +128,8 @@ function applyTown(t) {
   V.L = t.L;
   V.roads = t.roads;
   V.crossings = t.crossings;
+  V.lamps = t.lamps || [];
+  V.lit = [];
   V.MR = t.MR;
   V.MR2 = t.MR2;
   V.mallBox = t.mallBox;
@@ -187,6 +192,8 @@ function applyFrame(f) {
     if (V.S[i]) Object.assign(V.S[i], d);
   });
   if (f.WIN) V.WIN = f.WIN;
+  if (f.lit) V.lit = f.lit;
+  V.lampsOn = !!f.lampsOn;
   if (f.boxes) V.boxes = f.boxes;
   if (f.logs) {
     if (f.logsFresh) V.logs = f.logs;

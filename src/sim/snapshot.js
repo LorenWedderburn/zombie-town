@@ -101,6 +101,7 @@ const plain = (o) => {
 
 // Once per run: the town (tiles, buildings, roads) and who the survivors are.
 function townView() {
+  litSent = -1;
   return {
     townSeed: G.townSeed,
     runSeed: G.runSeed,
@@ -115,6 +116,7 @@ function townView() {
     })),
     roads: G.roads,
     crossings: G.crossings || [],
+    lamps: G.lamps || [], // street lights, as tile numbers (lights.js)
     MR: G.MR,
     MR2: G.MR2 || null,
     mallBox: G.mallBox,
@@ -138,6 +140,7 @@ function townView() {
   };
 }
 
+let litSent = -1; // which version of the lit windows the screen has (lights.js)
 let logRun = null,
   logSent = 0,
   winTick = -1,
@@ -246,6 +249,11 @@ function frameView(selId, wantSlow) {
     logsFresh: fresh,
     logSeq: seq,
   };
+  f.lampsOn = !!G.lampsOn;
+  if (G.litVer !== litSent) {
+    litSent = G.litVer;
+    f.lit = G.litWin || []; // lit windows: tile number x 2, plus 1 if curtained or boarded
+  }
   if (wantSlow || winTick < 0) {
     winTick = G.tick;
     f.WIN = [...G.WIN.values()].map(plain);

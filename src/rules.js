@@ -101,6 +101,7 @@ const RULES = {
   // ---- Walking ----
   walking: {
     survivor: 1.3, // normal walking speed
+    wallFollow: 2, // seconds the dead keep feeling along a wall in one direction once it's in their way
     flowOver: 60, // tiles: somewhere further than this is reached by the shared route maps, not a full search
     carrying: 1.25, // walking while helping a sick person along
     nightSlowdown: 0.85, // walking speed is multiplied by this at night
@@ -1629,6 +1630,21 @@ const RULES = {
     wokenBy: { scream: true, gun: true, smash: true, breakIn: true }, // sounds that always wake sleepers in reach
   },
 
+  // ---- Lights after dark: lit windows, street lights, and the dead drawn to them (src/sim/lights.js) ----
+  lights: {
+    on: 0.3, // darkness (0 day to 1 night) at which lights go on
+    every: 2, // seconds between working out which buildings are lit
+    window: 45, // tiles: the dead out in the street notice a lit window this far off...
+    dimmed: 0.4, // ...this share of that when every lit window is curtained or boarded
+    pull: 0.7, // chance a zombie setting off at night heads for the nearest lit window it can see
+    lampEvery: 18, // tiles: one street light in each patch this size along the town's roads
+    lampReach: 20, // tiles: a street light draws the dead from this far...
+    lampPull: 0.3, // ...with this chance, when there's no lit window in sight
+    walkFor: 6, // seconds per tile of the way they keep at it before losing interest
+    blackout: 0.15, // once things are bad, chance a survivor who knows something is wrong keeps the lights off tonight...
+    blackoutWits: 0.06, // ...plus this much for each point of wits (1-10)
+    folkBlackout: 0.35, // chance a townsfolk household that has shut itself in sits in the dark (more if careful)
+  },
   // ---- Sounds and hordes (see src/sim/sounds.js) ----
   sounds: {
     // the dead out in the countryside drift towards the nearest town or village (sounds.js townPull)
@@ -1639,14 +1655,15 @@ const RULES = {
     },
     // how far each sound carries, in tiles: the dead inside it head for where it came from
     reach: {
-      talk: 4, // people chatting
-      scream: 9, // someone running for their life
-      breakIn: 12, // breaking into a home
-      smash: 12, // smashing glass
-      gun: 14, // a gunshot
-      moan: 6, // one of the dead that has seen someone: the dead close by follow it
+      talk: 5, // people chatting
+      scream: 22, // someone running for their life
+      breakIn: 25, // breaking into a home
+      smash: 28, // smashing glass
+      gun: 90, // a gunshot: heard right across the neighbourhood
+      moan: 10, // one of the dead that has seen someone: the dead close by follow it
     },
-    followFor: 40, // seconds the dead keep heading for a sound before losing interest
+    followFor: 40, // seconds the dead keep heading for a sound before losing interest (at least)...
+    followPerTile: 4, // ...or this many seconds per tile of the way, if longer, so far sounds are reached
     talkGap: 20, // seconds between one person's chats counting as a sound
     screamGap: 15, // seconds between one person's screams counting as a sound
     moanGap: 4, // seconds between moans from the same zombie
