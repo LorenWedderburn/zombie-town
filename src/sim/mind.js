@@ -1,4 +1,5 @@
 // Utility AI: how a survivor scores options and picks a goal, and what happens on arrival.
+import { JOBS, choreArrive, choreChosen, choreOptions } from "./chores.js";
 import { rumourArrive, rumourMul, rumourOption } from "./rumours.js";
 import { bodyNear, bodyWeight, searchBody } from "./dead.js";
 import { andList, listOf, searchFor, toOpen } from "./items.js";
@@ -142,6 +143,11 @@ const TH = {
   ],
   rumour: ["Everyone says {p}. We have to try.", "If it's true about {p}…"],
   pickup: ["I'm getting the kids.", "They're still at school!"],
+  chore: [
+    "Someone has to do it.",
+    "I'll do it, then.",
+    "This place won't clean itself.",
+  ],
   welfare: [
     "Not like them to go quiet. Popping round to {p}.",
     "No answer all day. I'm going to {p}.",
@@ -190,6 +196,7 @@ const GL = {
   island: "Making for the boats",
   welfare: "Checking on someone",
   pickup: "Fetching a child",
+  chore: "Doing chores",
   rumour: "Following a rumour",
   ashore: "Rowing back from the island",
 };
@@ -695,6 +702,8 @@ function think(s) {
       }
     }
   }
+  // everyday chores, at home or wherever they're holed up (chores.js)
+  choreOptions(s, scared, opts);
   // fetching children from school, then getting them home (pickup.js)
   if (!child) {
     pickupOptions(s, scared, opts);
@@ -756,21 +765,25 @@ function think(s) {
   }
   if (o.b) {
     const t =
-      o.kind === "home"
-        ? o.act === "window"
-          ? windowSpot(o.b)
-          : furnSpot(o.b, ACT[o.act])
-        : o.kind === "work"
-          ? furnSpot(o.b, ACT.work)
-          : o.kind === "rest" || o.kind === "movein"
-            ? sleepSpot(s, o.b)
-            : o.kind === "guard" || o.kind === "patrol"
-              ? windowSpot(o.b)
-              : -1;
+      o.kind === "chore"
+        ? furnSpot(o.b, ACT[o.act])
+        : o.kind === "home"
+          ? o.act === "window"
+            ? windowSpot(o.b)
+            : furnSpot(o.b, ACT[o.act])
+          : o.kind === "work"
+            ? furnSpot(o.b, ACT.work)
+            : o.kind === "rest" || o.kind === "movein"
+              ? sleepSpot(s, o.b)
+              : o.kind === "guard" || o.kind === "patrol"
+                ? windowSpot(o.b)
+                : -1;
     s.path = farFrom(s, o.b)
       ? farSpotPath(s, o.b, t) || pathTo(s, o.b)
       : spotPath(s, t) || pathTo(s, o.b);
   } else if (o.p) s.path = pathToP(s, o.p);
+  else if (o.tile != null)
+    s.path = bfs(s.x, s.y, (c) => c === o.tile, undefined, 60); // a body outside (chores.js)
   else {
     const pr = RULES.decisions.patrolRange,
       gx = clamp(Math.floor(s.x + rnd(-pr, pr)), 1, W - 2),
@@ -807,6 +820,7 @@ function think(s) {
   const tgt = o.b ? o.b.name : o.p ? o.p.first : "";
   s.rumGo = o.kind === "rumour" ? o.rid : null;
   if (o.kind === "pickup") pickupChosen(s, o);
+  if (o.kind === "chore") choreChosen(s, o);
   s.status =
     o.kind === "evacuate"
       ? (s.fleeWith ? "Leaving town for " : "Evacuating to ") + o.b.name
@@ -814,14 +828,16 @@ function think(s) {
         ? `Making for ${o.b.name}, on the strength of a rumour`
         : o.kind === "pickup"
           ? `Fetching ${o.p2.first} from ${o.b.name}`
-          : GL[o.kind] +
-            (o.p
-              ? o.p.first
-                ? " " + o.p.first
-                : ""
-              : o.b && o.kind !== "patrol"
-                ? " at " + o.b.name
-                : "");
+          : o.kind === "chore"
+            ? JOBS[o.job].txt
+            : GL[o.kind] +
+              (o.p
+                ? o.p.first
+                  ? " " + o.p.first
+                  : ""
+                : o.b && o.kind !== "patrol"
+                  ? " at " + o.b.name
+                  : "");
   if (!same) diaryDecide(s, o);
   if (!same && o.kind !== "home" && random() < RULES.decisions.speakChance)
     say(
@@ -995,6 +1011,7 @@ function arrive(s) {
   diaryArrive(s, g);
   if (g.kind === "rumour" && rumourArrive(s, g)) return;
   if (g.kind === "pickup") return pickupArrive(s, g);
+  if (g.kind === "chore") return choreArrive(s, g);
   if (g.kind === "welfare") {
     const z = s.welfare;
     s.welfare = null;

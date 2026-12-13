@@ -595,6 +595,45 @@ const RULES = {
     longest: 600, // seconds: nobody stays hidden longer than this
   },
 
+  // ---- Everyday chores and hygiene (sim/chores.js) ----
+  chores: {
+    weight: 0.45, // weight of a chore at its most needed (about the same as pottering at home in the evening)
+    fairShare: 0.15, // ...times 1 + this per chore fewer than the household average (so the work gets shared round)
+    perCare: 0.1, // ...times 1 + this per step of circle of care
+    scared: 0.5, // ...times this while frightened (life goes on, but less so)
+    logChance: 0.25, // chance a done chore gets a line in the log
+    // people (grime, 0 to 100, per in-game hour)
+    grimeAsleep: 0.5,
+    grimeHome: 1.5,
+    grimeOut: 3,
+    grimeFright: 3, // extra in an hour spent frightened
+    washAt: 40, // grime from which they want a wash
+    filthyAt: 70, // grime this high counts as filthy
+    // homes
+    messPerPerson: 1.5, // general mess per person living there, per hour
+    binPerMeal: 1, // rubbish per meal eaten in
+    binFull: 8, // the bin's full: someone should take it out
+    perBin: 3, // squalor per item over a full bin
+    dishesFull: 6, // this many dirty plates and the washing up is as pressing as it gets
+    perDish: 2, // squalor per dirty plate
+    perRot: 6, // squalor per item gone off in the cupboards
+    cleanAt: 25, // general mess from which someone thinks to clean
+    cleanDoes: 60, // mess a clean takes away
+    bodyNear: 14, // tiles: a body this close to the house
+    bodySqualor: 45, // squalor from a body outside
+    bodyNeed: 1.4, // how pressing dragging it away is (times weight)
+    bodyBravery: 4, // bravery needed to face it
+    bodyGrime: 40, // grime from doing it
+    bodyDread: 10, // dread from doing it
+    bodyThanks: 6, // trust from housemates who see them do it
+    // living in it
+    squalidAt: 60, // a home this bad is squalid
+    miserableAfter: 6, // hours squalid or filthy (awake) before it starts wearing them down
+    dreadPerHour: 2, // dread added each hour after that
+    slackerGap: 4, // chores more than a housemate: they may snap at them (once a day)
+    slackerTrust: 6, // trust lost in the slacker
+  },
+
   radio: {
     reportChance: 0.45, // chance a report reaches the authorities, unless stated below
     reportSpread: [0.6, 1.4], // each report counts for this range times its weight

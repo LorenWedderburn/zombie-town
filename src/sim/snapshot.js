@@ -3,6 +3,7 @@
 // snapshot: positions every frame, slower-changing things (windows, the selected survivor's file)
 // less often, and the town itself once per run. Nothing here changes the simulation or draws on its
 // random numbers, so taking snapshots never affects a run.
+import { hygieneLine } from "./chores.js";
 import { arcReport, STAGES } from "./arc.js";
 import { intentOf } from "./choices.js";
 import { bagItems, listOf, weapon } from "./items.js";
@@ -291,6 +292,7 @@ function fileView(s) {
       ? Object.fromEntries(Object.keys(s.body).map((k) => [k, stat(s, k)]))
       : null,
     bodyLine: bodyLine(s),
+    hygiene: hygieneLine(s), // how clean they and their home are (chores.js)
     attrs:
       s.care == null ? null : Object.fromEntries(ATTRS.map((k) => [k, s[k]])),
     circle: s.care == null ? null : CIRCLES[s.care],

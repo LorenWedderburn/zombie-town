@@ -184,7 +184,7 @@ function bodyHTML(f) {
       : "";
   const bars0 = `<h4>Body</h4>` + Object.entries(f.body).map(bar).join("");
   const bars = bars0 + at + sk;
-  return `${f.charLine ? `<div class="fam">${esc(f.charLine)}${f.topSkills.length ? ` Good at ${esc(f.topSkills.join(", "))}.` : ""}</div>` : ""}<div class="fam">${esc(f.bodyLine || "Nothing unusual about their health.")} <a href="#" class="statsTog" onclick="this.parentNode.nextElementSibling.hidden=!(window.__ztStats=!window.__ztStats);return false">stats</a></div><div class="bars"${window.__ztStats ? "" : " hidden"}>${bars}</div>`;
+  return `${f.charLine ? `<div class="fam">${esc(f.charLine)}${f.topSkills.length ? ` Good at ${esc(f.topSkills.join(", "))}.` : ""}</div>` : ""}<div class="fam">${esc(f.bodyLine || "Nothing unusual about their health.")} <a href="#" class="statsTog" onclick="this.parentNode.nextElementSibling.hidden=!(window.__ztStats=!window.__ztStats);return false">stats</a></div><div class="bars"${window.__ztStats ? "" : " hidden"}>${bars}</div>${f.hygiene ? `<div class="fam">${esc(f.hygiene)}</div>` : ""}`;
 }
 // the last decision: what they weighed up, the chosen one marked, the ruled-out ones greyed
 function whyHTML(f) {

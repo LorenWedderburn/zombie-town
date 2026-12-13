@@ -1,4 +1,5 @@
 // One simulation tick for the whole world.
+import { choresHour } from "./chores.js";
 import { hiddenFrom } from "./hiding.js";
 import { corpse, leaveBody } from "./dead.js";
 import { nameOf } from "./looks.js";
@@ -79,6 +80,7 @@ function step() {
     keysHour();
     const hr = Math.floor(hour());
     if (hr === 6) spoilDay(G, log);
+    choresHour(); // homes get messier, people grubbier (chores.js)
     if (hr >= 19 && hr <= 23)
       for (const s of G.S)
         if (

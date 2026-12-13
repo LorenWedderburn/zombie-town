@@ -1,4 +1,5 @@
 // Per-tick survivor update: needs, combat, fleeing, sleeping, following goals.
+import { ateAt, choreArrive } from "./chores.js";
 import { corpseSight } from "./dead.js";
 import {
   fearMul,
@@ -100,6 +101,7 @@ function survivor(s, night) {
   if (s.hunger > RULES.needs.eatAt && s.inv.food > 0) {
     s.inv.food--;
     s.hunger = Math.max(0, s.hunger - RULES.needs.eatAmount);
+    ateAt(s); // a dirty plate, if they're at home (chores.js)
     diaryEat(s);
     if (s.thT <= 0)
       say(
@@ -575,7 +577,8 @@ function survivor(s, night) {
         walkPace(s),
     );
     if (done && boatGoal(s)) return;
-    if (done && s.goal.b && inL(s, s.goal.b)) arrive(s);
+    if (done && s.goal.kind === "chore" && !s.goal.b) choreArrive(s, s.goal);
+    else if (done && s.goal.b && inL(s, s.goal.b)) arrive(s);
     else if (done && s.goal.p) s.thinkT = 0.4;
     else if (done) {
       s.path = null;

@@ -11,6 +11,7 @@
 // the log can say "found 2 tins of beans in a kitchen cupboard" and shops empty item by item.
 //
 // Light-detail townsfolk carry nothing, so this doesn't touch them.
+import { rotted } from "./chores.js";
 import { RULES } from "../rules.js";
 import { random } from "../rng.js";
 import { pick, ri } from "../core.js";
@@ -223,7 +224,7 @@ const toOpen = (l, use) =>
 
 // Once a day at dawn fresh food goes off, in cupboards and in pockets alike.
 function spoilDay(G, log) {
-  const rot = (st, who) => {
+  const rot = (st, who, l) => {
     for (const b of st.boxes)
       for (const id of Object.keys(b.items)) {
         const d = I[id].spoils;
@@ -232,6 +233,7 @@ function spoilDay(G, log) {
         for (let k = 0; k < b.items[id]; k++) if (random() < 1 / d) n++;
         if (!n) continue;
         removeItem(st, b, id, n);
+        if (l) rotted(l, n); // a stink in a lived-in home until someone clears it (chores.js)
         if (who)
           log(
             who,
@@ -241,7 +243,7 @@ function spoilDay(G, log) {
           );
       }
   };
-  for (const l of G.L) if (l.store) rot(l.store, null);
+  for (const l of G.L) if (l.store) rot(l.store, null, l);
   for (const s of G.S) if (s.bag && s.type !== "z" && !s.gone) rot(s.bag, s);
 }
 
