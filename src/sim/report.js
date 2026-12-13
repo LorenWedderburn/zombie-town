@@ -2,8 +2,8 @@
 import { arcReport } from "./arc.js";
 import { ATTRS, CIRCLES, SKILLS } from "./character.js";
 import { capacity } from "./body.js";
-import { knowledgeReport } from "./knowledge.js";
-import { rumourReport } from "./rumours.js";
+import { knowledgeReport, knowledgeRows } from "./knowledge.js";
+import { rumourReport, rumourRows } from "./rumours.js";
 import { ampReport } from "./amputation.js";
 import { maulingReport } from "./mauling.js";
 import { G } from "../state.js";
@@ -260,7 +260,10 @@ function buildReport() {
     secrets,
     told,
     ...grudgesAndDebts(),
+    beliefRows: knowledgeRows(),
     beliefs: knowledgeReport(),
+    rumourRows: rumourRows(),
+    deeds: (G.deeds || []).slice(0, RULES.rumours.reportDeeds),
     rumours: rumourReport(),
     amps: ampReport(),
     maulings: maulingReport(),

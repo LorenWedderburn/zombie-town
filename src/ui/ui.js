@@ -452,6 +452,48 @@ function spark(pts, series, max, days) {
   ).join("");
   return `<svg viewBox="0 0 1000 200" preserveAspectRatio="none" role="img">${lines}</svg><div class="ax">${ax}</div>`;
 }
+// one card per fact: how many came to believe it, a bar, then where it came from in small print
+function beliefsHTML(rows) {
+  if (!rows.length) return '<p class="empty">Nothing yet.</p>';
+  return `<div class="facts">${rows
+    .map((f) => {
+      const pct = Math.round((100 * f.n) / Math.max(1, f.of)),
+        bits = f.wrong
+          ? [
+              f.started.length
+                ? `Muddled by ${f.started.join(", ").replace(/, ([^,]*)$/, " and $1")}`
+                : "",
+              f.fixed.length
+                ? `Set straight: ${f.fixed.join(", ")}`
+                : "Nobody set them straight",
+            ]
+          : f.n
+            ? [
+                `${f.byTalk} by word of mouth`,
+                f.first ? `First: ${f.first}` : "",
+              ]
+            : ["Nobody came to believe it"];
+      return `<div class="fact${f.wrong ? " wrong" : ""}"><div class="fhead"><b>${f.wrong ? '<em class="tag">Wrong idea</em> ' : ""}${esc(f.fact)}</b><span>${f.n} of ${f.of}</span></div>
+      <i class="fbar"><b style="width:${pct}%"></b></i>
+      <p>${bits.filter(Boolean).map(esc).join(" · ")}</p>${f.chain ? `<p class="chain">${f.chain.map(esc).join(" → ")}</p>` : ""}</div>`;
+    })
+    .join("")}</div>`;
+}
+function rumoursHTML(rows, deeds) {
+  if (!rows.length) return '<p class="empty">No rumours went round.</p>';
+  const cls = (v) =>
+    v === "true" ? "up" : v === "never checked" ? "mute" : "down";
+  return `<div class="facts">${rows
+    .map(
+      (
+        r,
+      ) => `<div class="fact"><div class="fhead"><b>${esc(r.txt)}</b><span class="${cls(r.verdict)}">${esc(r.verdict)}</span></div>
+      <p>${esc(r.start)} · ${esc(r.at)} · ${r.believed} believed it</p>${r.chain ? `<p class="chain">${r.chain.map(esc).join(" → ")}</p>` : ""}${r.wrongFor.length ? `<p>Found wrong by ${esc(r.wrongFor.join(", "))}</p>` : ""}${r.fixed.length ? `<p>Set straight: ${esc(r.fixed.join(", "))}</p>` : ""}${r.victims.length ? `<p class="down">Caught following it: ${esc(r.victims.join(", "))}</p>` : ""}</div>`,
+    )
+    .join(
+      "",
+    )}</div>${deeds.length ? `<h3 style="margin-top:14px">News of the dead</h3><ul class="pairs">${deeds.map((d) => `<li><span>${esc(d)}</span></li>`).join("")}</ul>` : ""}`;
+}
 async function showReport() {
   const r = await askReport(),
     el = $("report"),
@@ -474,8 +516,8 @@ async function showReport() {
   <div class="cols"><div><h3>Strongest bonds</h3><ul class="pairs">${r.bonds.map((b) => `<li><span>${esc(b.txt)} <em>${esc(b.k)}</em></span><b class="up">+${b.d}</b></li>`).join("") || '<li class="empty">None yet.</li>'}</ul></div>
     <div><h3>Worst fallings-out</h3><ul class="pairs">${r.rifts.map((b) => `<li><span>${esc(b.txt)} <em>${esc(b.k)}</em></span><b class="down">${b.d}</b></li>`).join("") || '<li class="empty">None yet.</li>'}</ul></div></div>
   <div><h3>How the outbreak unfolded</h3><ul class="tl">${(r.arc || []).map((x) => `<li><time>${esc(x.t)}</time><span>${esc(x.name)}</span></li>`).join("")}${r.leftTown ? `<li><span>${r.leftTown} townsfolk left town on the train.</span></li>` : ""}</ul></div>
-  <div><h3>What people came to believe</h3><ul class="tl">${r.beliefs.map((t) => `<li><span>${esc(t)}</span></li>`).join("")}</ul></div>
-  <div><h3>Rumours</h3><ul class="tl">${(r.rumours || []).map((t) => `<li><span>${esc(t)}</span></li>`).join("")}</ul></div>
+  <div><h3>What people came to believe</h3>${beliefsHTML(r.beliefRows || [])}</div>
+  <div><h3>Rumours</h3>${rumoursHTML(r.rumourRows || [], r.deeds || [])}</div>
   <div><h3>Notable moments</h3><ul class="tl">${r.stories.map((e) => `<li><time>${esc(e.t)}</time><span>${esc(e.txt)}</span></li>`).join("") || '<li class="empty">Nothing yet.</li>'}</ul></div>
   <div><h3>Your interventions</h3><ul class="tl">${r.actions.map((a) => `<li><span>${esc(a)}</span></li>`).join("") || '<li class="empty">None: this run can be replayed from its two seeds alone.</li>'}</ul></div>
   <div><h3>What happened to everyone</h3><div class="scroll"><table class="fates stack"><thead><tr><th>Survivor</th><th>Fate</th><th>Understood</th><th>Kills</th><th>Helped</th><th>Saved</th></tr></thead><tbody>

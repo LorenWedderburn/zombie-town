@@ -447,10 +447,8 @@ function deedTalk(s, o) {
 const MEMW = RULES.memories.weight;
 
 // For the run report: every rumour, true or not, who started it and how far it went.
-function rumourReport() {
-  if (!G.rum || !G.rum.length) return ["No rumours went round."];
-  const out = [];
-  for (const r of G.rum) {
+function rumourRows() {
+  return (G.rum || []).map((r) => {
     const holders = G.S.filter((s) => s.rumFrom && r.id in s.rumFrom),
       chainOf = (s, seen = new Set()) => {
         const f = s.rumFrom?.[r.id];
@@ -461,22 +459,45 @@ function rumourReport() {
       long = holders
         .map((s) => chainOf(s))
         .sort((a, b) => b.length - a.length)[0];
-    const start =
-      r.how === "saw"
-        ? `${G.S[r.by].first} saw it`
-        : r.how === "garbled"
-          ? `${G.S[r.by].first} garbled "${G.rum[r.parent].txt}"`
-          : `${G.S[r.by].first} heard it from ${r.how}`;
-    out.push(
-      `"${cap(r.txt)}" (${r.found == null ? "never checked" : r.found ? "true" : r.wasTrue ? "true at first, then not" : "false"}): ${start}, ${r.at}. ${r.believed} believed it.` +
-        (long && long.length > 1 ? ` Passed on: ${long.join(" → ")}.` : "") +
-        (r.wrongFor ? ` Found to be wrong by ${r.wrongFor.join(", ")}.` : "") +
-        (r.fixed ? ` Set straight: ${r.fixed.join(", ")}.` : "") +
-        (r.victims.length
-          ? ` Caught following it: ${r.victims.join(", ")}.`
-          : ""),
-    );
-  }
+    return {
+      txt: cap(r.txt),
+      verdict:
+        r.found == null
+          ? "never checked"
+          : r.found
+            ? "true"
+            : r.wasTrue
+              ? "true at first, then not"
+              : "false",
+      start:
+        r.how === "saw"
+          ? `${G.S[r.by].first} saw it`
+          : r.how === "garbled"
+            ? `${G.S[r.by].first} garbled "${G.rum[r.parent].txt}"`
+            : `${G.S[r.by].first} heard it from ${r.how}`,
+      at: r.at,
+      believed: r.believed,
+      chain: long && long.length > 1 ? long : null,
+      wrongFor: r.wrongFor || [],
+      fixed: r.fixed || [],
+      victims: r.victims,
+    };
+  });
+}
+function rumourReport(rows = rumourRows()) {
+  if (!rows.length) return ["No rumours went round."];
+  const out = rows.map(
+    (r) =>
+      `"${r.txt}" (${r.verdict}): ${r.start}, ${r.at}. ${r.believed} believed it.` +
+      (r.chain ? ` Passed on: ${r.chain.join(" → ")}.` : "") +
+      (r.wrongFor.length
+        ? ` Found to be wrong by ${r.wrongFor.join(", ")}.`
+        : "") +
+      (r.fixed.length ? ` Set straight: ${r.fixed.join(", ")}.` : "") +
+      (r.victims.length
+        ? ` Caught following it: ${r.victims.join(", ")}.`
+        : ""),
+  );
   if (G.deeds.length)
     out.push("News of the dead:", ...G.deeds.slice(0, R.reportDeeds));
   return out;
@@ -494,4 +515,5 @@ export {
   rumourArrive,
   deedTalk,
   rumourReport,
+  rumourRows,
 };

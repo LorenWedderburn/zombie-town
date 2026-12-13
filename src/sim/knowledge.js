@@ -311,7 +311,7 @@ function beliefLine(s) {
 }
 
 // For the run report: who came to believe each fact, how, and the longest chain of telling.
-function knowledgeReport() {
+function knowledgeRows() {
   const how = (s, f) => {
     const k = s.knowFrom?.[f];
     if (!k) return "";
@@ -335,41 +335,60 @@ function knowledgeReport() {
       return [...chainOf(G.S[k.by], f, seen), s.first];
     return [`${s.first} (${how(s, f)})`];
   };
-  const lines = [];
+  const rows = [];
   for (const f of FACTS) {
     const who = G.S.filter((s) => believes(s, f) || s.knowFrom?.[f]);
     if (!who.length) {
-      lines.push(`${cap(textOf(f))}: nobody came to believe it.`);
+      rows.push({ fact: cap(textOf(f)), n: 0, of: G.S.length });
       continue;
     }
     const first = who
         .filter((s) => s.knowFrom?.[f])
         .sort((a, b) => cmpStamp(a.knowFrom[f].at, b.knowFrom[f].at))[0],
       chains = who.map((s) => chainOf(s, f)),
-      long = chains.sort((a, b) => b.length - a.length)[0],
-      byTalk = who.filter((s) => s.knowFrom?.[f]?.how === "told").length;
-    lines.push(
-      `${cap(textOf(f))}: ${who.length} of ${G.S.length} came to believe it, ${byTalk} of them by word of mouth.` +
-        (first
-          ? ` First: ${first.first} (${how(first, f) || "told"}, ${first.knowFrom[f].at}).`
-          : "") +
-        (long && long.length > 2 ? ` Longest chain: ${long.join(" → ")}.` : ""),
-    );
+      long = chains.sort((a, b) => b.length - a.length)[0];
+    rows.push({
+      fact: cap(textOf(f)),
+      n: who.length,
+      of: G.S.length,
+      byTalk: who.filter((s) => s.knowFrom?.[f]?.how === "told").length,
+      first: first
+        ? `${first.first} (${how(first, f) || "told"}, ${first.knowFrom[f].at})`
+        : "",
+      chain: long && long.length > 2 ? long : null,
+    });
   }
   for (const w of WRONG) {
     const fell = G.S.filter((s) => s.wrongAt?.[w]);
     if (!fell.length) continue;
     const fixed = fell.filter((s) => s.wrongAt[w].fixedBy),
       starters = G.S.filter((s) => (s.garbled || []).some((g) => g.f === w));
-    lines.push(
-      `Wrong idea, "${textOf(w)}": ${fell.length} fell for it` +
-        (starters.length
-          ? `, after ${starters.map((s) => s.first).join(" and ")} got the story muddled`
-          : "") +
-        `. ${fixed.length ? `${fixed.length} set straight (${fixed.map((s) => `${s.first} by ${s.wrongAt[w].fixedBy}`).join(", ")}).` : "Nobody set them straight."}`,
-    );
+    rows.push({
+      fact: cap(textOf(w)),
+      wrong: true,
+      n: fell.length,
+      of: G.S.length,
+      started: starters.map((s) => s.first),
+      fixed: fixed.map((s) => `${s.first} by ${s.wrongAt[w].fixedBy}`),
+    });
   }
-  return lines;
+  return rows;
+}
+// the same, as lines of text (for the copied report and the headless run)
+function knowledgeReport(rows = knowledgeRows()) {
+  return rows.map((r) =>
+    r.wrong
+      ? `Wrong idea, "${r.fact}": ${r.n} fell for it` +
+        (r.started.length
+          ? `, after ${r.started.join(" and ")} got the story muddled`
+          : "") +
+        `. ${r.fixed.length ? `${r.fixed.length} set straight (${r.fixed.join(", ")}).` : "Nobody set them straight."}`
+      : !r.n
+        ? `${r.fact}: nobody came to believe it.`
+        : `${r.fact}: ${r.n} of ${r.of} came to believe it, ${r.byTalk} of them by word of mouth.` +
+          (r.first ? ` First: ${r.first}.` : "") +
+          (r.chain ? ` Longest chain: ${r.chain.join(" → ")}.` : ""),
+  );
 }
 const cap = (t) => t[0].toUpperCase() + t.slice(1);
 // "D3 07:01" style stamps, compared in time order
@@ -382,6 +401,7 @@ const cmpStamp = (a, b) => {
 };
 
 export {
+  knowledgeRows,
   credibility,
   composure,
   beliefLine,

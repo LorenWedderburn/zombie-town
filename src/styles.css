@@ -751,6 +751,10 @@ aside {
   gap: 10px;
   font-size: 15px;
 }
+/* a line with no time takes the full width */
+.tl li > span:only-child {
+  grid-column: 1 / -1;
+}
 .tl time {
   color: var(--mute);
   font-variant-numeric: tabular-nums;
@@ -776,6 +780,67 @@ aside {
 .awards p {
   margin: 2px 0 0;
   font-size: 14px;
+  color: var(--mute);
+}
+.facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr));
+  gap: 10px;
+}
+.fact {
+  background: #0003;
+  border-radius: 8px;
+  padding: 10px 12px;
+}
+.fact .fhead {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  align-items: baseline;
+}
+.fact .fhead b {
+  font-size: 15px;
+  flex: 1;
+  min-width: 0;
+}
+.fact .fhead span {
+  color: var(--mute);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.fact p {
+  margin: 6px 0 0;
+  font-size: 13px;
+  color: var(--mute);
+}
+.fact p.chain {
+  color: inherit;
+}
+.fact .tag {
+  font-style: normal;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: #e0a94a;
+  margin-right: 4px;
+}
+.fbar {
+  display: block;
+  height: 5px;
+  border-radius: 3px;
+  background: #ffffff14;
+  margin-top: 8px;
+  overflow: hidden;
+}
+.fbar b {
+  display: block;
+  height: 100%;
+  background: #50dcc8;
+}
+.fact.wrong .fbar b {
+  background: #e0a94a;
+}
+.mute {
   color: var(--mute);
 }
 .pairs {
