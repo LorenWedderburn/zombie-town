@@ -44,7 +44,7 @@ import { bandage, infect, offer } from "./social.js";
 import { darkness, dayNo, hour, log, say } from "./time.js";
 import { note } from "./journal.js";
 import { pickCar } from "./vehicles.js";
-import { arrivedOut, fleeOption } from "./fleeing.js";
+import { arrivedOut, fleeOption, walkedIn } from "./fleeing.js";
 import { besideWindow, curtainsToDo, noise } from "./windows.js";
 import { random } from "../rng.js";
 import { RULES } from "../rules.js";
@@ -688,6 +688,7 @@ function think(s) {
   }
   // leaving town early with the household (fleeing.js)
   const fo = fleeOption(s);
+  if (fo === "follow") return;
   if (fo) opts.push(fo);
   // a rumour they believe: safety for the frightened, food for the hungry (rumours.js)
   if (!child) {
@@ -1042,6 +1043,7 @@ function arrive(s) {
     s.home = b;
     s.haven = null;
     s.evac = true;
+    walkedIn(s, b);
     arrivedOut(s);
     if (!b.owner) b.owner = s;
     log(s, `The ${s.sur} household reached ${b.name}.`, 1, "evacuate");

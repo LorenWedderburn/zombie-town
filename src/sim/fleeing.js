@@ -90,6 +90,7 @@ function considerLeaving(s, d) {
     s.fleeMood = random() * 2 - 1;
   }
   const fam = G.S.filter((o) => alive(o) && o.hh === s.hh);
+  if (fam.some((o) => o.evac || o.fleeDone)) return false;
   const kids = fam.some((o) => o.ageGroup === "child");
   const want = keenness(s, kids);
   if (want < R.at) {
@@ -132,6 +133,7 @@ function considerLeaving(s, d) {
   for (const o of fam) {
     giveKey(o, l);
     o.fleeWith = s;
+    o.fleeDone = true;
   }
   s.fleeTo = l;
   s.fleeDone = true;
@@ -153,7 +155,7 @@ function considerLeaving(s, d) {
 }
 
 // options in think(): the one leading drives (or walks) to the refuge; the rest wait at home for the
-// car, or walk out too if there isn't one
+// car, or follow on foot if there isn't one ("follow": think() stops there)
 function fleeOption(s) {
   const h = s.fleeWith;
   if (!h) return null;
@@ -176,11 +178,35 @@ function fleeOption(s) {
     else if (s.inCar) return null;
     else return { kind: "home", b: s.home, act: "sit", v: R.weight };
   }
-  if (h === s || !h.drivesFlee) return { kind: "evacuate", b: to, v: R.weight };
+  if (h === s) return { kind: "evacuate", b: to, v: R.weight };
+  // on foot: everyone falls in behind the one leading, and they walk out together
+  if (!h.drivesFlee) {
+    if (s.lead !== h) {
+      s.goal = { kind: "escort", p: h };
+      s.lead = h;
+      s.path = null;
+      s.status = `Walking out of town with ${h.first}`;
+    }
+    return "follow";
+  }
   // waiting for the car
   if (inL(s, s.home) && !s.inCar)
     return { kind: "home", b: s.home, act: "sit", v: R.weight };
   return null;
+}
+
+// the one leading has arrived on foot: everyone who walked with them lives here now too
+function walkedIn(s, b) {
+  for (const o of G.S)
+    if (o !== s && o.lead === s && o.fleeWith === s && alive(o)) {
+      o.home = b;
+      o.haven = null;
+      o.evac = true;
+      o.lead = null;
+      o.goal = null;
+      o.thinkT = 0;
+      arrivedOut(o);
+    }
 }
 
 // once they've arrived (or given up)
@@ -191,4 +217,4 @@ function arrivedOut(s) {
   s.fleeGo = false;
 }
 
-export { considerLeaving, fleeOption, arrivedOut };
+export { considerLeaving, fleeOption, arrivedOut, walkedIn };

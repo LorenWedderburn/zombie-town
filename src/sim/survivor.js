@@ -463,7 +463,7 @@ function survivor(s, night) {
     if (
       !l ||
       !alive(l) ||
-      (!l.goal && !l.busy) ||
+      (!l.goal && !l.busy && !(s.fleeWith === l && l.fleeTo)) ||
       s.hunger > RULES.decisions.escortGiveUpHunger ||
       s.thirst > RULES.decisions.escortGiveUpHunger ||
       s.hp < RULES.decisions.escortGiveUpHealth
