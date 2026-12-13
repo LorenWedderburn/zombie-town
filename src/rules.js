@@ -1425,6 +1425,8 @@ const RULES = {
   // ---- What kind of houses the town is built from (see src/world/generate.js) ----
   housing: {
     localPubs: 3, // pubs on side streets out in the estates (fewer if there's no room)
+    detachedOnly: true, // Ren: every house detached, in its own garden (the terrace/semi shares below are then unused)
+    detachedGap: 2, // tiles of garden kept clear all round a detached house (houses at least twice this apart)
     coreRadius: 40, // tiles from the market square: the old centre...
     coreTerraces: 0.6, // ...where this share of homes are terraces (the rest semis)
     innerRadius: 95, // the inner suburbs, out to here...
@@ -1503,8 +1505,8 @@ const RULES = {
         ["carehome", 12, 9, 60],
       ],
     },
-    rx: 185, // tiles: the town's reach east-west...
-    ry: 165, // ...and north-south, before the lumps
+    rx: 250, // tiles: the town's reach east-west...
+    ry: 222, // ...and north-south, before the lumps
     lumps: [0.12, 0.08, 0.05], // how lumpy the edge is (bigger is more ragged)
     ribbonReach: 1.35, // houses carry on along the main roads out to this many times the edge...
     ribbonWidth: 9, // ...in a strip this many tiles either side
@@ -1878,7 +1880,7 @@ const RULES = {
     householdSizes: [1, 2, 2, 3, 3, 4], // picked at random for each household
     // the town has more homes than people for now: people live nearest the centre
     survivorHomesPer: 2.5, // survivors' homes are picked from this many central homes per survivor
-    townsfolkPerHome: 3.5, // townsfolk fill the central homes at about this many to a home
+    townsfolkPerHome: 2.4, // townsfolk fill the central homes at about this many to a home (UK average; outlying houses may stand empty)
     hunger: [10, 40],
     thirst: [10, 40],
     tiredness: [0, 30],

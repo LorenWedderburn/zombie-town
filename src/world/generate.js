@@ -1824,27 +1824,28 @@ function genTown() {
         r = random(),
         t2 = townOf(x0, y0) === 2,
         H0 = RULES.housing,
-        kind = inGated(x0, y0)
-          ? "detached"
-          : t2
-            ? r < TS0.second.terraces
-              ? "terrace"
-              : r < TS0.second.terraces + TS0.second.semis
-                ? "semi"
-                : "detached"
-            : d < H0.coreRadius
-              ? r < H0.coreTerraces
+        kind =
+          H0.detachedOnly || inGated(x0, y0)
+            ? "detached"
+            : t2
+              ? r < TS0.second.terraces
                 ? "terrace"
-                : "semi"
-              : d < H0.innerRadius
-                ? r < H0.innerTerraces
-                  ? "terrace"
-                  : r < H0.innerTerraces + H0.innerSemis
-                    ? "semi"
-                    : "detached"
-                : r < H0.outerSemis
+                : r < TS0.second.terraces + TS0.second.semis
                   ? "semi"
-                  : "detached",
+                  : "detached"
+              : d < H0.coreRadius
+                ? r < H0.coreTerraces
+                  ? "terrace"
+                  : "semi"
+                : d < H0.innerRadius
+                  ? r < H0.innerTerraces
+                    ? "terrace"
+                    : r < H0.innerTerraces + H0.innerSemis
+                      ? "semi"
+                      : "detached"
+                  : r < H0.outerSemis
+                    ? "semi"
+                    : "detached",
         // frontage a, depth b2 (see floorplan.js), how many side by side, and garden all round:
         // terraces in rows, semis in pairs, detached houses standing in their own gardens
         [a, b2, n, m] =
@@ -1852,7 +1853,7 @@ function genTown() {
             ? [6, 10, 1, 0]
             : kind === "semi"
               ? [9, 9, 2, 1]
-              : [10, 10, 1, 2],
+              : [10, 10, 1, H0.detachedGap],
         A = a * n;
       for (const [w, h] of shuffle([
         [A, b2],
