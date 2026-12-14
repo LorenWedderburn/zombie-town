@@ -270,9 +270,10 @@ function drawPiece(p, f) {
 // A small picture of one kind of thing, about a fifth of a tile, with its top-left at (x, y).
 function drawIcon(p, cat, x, y) {
   switch (cat) {
-    case "food": // a tin
-      p.round(x, y, 0.16, 0.2, 0.03, "#c7c7c7");
-      p.rect(x, y + 0.06, 0.16, 0.08, "#c0392b");
+    case "food": // a tin of beans: silver lid and base, bright orange label
+      p.round(x + 0.01, y, 0.17, 0.21, 0.03, "#d9d9d9");
+      p.rect(x + 0.01, y + 0.04, 0.17, 0.13, "#ef7d17");
+      p.rect(x + 0.05, y + 0.08, 0.09, 0.05, "#fff3c4");
       break;
     case "drink": // a bottle
       p.round(x + 0.04, y + 0.04, 0.1, 0.17, 0.03, "#4fa3d1");
