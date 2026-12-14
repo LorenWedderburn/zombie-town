@@ -17,13 +17,16 @@ function civWhere(a) {
   const h = (hour() + a.off + 24) % 24,
     d = dayNo();
   if (a.leaving) return a.leaving; // off to the station to leave town (arc.js)
-  if (a.hide) return a.home;
-  if (a.errand) return errandWhere(a); // stocking up for the household (households.js)
   if (a.type === "i") {
-    const t = civSick(a); // home, the GP or A&E (sickness.js)
-    if (a.sickPlan !== "push") return t;
+    // home, the GP, A&E or the police (sickness.js); a household that's shut itself in keeps them
+    // home unless they're off to be seen to
+    const t = civSick(a);
+    if (a.sickPlan !== "push" && (!a.hide || t !== a.job)) return t;
+    if (a.hide) return a.home;
     // pushing through: the usual day, feeling rotten (sickness.js gives up for them in time)
   }
+  if (a.hide) return a.home;
+  if (a.errand) return errandWhere(a); // stocking up for the household (households.js)
   if (a.shift) {
     // shift workers keep the rota's hours, not their own body clock
     // they set off early enough to get there for the start, and leave when it ends

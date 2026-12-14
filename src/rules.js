@@ -886,6 +886,40 @@ const RULES = {
   },
 
   // ---- Infection: from bite to turning ----
+  // ---- Townsfolk bitten in a scuffle who get away (src/sim/bitten.js) ----
+  bitten: {
+    // once people know what a bite means, the chance a bitten townsperson hides it and tells no one,
+    // by character (honesty and self-preservation, 1 to 10)
+    hide: {
+      base: 0.05, // everyone...
+      dishonest: 0.5, // ...plus this times (10 - honesty) / 10...
+      selfish: 0.35, // ...plus this times self-preservation / 10
+      child: 0.05, // children nearly always tell
+    },
+    breakAway: 0.9, // chance a bitten townsperson shoves the thing off and runs
+    runFor: 8, // seconds they run flat out
+    runSpeed: 2.2, // how fast (walking is about 1.3)
+    shove: 4, // seconds before the one that bit them can go again
+    grace: 160, // seconds (about two in-game hours) the dead lose track of them, while they get clear
+    police: 0.5, // weight of going to report the attack at the police station (compare RULES.sickness)...
+    reportWeight: 2, // ...where their statement counts this many times an ordinary report (towards radio news)
+    whoUnaware: [
+      "some lunatic",
+      "a drunk",
+      "a man off his head on something",
+      "a mad woman",
+      "some nutter",
+    ],
+    saysUnaware: [
+      "Some crazy person bit me. Just went for me, out of nowhere.",
+      "Some nutter bit me! Off his head on something.",
+      "A drunk bit me. Bit me! Who does that?",
+    ],
+    saysAware: [
+      "One of those things bit me.",
+      "It got me. One of them got me.",
+    ],
+  },
   infection: {
     namedTurn: [35, 60], // beats from a bite to turning, for a named survivor (14 to 24 hours)
     civilianTurn: [15, 25], // beats for a civilian or officer (6 to 10 hours)

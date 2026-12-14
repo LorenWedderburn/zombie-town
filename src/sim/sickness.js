@@ -48,15 +48,24 @@ function choosePlan(a) {
           (sp / 10) * R.pushSelfPreservation,
       ),
       gp:
-        hour() >= R.gpFrom && hour() < R.gpCloses && place("surgery")
+        !a.bitHidden &&
+        hour() >= R.gpFrom &&
+        hour() < R.gpCloses &&
+        place("surgery")
           ? R.gp + ((10 - st) / 10) * R.gpNotStubborn
           : 0,
-      hospital: place("hospital")
-        ? R.hospital + (sp / 10) * R.hospitalSelfPreservation
-        : 0,
+      hospital:
+        !a.bitHidden && place("hospital")
+          ? R.hospital + (sp / 10) * R.hospitalSelfPreservation
+          : 0,
+      // a townsperson someone bit can go and report the attack (bitten.js)
+      police:
+        !a.name && a.bitAt != null && !a.bitHidden && place("police")
+          ? RULES.bitten.police
+          : 0,
     };
-  let r = random() * (w.home + w.push + w.gp + w.hospital);
-  for (const k of ["home", "push", "gp", "hospital"]) {
+  let r = random() * (w.home + w.push + w.gp + w.hospital + w.police);
+  for (const k of ["home", "push", "gp", "hospital", "police"]) {
     r -= w[k];
     if (r < 0) return k;
   }
@@ -75,12 +84,22 @@ function sickTarget(a) {
     if (!a.name)
       story(
         a,
-        {
-          home: "Felt terrible and took to bed.",
-          gp: "Felt feverish and went to see the GP.",
-          hospital: "Felt awful and took themselves to A&E.",
-          push: "Felt rotten, but went in to work anyway.",
-        }[a.sickPlan],
+        (a.bitAt != null
+          ? {
+              home: a.bitHidden
+                ? "Covered the bite up and went home."
+                : "Shaken up; went home to rest.",
+              gp: "Went to the GP to get the bite looked at.",
+              hospital: "Went to A&E to get the bite seen to.",
+              push: "Stuck a plaster on it and carried on with the day.",
+              police: "Went to the police station to report the attack.",
+            }
+          : {
+              home: "Felt terrible and took to bed.",
+              gp: "Felt feverish and went to see the GP.",
+              hospital: "Felt awful and took themselves to A&E.",
+              push: "Felt rotten, but went in to work anyway.",
+            })[a.sickPlan],
       ); // story.js
     if (a.name) {
       const txt = {
@@ -116,6 +135,18 @@ function sickTarget(a) {
       h < RULES.civilians.workUntil
       ? a.job
       : a.home;
+  }
+  if (a.sickPlan === "police") {
+    // reporting the attack at the front desk, then home to rest (bitten.js)
+    const st = place("police");
+    if (st && !inL(a, st)) return st;
+    if (st) {
+      const rp = RULES.radio.civilianBitten;
+      report(rp.weight * RULES.bitten.reportWeight, 1);
+      story(a, "Gave a statement at the police station, then went home.");
+    }
+    a.sickPlan = "home";
+    return a.home;
   }
   if (a.sickPlan === "gp") {
     const gp = place("surgery");

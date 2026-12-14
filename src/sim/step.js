@@ -11,6 +11,7 @@ import { keysFromBody, keysHour } from "./keys.js";
 import { comfortEvening, spoilDay } from "./items.js";
 import { arcHour } from "./arc.js";
 import { lightPull, lightsTick } from "./lights.js";
+import { bitten, bittenTick, shaken } from "./bitten.js";
 import { G } from "../state.js";
 import { detailTick, lightTick } from "./detail.js";
 import { DAY, DT, TS, bid, dist, pick, rnd, ti } from "../core.js";
@@ -177,7 +178,8 @@ function step() {
             b.type === "s" ||
             b.type === "p" ||
             b.type === "i") &&
-          !hiddenFrom(b, a),
+          !hiddenFrom(b, a) &&
+          !shaken(b), // just bitten and got away: they lose them for a while (bitten.js)
       );
       a.chase = !!n;
       if (!n && G.movers.length) {
@@ -239,7 +241,7 @@ function step() {
                   ? RULES.radio.officerBitten
                   : RULES.radio.civilianBitten;
               v.type = "i";
-              story(v, `Bitten by one of the dead ${whereAt(v)}.`); // story.js
+              bitten(v, a); // tell the tale, and most get away (bitten.js)
               v.t = rnd(...RULES.infection.civilianTurn) * TS * biteMul();
               witness(v.x, v.y, RULES.awareness.seeBite);
               report(rp.weight, rp.chance);
@@ -348,6 +350,8 @@ function step() {
           if (a.thT <= 0 && random() < RULES.infection.moanChance)
             say(a, pick(["I feel awful…", "So hungry…", "My head…"]));
         }
+      } else if (bittenTick(a)) {
+        // running clear after a bite (bitten.js)
       } else if (a.home) civRoutine(a);
       else bounce(a, 0.6);
       if (a.t <= 0) {
