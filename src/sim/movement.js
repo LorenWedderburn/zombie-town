@@ -223,20 +223,28 @@ let used = [],
 // dead, the bitten, named survivors): looking for zombies searches this one, not the whole crowd
 let ZG = [];
 // how many of those are in each row of the grid: searches skip empty rows (most of them, early on)
-const ZROW = new Int32Array(GH);
+const ZROW = new Int32Array(GH),
+  ROW = new Int32Array(GH);
+// how many people each cell holds this tick: the cells' lists are never shrunk (that cost a fresh
+// allocation per cell per tick), only refilled from the front, so anything past the count is stale
+const GN = new Int32Array(GW * GH),
+  ZN = new Int32Array(GW * GH);
 function hash() {
   if (G.grid.length !== GW * GH) {
     G.grid = Array.from({ length: GW * GH }, () => []);
     ZG = Array.from({ length: GW * GH }, () => []);
+    GN.fill(0);
+    ZN.fill(0);
     used = [];
     zused = [];
   } else {
-    for (const k of used) G.grid[k].length = 0;
-    for (const k of zused) ZG[k].length = 0;
+    for (let i = 0; i < used.length; i++) GN[used[i]] = 0;
+    for (let i = 0; i < zused.length; i++) ZN[zused[i]] = 0;
   }
-  used = [];
-  zused = [];
+  used.length = 0;
+  zused.length = 0;
   ZROW.fill(0);
+  ROW.fill(0);
   const grid = G.grid,
     ag = G.ag;
   for (let i = 0; i < ag.length; i++) {
@@ -248,14 +256,17 @@ function hash() {
     if (gy > GH - 1) gy = GH - 1;
     if (gx > GW - 1) gx = GW - 1;
     const k = gy * GW + gx,
-      c = grid[k];
-    if (!c.length) used.push(k);
-    c.push(a);
+      n = GN[k];
+    if (!n) used.push(k);
+    grid[k][n] = a;
+    GN[k] = n + 1;
+    ROW[gy]++;
     const ty = a.type;
     if (ty === "z" || ty === "i" || ty === "s") {
-      const zc = ZG[k];
-      if (!zc.length) zused.push(k);
-      zc.push(a);
+      const zn = ZN[k];
+      if (!zn) zused.push(k);
+      ZG[k][zn] = a;
+      ZN[k] = zn + 1;
       ZROW[gy]++;
     }
   }
@@ -271,8 +282,11 @@ function eachZ(x, y, r, fn) {
   for (let gy = Math.max(0, cy - R2); gy <= Math.min(GH - 1, cy + R2); gy++) {
     if (!ZROW[gy]) continue;
     for (let gx = x0; gx <= x1; gx++) {
-      const c = ZG[gy * GW + gx];
-      for (let i = 0; i < c.length; i++) fn(c[i]);
+      const k = gy * GW + gx,
+        n = ZN[k];
+      if (!n) continue;
+      const c = ZG[k];
+      for (let i = 0; i < n; i++) fn(c[i]);
     }
   }
 }
@@ -288,9 +302,19 @@ function each(x, y, r, fn) {
   const cx = (x / CS) | 0,
     cy = (y / CS) | 0,
     R2 = Math.ceil(r / CS);
-  for (let gy = Math.max(0, cy - R2); gy <= Math.min(GH - 1, cy + R2); gy++)
-    for (let gx = Math.max(0, cx - R2); gx <= Math.min(GW - 1, cx + R2); gx++)
-      for (const b of G.grid[gy * GW + gx]) fn(b);
+  const x0 = Math.max(0, cx - R2),
+    x1 = Math.min(GW - 1, cx + R2),
+    grid = G.grid;
+  for (let gy = Math.max(0, cy - R2); gy <= Math.min(GH - 1, cy + R2); gy++) {
+    if (!ROW[gy]) continue;
+    for (let gx = x0; gx <= x1; gx++) {
+      const k = gy * GW + gx,
+        n = GN[k];
+      if (!n) continue;
+      const c = grid[k];
+      for (let i = 0; i < n; i++) fn(c[i]);
+    }
+  }
 }
 // look around every third tick (each agent on its own beat); in between, keep tracking what they last saw
 // zOnly: pred only ever matches the dead, so search the zombie grid
