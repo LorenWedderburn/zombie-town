@@ -952,6 +952,8 @@ const RULES = {
     patientZeroRestFor: [8, 15], // seconds patient zero lies still after being "put down" before it bites anyone
     // windows and doors
     windowBreakIn: 1.5, // seconds of battering to smash a window
+    fenceFlop: 1, // seconds of pushing at a garden fence or hedge before a zombie after someone flops over it...
+    fenceFlopIdle: 5, // ...and for one just wandering
     windowIdleBattering: 0.04, // battering rate when not chasing anyone (chasing is 1)
     plankDamage: 3, // window plank strength lost per second of battering
     doorDamage: 2.5, // door barricade lost per second of battering
@@ -1428,6 +1430,7 @@ const RULES = {
     localPubs: 3, // pubs on side streets out in the estates (fewer if there's no room)
     detachedOnly: true, // Ren: every house detached, in its own garden (the terrace/semi shares below are then unused)
     detachedGap: 2, // tiles of garden kept clear all round a detached house (houses at least twice this apart)
+    fenceOut: 2, // tiles from the house walls to its garden fence or hedge (1 would put it hard against the walls)
     coreRadius: 40, // tiles from the market square: the old centre...
     coreTerraces: 0.6, // ...where this share of homes are terraces (the rest semis)
     innerRadius: 95, // the inner suburbs, out to here...

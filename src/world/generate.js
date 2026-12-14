@@ -607,17 +607,20 @@ function fenceRect(r, side, gate = 3, tile = FENCE, overPave = true) {
         set(x, y, tile);
     }
 }
-// Back gardens: a hedge or fence one tile out from each house's walls, round the sides and back,
+// Back gardens: a hedge or fence RULES.housing.fenceOut tiles out from each house's walls, round the sides and back,
 // with a gap for a side gate nearest the front on each side. The front stays open to the street.
 function gardens() {
   const gates = [];
+  G.lowFence = new Uint8Array(W * H);
   for (const l of G.L) {
     if (l.kind !== "house" || !l.front || l.caravan) continue;
-    const tile = random() < RULES.housing.hedgeChance ? HEDGE : FENCE,
-      x0 = l.x0 - 1,
-      y0 = l.y0 - 1,
-      x1 = l.x0 + l.w,
-      y1 = l.y0 + l.h;
+    // the fence stands out in the garden, leaving a path all round the house between it and the walls
+    const g = RULES.housing.fenceOut,
+      tile = random() < RULES.housing.hedgeChance ? HEDGE : FENCE,
+      x0 = l.x0 - g,
+      y0 = l.y0 - g,
+      x1 = l.x0 + l.w - 1 + g,
+      y1 = l.y0 + l.h - 1 + g;
     for (let y = y0; y <= y1; y++)
       for (let x = x0; x <= x1; x++) {
         if (x > x0 && x < x1 && y > y0 && y < y1) continue;
@@ -638,12 +641,18 @@ function gardens() {
           continue;
         }
         const tt = map[y * W + x];
-        if (tt === GRASS || tt === TREE) set(x, y, tile);
+        if (tt === GRASS || tt === TREE) {
+          set(x, y, tile);
+          G.lowFence[y * W + x] = 1; // low enough for the dead to flop over (movement.js blocked)
+        }
       }
   }
   // a neighbour's hedge never closes off a side gate
   for (const i of gates)
-    if (map[i] === HEDGE || map[i] === FENCE) set(i % W, (i / W) | 0, GRASS);
+    if (map[i] === HEDGE || map[i] === FENCE) {
+      set(i % W, (i / W) | 0, GRASS);
+      G.lowFence[i] = 0;
+    }
 }
 // Woodland: open land well away from roads, buildings and fields grows into woods, thicker the
 // further from anything it is. Trees stay sparse enough to walk between.

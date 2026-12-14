@@ -122,6 +122,22 @@ function blocked(a, x, y) {
   }
   const i = Math.floor(y) * W + Math.floor(x);
   const onIt = fb[i] === 1 && i === Math.floor(a.y) * W + Math.floor(a.x); // already up on it: free to get down
+  // the dead can't climb, but push at a low garden fence or hedge long enough and they flop over it
+  // (only garden fences: the tall fences round yards and depots keep them out)
+  if (a.type === "z" && G.lowFence && G.lowFence[i]) {
+    const h = Math.floor(a.y) * W + Math.floor(a.x);
+    if (G.lowFence[h]) {
+      a.flop = 0;
+      return false; // already on top of it: tumble off
+    }
+    a.flop = (a.flop || 0) + DT;
+    return (
+      a.flop <
+      (a.chase || a.chaseMv || a.heardAt
+        ? RULES.zombies.fenceFlop
+        : RULES.zombies.fenceFlopIdle)
+    );
+  }
   if (
     solid(x, y) &&
     !onIt &&
