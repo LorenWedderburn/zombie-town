@@ -1430,7 +1430,8 @@ const RULES = {
     localPubs: 3, // pubs on side streets out in the estates (fewer if there's no room)
     detachedOnly: true, // Ren: every house detached, in its own garden (the terrace/semi shares below are then unused)
     detachedGap: 2, // tiles of garden kept clear all round a detached house (houses at least twice this apart)
-    fenceOut: 2, // tiles from the house walls to its garden fence or hedge (1 would put it hard against the walls)
+    spacing: 8, // tiles kept clear of other buildings beside and behind a house: twice fenceOut, so neighbours share one boundary fence (like real back gardens)
+    fenceOut: 4, // tiles of yard between the house walls and its garden fence or hedge: room to walk all the way round
     coreRadius: 40, // tiles from the market square: the old centre...
     coreTerraces: 0.6, // ...where this share of homes are terraces (the rest semis)
     innerRadius: 95, // the inner suburbs, out to here...

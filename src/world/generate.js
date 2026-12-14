@@ -609,6 +609,41 @@ function fenceRect(r, side, gate = 3, tile = FENCE, overPave = true) {
 }
 // Back gardens: a hedge or fence RULES.housing.fenceOut tiles out from each house's walls, round the sides and back,
 // with a gap for a side gate nearest the front on each side. The front stays open to the street.
+// Never a fence or hedge hard against a home's walls, or across anyone's doorway: any fence or
+// hedge tile touching a house or farmhouse wall, or within two tiles of a door, comes out again.
+// Run once the whole map is laid out, so every kind of fence (gardens, fields, yards) is caught.
+function clearDoorsteps() {
+  const homey = new Set(["house", "farmhouse", "flats", "hut"]);
+  for (let i = 0; i < W * H; i++) {
+    if (map[i] !== FENCE && map[i] !== HEDGE) continue;
+    const x = i % W,
+      y = (i / W) | 0;
+    let clear = false;
+    for (let dy = -2; dy <= 2 && !clear; dy++)
+      for (let dx = -2; dx <= 2; dx++) {
+        const xx = x + dx,
+          yy = y + dy;
+        if (xx < 0 || yy < 0 || xx >= W || yy >= H) continue;
+        const j = yy * W + xx,
+          t = map[j];
+        if (
+          t === DOOR ||
+          (Math.abs(dx) <= 1 &&
+            Math.abs(dy) <= 1 &&
+            (t === WALL || t === WINDOW || t === FLOOR) &&
+            bid[j] >= 0 &&
+            homey.has(G.L[bid[j]].kind))
+        ) {
+          clear = true;
+          break;
+        }
+      }
+    if (clear) {
+      set(x, y, GRASS);
+      G.lowFence[i] = 0;
+    }
+  }
+}
 function gardens() {
   const gates = [];
   G.lowFence = new Uint8Array(W * H);
@@ -1883,6 +1918,28 @@ function genTown() {
           ],
         ].sort((p, q) => q[1] - p[1]);
         if (sides[0][1] < 2) continue;
+        // no other building within RULES.housing.spacing tiles of its sides and back, so neighbours'
+        // garden fences end up well apart (the front can sit closer: it faces the street)
+        {
+          const S = H0.spacing,
+            f = sides[0][0];
+          let x0b = x0 - (f === "w" ? m : S),
+            x1b = x0 + w - 1 + (f === "e" ? m : S),
+            y0b = y0 - (f === "n" ? m : S),
+            y1b = y0 + h - 1 + (f === "s" ? m : S);
+          let clash = false;
+          for (
+            let y = Math.max(0, y0b);
+            y <= Math.min(H - 1, y1b) && !clash;
+            y++
+          )
+            for (let x = Math.max(0, x0b); x <= Math.min(W - 1, x1b); x++)
+              if (bid[y * W + x] >= 0) {
+                clash = true;
+                break;
+              }
+          if (clash) continue;
+        }
         for (let k = 0; k < n; k++)
           if (w === A)
             building("house", x0 + k * a, y0, a, h, "res", true, sides[0][0]);
@@ -2633,6 +2690,7 @@ function genTown() {
       l.name = l.base = "No. " + n++;
   computeParks();
   furnish();
+  clearDoorsteps(); // no fence hard against a home or across a doorway
   placeWindows();
   nameTown();
 }
