@@ -237,17 +237,26 @@ function hash() {
   used = [];
   zused = [];
   ZROW.fill(0);
-  for (const a of G.ag) {
+  const grid = G.grid,
+    ag = G.ag;
+  for (let i = 0; i < ag.length; i++) {
+    const a = ag[i];
     // light-detail townsfolk are out of everyone's reach by definition (detail.js), so leave them out
     if (a.light) continue;
-    const k =
-      Math.min(GH - 1, (a.y / CS) | 0) * GW + Math.min(GW - 1, (a.x / CS) | 0);
-    if (!G.grid[k].length) used.push(k);
-    G.grid[k].push(a);
-    if (a.type === "z" || a.type === "i" || a.type === "s") {
-      if (!ZG[k].length) zused.push(k);
-      ZG[k].push(a);
-      ZROW[(k / GW) | 0]++;
+    let gy = (a.y / CS) | 0,
+      gx = (a.x / CS) | 0;
+    if (gy > GH - 1) gy = GH - 1;
+    if (gx > GW - 1) gx = GW - 1;
+    const k = gy * GW + gx,
+      c = grid[k];
+    if (!c.length) used.push(k);
+    c.push(a);
+    const ty = a.type;
+    if (ty === "z" || ty === "i" || ty === "s") {
+      const zc = ZG[k];
+      if (!zc.length) zused.push(k);
+      zc.push(a);
+      ZROW[gy]++;
     }
   }
 }

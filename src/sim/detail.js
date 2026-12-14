@@ -13,6 +13,7 @@ import { DT, H, W } from "../core.js";
 import { inL } from "./movement.js";
 import { civWhere } from "./civilians.js";
 import { RULES } from "../rules.js";
+import { dayNo, hour } from "./time.js";
 
 const R = RULES.detail;
 const HC = 8, // tiles per patch of the hot map
@@ -93,8 +94,24 @@ function wakeUp(a) {
 
 // Each tick for a light-detail townsperson, instead of looking around: they stay put until their
 // timetable says it's time to be somewhere else, then switch back to full detail and walk there.
+// The common case (an ordinary townsperson with no errand, shift, plan to leave or reason to hide) is
+// worked out here exactly as civWhere would, without its other checks; anything else, and the first
+// look at a new evening (which picks where they'll go), goes to civWhere itself.
+const C = RULES.civilians;
 function lightTick(a) {
-  if (!inL(a, civWhere(a))) wakeUp(a);
+  let l;
+  if (a.type === "c" && !a.leaving && !a.hide && !a.errand && !a.shift) {
+    const h = (hour() + a.off + 24) % 24;
+    if (h >= C.homeFrom || h < C.homeUntil) l = a.home;
+    else if (h < C.workUntil)
+      l =
+        h >= C.lunchFrom && h < C.lunchUntil && a.lunch && a.lunchAt
+          ? a.lunchAt
+          : a.job;
+    else if (a.eveD === dayNo()) l = a.eve;
+    else l = civWhere(a);
+  } else l = civWhere(a);
+  if (!inL(a, l)) wakeUp(a);
 }
 
 export { detailTick, lightTick, reset as resetDetail };
