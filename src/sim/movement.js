@@ -217,13 +217,23 @@ const CS = 4,
   GW = Math.ceil(W / CS),
   GH = Math.ceil(H / CS);
 // only the cells filled last tick are emptied, so a big map with few people costs little
-let used = [];
+let used = [],
+  zused = [];
+// a second, much emptier grid of only those who are or could become one of the dead this tick (the
+// dead, the bitten, named survivors): looking for zombies searches this one, not the whole crowd
+let ZG = [];
 function hash() {
   if (G.grid.length !== GW * GH) {
     G.grid = Array.from({ length: GW * GH }, () => []);
+    ZG = Array.from({ length: GW * GH }, () => []);
     used = [];
-  } else for (const k of used) G.grid[k].length = 0;
+    zused = [];
+  } else {
+    for (const k of used) G.grid[k].length = 0;
+    for (const k of zused) ZG[k].length = 0;
+  }
   used = [];
+  zused = [];
   for (const a of G.ag) {
     // light-detail townsfolk are out of everyone's reach by definition (detail.js), so leave them out
     if (a.light) continue;
@@ -231,7 +241,21 @@ function hash() {
       Math.min(GH - 1, (a.y / CS) | 0) * GW + Math.min(GW - 1, (a.x / CS) | 0);
     if (!G.grid[k].length) used.push(k);
     G.grid[k].push(a);
+    if (a.type === "z" || a.type === "i" || a.type === "s") {
+      if (!ZG[k].length) zused.push(k);
+      ZG[k].push(a);
+    }
   }
+}
+// each() over only the dead and those who might turn (see ZG)
+function eachZ(x, y, r, fn) {
+  if (ZG.length !== GW * GH) return each(x, y, r, fn);
+  const cx = (x / CS) | 0,
+    cy = (y / CS) | 0,
+    R2 = Math.ceil(r / CS);
+  for (let gy = Math.max(0, cy - R2); gy <= Math.min(GH - 1, cy + R2); gy++)
+    for (let gx = Math.max(0, cx - R2); gx <= Math.min(GW - 1, cx + R2); gx++)
+      for (const b of ZG[gy * GW + gx]) fn(b);
 }
 function los(a, b) {
   const d = Math.hypot(b.x - a.x, b.y - a.y),
@@ -250,10 +274,11 @@ function each(x, y, r, fn) {
       for (const b of G.grid[gy * GW + gx]) fn(b);
 }
 // look around every third tick (each agent on its own beat); in between, keep tracking what they last saw
-function sense(a, r, pred) {
+// zOnly: pred only ever matches the dead, so search the zombie grid
+function sense(a, r, pred, zOnly = false) {
   if (a.ph === undefined) a.ph = (random() * 3) | 0;
   if ((Math.round(G.clock / DT) + a.ph) % 3 === 0) {
-    const n = nearest(a, r, pred);
+    const n = nearest(a, r, pred, zOnly);
     a.sn = n ? n[0] : null;
     return n;
   }
@@ -270,10 +295,10 @@ function sense(a, r, pred) {
   }
   return [b, d];
 }
-function nearest(a, r, pred) {
+function nearest(a, r, pred, zOnly = false) {
   let best = null,
     bd = r * r;
-  each(a.x, a.y, r, (b) => {
+  (zOnly ? eachZ : each)(a.x, a.y, r, (b) => {
     if (b === a || b.dead || !pred(b)) return;
     const d = (b.x - a.x) ** 2 + (b.y - a.y) ** 2;
     if (d < bd) {
@@ -285,7 +310,7 @@ function nearest(a, r, pred) {
 }
 function zNear(x, y, r) {
   let n = 0;
-  each(x, y, r, (b) => {
+  eachZ(x, y, r, (b) => {
     if (b.type === "z" && !b.dead && (b.x - x) ** 2 + (b.y - y) ** 2 < r * r)
       n++;
   });
@@ -293,7 +318,7 @@ function zNear(x, y, r) {
 }
 function zInside(l) {
   let n = 0;
-  each(l.cx, l.cy, Math.max(l.w, l.h) / 2 + 1, (b) => {
+  eachZ(l.cx, l.cy, Math.max(l.w, l.h) / 2 + 1, (b) => {
     if (b.type === "z" && !b.dead && bid[ti(b)] === l.id) n++;
   });
   return n;
@@ -310,6 +335,23 @@ const D4 = [
 ];
 // reach (optional): give up beyond this many tiles across or down from the start, so a search for
 // somewhere close by that can't be got to doesn't trawl the whole map
+// one neighbour n of tile c in a search: queue it if it can be walked onto; returns the new queue end
+function bfsVisit(c, n, t, pass, b0) {
+  if (seen[n] === stamp) return t;
+  if (pass) {
+    if (!pass(n)) return t;
+  } else {
+    const tt = map[n];
+    if (tt === WALL || tt === TREE || tt === WATER) return t;
+    if (fb[n] ? !CLIMB : (tt === FENCE || tt === HEDGE) && CLIMB < 2) return t;
+    if (tt === WINDOW && !winOpen(G.WIN.get(n))) return t;
+    if (!resOK(n, b0)) return t;
+  }
+  prev[n] = c;
+  seen[n] = stamp;
+  Q[t++] = n;
+  return t;
+}
 function bfs(sx, sy, goal, pass, reach = 1e9) {
   // someone nudged off the edge of the map has no route from where they stand
   if (!(sx >= 0 && sy >= 0 && sx < W && sy < H)) return null;
@@ -322,6 +364,8 @@ function bfs(sx, sy, goal, pass, reach = 1e9) {
   }
   let h = 0,
     t = 0;
+  const sx0 = s % W,
+    sy0 = (s / W) | 0;
   Q[t++] = s;
   prev[s] = -1;
   seen[s] = stamp;
@@ -338,31 +382,13 @@ function bfs(sx, sy, goal, pass, reach = 1e9) {
     }
     const cx = c % W,
       cy = (c / W) | 0;
-    for (const [dx, dy] of D4) {
-      const nx = cx + dx,
-        ny = cy + dy;
-      if (nx < 0 || ny < 0 || nx >= W || ny >= H) continue;
-      if (
-        Math.abs(nx - (s % W)) > reach ||
-        Math.abs(ny - ((s / W) | 0)) > reach
-      )
-        continue;
-      const n = ny * W + nx;
-      if (seen[n] === stamp) continue;
-      if (pass) {
-        if (!pass(n)) continue;
-      } else {
-        const tt = map[n];
-        if (tt === WALL || tt === TREE || tt === WATER) continue;
-        if (fb[n] ? !CLIMB : (tt === FENCE || tt === HEDGE) && CLIMB < 2)
-          continue;
-        if (tt === WINDOW && !winOpen(G.WIN.get(n))) continue;
-        if (!resOK(n, b0)) continue;
-      }
-      prev[n] = c;
-      seen[n] = stamp;
-      Q[t++] = n;
-    }
+    // the four neighbours, in the same order as D4 (so routes come out the same)
+    if (cx + 1 < W && cx + 1 - sx0 <= reach)
+      t = bfsVisit(c, c + 1, t, pass, b0);
+    if (cx > 0 && sx0 - (cx - 1) <= reach) t = bfsVisit(c, c - 1, t, pass, b0);
+    if (cy + 1 < H && cy + 1 - sy0 <= reach)
+      t = bfsVisit(c, c + W, t, pass, b0);
+    if (cy > 0 && sy0 - (cy - 1) <= reach) t = bfsVisit(c, c - W, t, pass, b0);
   }
   // no ordinary way: someone fit enough tries again, climbing: anything when escaping (being chased,
   // or shut in a small pocket they can't walk out of, like a walled back yard), otherwise only

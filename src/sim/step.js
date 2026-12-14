@@ -407,6 +407,7 @@ function step() {
         a,
         night ? RULES.civilians.sightNight : RULES.civilians.sightDay,
         (b) => b.type === "z" && !b.jail,
+        true, // only the dead: search the zombie grid (movement.js)
       );
       if (n && (a.aw || n[1] < RULES.civilians.grabbed)) {
         if (!a.hide)

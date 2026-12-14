@@ -202,6 +202,7 @@ function survivor(s, night) {
         (!b.small ||
           (b.x - s.x) ** 2 + (b.y - s.y) ** 2 <
             (sight * RULES.lifecycle.childSeen) ** 2),
+      true, // only the dead: search the zombie grid (movement.js)
     ),
     // asleep, they only notice it if they wake (sleep.js)
     n = seen && s.sleeping && !stirs(s, seen[1], DT) ? null : seen;
