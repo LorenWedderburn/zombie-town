@@ -310,13 +310,7 @@ const D4 = [
 ];
 // reach (optional): give up beyond this many tiles across or down from the start, so a search for
 // somewhere close by that can't be got to doesn't trawl the whole map
-// With `aim` (a box {x0, y0, x1, y1} the goal lies in) the search heads that way first (A*, with
-// the straight-line tile distance to the box as its guess): the same shortest route, found while
-// looking at far fewer tiles. Without it, it spreads out evenly in every direction.
-const gcost = new Int32Array(W * H),
-  BK = [];
-function bfs(sx, sy, goal, pass, reach = 1e9, aim = null) {
-  if (aim) return astar(sx, sy, goal, pass, reach, aim);
+function bfs(sx, sy, goal, pass, reach = 1e9) {
   // someone nudged off the edge of the map has no route from where they stand
   if (!(sx >= 0 && sy >= 0 && sx < W && sy < H)) return null;
   const s = Math.floor(sy) * W + Math.floor(sx),
@@ -384,97 +378,6 @@ function bfs(sx, sy, goal, pass, reach = 1e9, aim = null) {
       CLIMB = mode;
       try {
         return bfs(sx, sy, goal, pass, reach);
-      } finally {
-        CLIMB = 0;
-      }
-    }
-  }
-  return null;
-}
-// can a search step onto tile n? (the same rules as bfs, for the A* version)
-function stepOK(n, b0, pass) {
-  if (pass) return pass(n);
-  const tt = map[n];
-  if (tt === WALL || tt === TREE || tt === WATER) return false;
-  if (fb[n] ? !CLIMB : (tt === FENCE || tt === HEDGE) && CLIMB < 2)
-    return false;
-  if (tt === WINDOW && !winOpen(G.WIN.get(n))) return false;
-  return resOK(n, b0);
-}
-function astar(sx, sy, goal, pass, reach, aim) {
-  if (!(sx >= 0 && sy >= 0 && sx < W && sy < H)) return null;
-  const s = Math.floor(sy) * W + Math.floor(sx),
-    b0 = bid[s],
-    sxx = s % W,
-    syy = (s / W) | 0,
-    hf = (n) => {
-      const x = n % W,
-        y = (n / W) | 0;
-      return (
-        Math.max(aim.x0 - x, 0, x - aim.x1) +
-        Math.max(aim.y0 - y, 0, y - aim.y1)
-      );
-    };
-  if (++stamp > 4e9) {
-    seen.fill(0);
-    stamp = 1;
-  }
-  BK.length = 0;
-  const push = (n, f) => {
-    (BK[f] || (BK[f] = [])).push(n);
-  };
-  prev[s] = -1;
-  seen[s] = stamp;
-  gcost[s] = 0;
-  push(s, hf(s));
-  let looked = 0;
-  for (let f = 0; f < BK.length; f++) {
-    const b = BK[f];
-    if (!b) continue;
-    for (let k = 0; k < b.length; k++) {
-      const c = b[k];
-      looked++;
-      if (c !== s && goal(c)) {
-        const p = [];
-        let q = c;
-        while (q !== s && q >= 0) {
-          p.push(q);
-          q = prev[q];
-        }
-        BK.length = 0;
-        return p.reverse();
-      }
-      const cx = c % W,
-        cy = (c / W) | 0,
-        g = gcost[c] + 1;
-      for (const [dx, dy] of D4) {
-        const nx = cx + dx,
-          ny = cy + dy;
-        if (nx < 0 || ny < 0 || nx >= W || ny >= H) continue;
-        if (Math.abs(nx - sxx) > reach || Math.abs(ny - syy) > reach) continue;
-        const n = ny * W + nx;
-        if (seen[n] === stamp) continue;
-        if (!stepOK(n, b0, pass)) continue;
-        prev[n] = c;
-        seen[n] = stamp;
-        gcost[n] = g;
-        push(n, g + hf(n));
-      }
-    }
-  }
-  BK.length = 0;
-  // the same climbing retry as bfs
-  if (!pass && !CLIMB && canClimb(BQ.who)) {
-    const mode =
-      BQ.chased || looked < RULES.climbing.pocket
-        ? 2
-        : b0 >= 0 && BQ.dest === b0 && RESK.has(G.L[b0].kind)
-          ? 1
-          : 0;
-    if (mode) {
-      CLIMB = mode;
-      try {
-        return astar(sx, sy, goal, pass, reach, aim);
       } finally {
         CLIMB = 0;
       }
@@ -620,32 +523,22 @@ function farSpotPath(a, l, t) {
 const farFrom = (a, l) =>
   Math.hypot(l.x0 + l.w / 2 - a.x, l.y0 + l.h / 2 - a.y) >
   RULES.walking.flowOver;
-// the tiles a building covers, as a box for the A* search to aim at
-const box = (l) => ({
-  x0: Math.floor(l.x0),
-  y0: Math.floor(l.y0),
-  x1: Math.ceil(l.x0 + l.w) - 1,
-  y1: Math.ceil(l.y0 + l.h) - 1,
-});
 const pathTo = (s, l) => {
   if (s.lFail && s.lFail.id === l.id && G.clock < s.lFail.until) return null;
   if (farFrom(s, l)) {
     const fp = flowPath(s, l);
     if (fp) return fp;
   }
-  // search a small box round the way there first; only if that finds nothing (a long way round a
-  // fence or a river), a much bigger one
-  const near = Math.max(
-      Math.abs(l.cx - s.x) + l.w / 2,
-      Math.abs(l.cy - s.y) + l.h / 2,
-    ),
-    find = (reach) =>
-      asWho(s, l.id, () =>
-        bfs(s.x, s.y, (c) => isIn(c, l.id), undefined, reach, box(l)),
-      );
-  const p =
-    find(near + RULES.walking.searchNear) ||
-    find(near + RULES.walking.searchFar);
+  const reach =
+    Math.max(Math.abs(l.cx - s.x) + l.w / 2, Math.abs(l.cy - s.y) + l.h / 2) +
+    60;
+  const p = asWho(
+    s,
+    l.id,
+    () =>
+      bfs(s.x, s.y, (c) => isIn(c, l.id) && random() < 0.3, undefined, reach) ||
+      bfs(s.x, s.y, (c) => isIn(c, l.id), undefined, reach),
+  );
   if (!p) s.lFail = { id: l.id, until: G.clock + RULES.decisions.noPathRetry };
   return p;
 };

@@ -13,7 +13,7 @@ import { arcHour } from "./arc.js";
 import { lightPull, lightsTick } from "./lights.js";
 import { bitten, bittenTick, shaken } from "./bitten.js";
 import { G } from "../state.js";
-import { detailTick, lightTick, quiet } from "./detail.js";
+import { detailTick, lightTick } from "./detail.js";
 import { DAY, DT, TS, bid, dist, pick, rnd, ti } from "../core.js";
 import { P } from "../settings.js";
 import { RULES } from "../rules.js";
@@ -403,14 +403,11 @@ function step() {
         patientRose(a);
       }
     } else {
-      // out of range of anything that matters, there's nothing to see: skip the look round (detail.js)
-      const n = quiet(a)
-        ? null
-        : sense(
-            a,
-            night ? RULES.civilians.sightNight : RULES.civilians.sightDay,
-            (b) => b.type === "z" && !b.jail,
-          );
+      const n = sense(
+        a,
+        night ? RULES.civilians.sightNight : RULES.civilians.sightDay,
+        (b) => b.type === "z" && !b.jail,
+      );
       if (n && (a.aw || n[1] < RULES.civilians.grabbed)) {
         if (!a.hide)
           story(
