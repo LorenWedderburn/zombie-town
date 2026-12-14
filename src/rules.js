@@ -101,6 +101,8 @@ const RULES = {
   // ---- Walking ----
   walking: {
     survivor: 1.3, // normal walking speed
+    searchNear: 16, // tiles of slack round a short route search (most routes)...
+    searchFar: 60, // ...and round the bigger one tried if that finds nothing
     wallFollow: 2, // seconds the dead keep feeling along a wall in one direction once it's in their way
     flowOver: 60, // tiles: somewhere further than this is reached by the shared route maps, not a full search
     carrying: 1.25, // walking while helping a sick person along

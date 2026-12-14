@@ -83,6 +83,15 @@ function detailTick() {
   G.lightCount = n;
 }
 
+// nobody that matters (a survivor, one of the dead, the sick, an officer) anywhere near: a townsperson
+// walking here has nothing to look out for (RULES.detail.near is kept above every sight range)
+const quiet = (a) => {
+  if (!R.on) return false;
+  const k =
+    Math.min(HH - 1, (a.y / HC) | 0) * HW + Math.min(HW - 1, (a.x / HC) | 0);
+  return !hot[k];
+};
+
 // back to full detail: they carry on from where they are
 function wakeUp(a) {
   a.light = false;
@@ -97,4 +106,4 @@ function lightTick(a) {
   if (!inL(a, civWhere(a))) wakeUp(a);
 }
 
-export { detailTick, lightTick, reset as resetDetail };
+export { quiet, detailTick, lightTick, reset as resetDetail };
