@@ -1508,13 +1508,13 @@ const RULES = {
   },
   // the town's outline: a lumpy oval round the market square, off to one side of the map
   townShape: {
-    x: [0.2, 0.3], // where the market square sits across the map (share of its width)...
+    x: [0.24, 0.32], // where the market square sits across the map (share of its width)...
     y: [0.3, 0.7], // ...and down it
     // a second, smaller town across the countryside, joined to the first by the main road
     second: {
-      x: [0.66, 0.8], // where its centre sits across the map...
+      x: [0.7, 0.8], // where its centre sits across the map...
       y: [0.15, 0.85], // ...and down it
-      apart: 520, // tiles: at least this far from the first town's centre
+      apart: 450, // tiles: at least this far from the first town's centre
       size: 0.7, // its size next to the first town
       offset: 0.25, // at least this share of the map's height up or down from the first town
       // it's a different sort of place: a long, narrow railway-and-mill town laid out on a grid,
@@ -1564,8 +1564,10 @@ const RULES = {
   // ---- the empty east (generate.js): a second lake, two villages and a retail park with a cinema ----
   eastFill: {
     from: 0.5, // only the eastern part of the map, from this far across
-    lakeClear: 22, // tiles of open ground the lake needs round it
-    lakeSize: [8, 12], // radius of the lake's main pool
+    lakeFrom: 0.72, // the big lake goes in the far east, from this far across
+    lakeClear: 40, // tiles of open ground the lake needs round it
+    lakeSize: [28, 34], // radius of the lake's main pool
+    isle: [7, 10], // radius of the wooded island in it (nobody can reach it: no boats on this lake)
     villageClear: 34, // tiles of open ground a village needs round it
     streetLength: 70, // tiles: the village street
     shops: 2, // small shops besides the village stores
@@ -1613,7 +1615,7 @@ const RULES = {
     farms: 14, // farmsteads down lanes off the country roads (each with its own fields)
     edgeHouses: 30, // big houses dotted along the roads just beyond the edge of town...
     edgeReach: 0.3, // ...within this share of the way out along each road
-    fieldEvery: 1100, // one try at a field per this many square tiles of countryside
+    fieldEvery: 0, // one try at a loose field per this many square tiles of countryside (0: none, Ren: farms keep their own fields, nothing in between)
     copseEvery: 1300, // one copse of trees per this many square tiles of countryside
   },
 

@@ -2397,12 +2397,12 @@ function genTown() {
       }
     };
     // the most open spot in the east with at least `need` tiles clear all round, or null
-    const openSpot = (need, near) => {
+    const openSpot = (need, near, from = E.from) => {
       clearance();
       let best = -1,
         bv = -1e9;
       for (let y = need; y < H - need; y += 3)
-        for (let x = Math.floor(W * E.from); x < W - need; x += 3) {
+        for (let x = Math.floor(W * from); x < W - need; x += 3) {
           const v =
             clr[y * W + x] +
             random() * 4 -
@@ -2508,16 +2508,37 @@ function genTown() {
       SHOPS = ["bakery", "newsagent", "chippy", "butcher", "pharmacy"];
     // the lake: a few overlapping pools with trees round the shore
     {
-      const q = openSpot(E.lakeClear);
+      const q =
+        openSpot(E.lakeClear, null, E.lakeFrom) ||
+        openSpot(E.lakeClear * 0.6, null, E.lakeFrom) ||
+        openSpot(E.lakeClear);
       if (q) {
-        const parts = [[q.x, q.y, rnd(...E.lakeSize)]];
-        for (let k = 0; k < 3; k++)
+        const R0 = rnd(...E.lakeSize),
+          parts = [[q.x, q.y, R0]],
+          a0 = rnd(0, Math.PI * 2);
+        // bays and arms round the main pool, so it isn't a plain circle
+        for (let k = 0; k < 4; k++) {
+          const a = a0 + (k * Math.PI) / 2 + rnd(-0.5, 0.5),
+            d = R0 * rnd(0.6, 0.95);
           parts.push([
-            q.x + rnd(-8, 8),
-            q.y + rnd(-6, 6),
-            rnd(E.lakeSize[0] * 0.6, E.lakeSize[1] * 0.8),
+            q.x + Math.cos(a) * d,
+            q.y + Math.sin(a) * d * 0.8,
+            R0 * rnd(0.35, 0.6),
           ]);
+        }
         for (const [x, y, r] of parts) disc(x, y, r, WATER);
+        // a wooded island a little off the middle
+        {
+          const ir = rnd(...E.isle),
+            ix = Math.round(q.x + rnd(-8, 8)),
+            iy = Math.round(q.y + rnd(-8, 8));
+          for (let yy = Math.floor(iy - ir); yy <= iy + ir; yy++)
+            for (let xx = Math.floor(ix - ir); xx <= ix + ir; xx++) {
+              const d = Math.hypot(xx + 0.5 - ix, yy + 0.5 - iy);
+              if (d < ir && map[yy * W + xx] === WATER)
+                set(xx, yy, d < ir - 1.5 && random() < 0.55 ? TREE : GRASS);
+            }
+        }
         for (const [x, y, r] of parts)
           for (let yy = Math.floor(y - r); yy <= y + r; yy++)
             for (let xx = Math.floor(x - r); xx <= x + r; xx++)
@@ -2638,7 +2659,8 @@ function genTown() {
       }
     }
   }
-  for (let k = 0; k < (W * H - ZN) / RULES.countryside.fieldEvery; k++) {
+  const fEvery = RULES.countryside.fieldEvery;
+  for (let k = 0; fEvery > 0 && k < (W * H - ZN) / fEvery; k++) {
     const x = ri(4, W - 14),
       y = ri(3, H - 12);
     if (inZ(x, y) || inZ(x + 11, y + 8)) continue;
