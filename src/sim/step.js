@@ -108,9 +108,15 @@ function step() {
   wardsTick();
   const night = darkness() > 0.5,
     zsp = P.zs * (night ? RULES.zombies.nightSpeed : 1);
-  const pst = G.L.find((l) => l.kind === "police");
+  const pst = placesOf().pst;
   if (pst) {
-    const j = G.ag.filter((a) => a.jail === pst && a.type === "z");
+    // count first: almost always nobody's in the cells, so don't build a list every tick
+    let nj = 0;
+    for (const a of G.ag) if (a.jail === pst && a.type === "z") nj++;
+    const j =
+      nj >= RULES.police.cellsBreakAt
+        ? G.ag.filter((a) => a.jail === pst && a.type === "z")
+        : [];
     if (
       j.length >= RULES.police.cellsBreakAt &&
       random() < (DT * RULES.police.cellsBreakRate) / TS
@@ -124,7 +130,7 @@ function step() {
       );
     }
   }
-  for (const l of G.L)
+  for (const l of placesOf().fields)
     if (l.kind === "field") {
       l.rg += DT;
       if (l.rg > RULES.fields.regrowEvery * TS) {
@@ -437,6 +443,35 @@ function step() {
   }
   for (const v of G.V) vehicleStep(v);
   G.movers = G.V.filter((v) => v.driver && v.spd > 1);
+  // most ticks nobody died: skip the clear-up passes (and copying the whole crowd) entirely
+  let anyDead = false;
+  for (const a of G.ag)
+    if (a.dead) {
+      anyDead = true;
+      break;
+    }
+  if (anyDead) clearUpDead();
+  for (const s of G.shots) s.l -= DT;
+  if (G.shots.length) G.shots = G.shots.filter((s) => s.l > 0);
+}
+
+// the police station and the crop fields never change once the map is made: find them once per map
+let PL = null,
+  PLfor = null;
+function placesOf() {
+  if (PLfor !== G.L || PL.n !== G.L.length) {
+    PLfor = G.L;
+    PL = {
+      n: G.L.length,
+      pst: G.L.find((l) => l.kind === "police"),
+      fields: G.L.filter((l) => l.kind === "field"),
+    };
+  }
+  return PL;
+}
+
+// bodies left behind, patient zero kept going, the dead taken off the list
+function clearUpDead() {
   for (const a of G.ag)
     if (a.dead && a.corpse && a.name) {
       corpse(a.x, a.y, a.first);
@@ -460,8 +495,6 @@ function step() {
       a.idleT = rnd(...RULES.zombies.patientZeroRestFor);
     }
   G.ag = G.ag.filter((a) => !a.dead);
-  for (const s of G.shots) s.l -= DT;
-  G.shots = G.shots.filter((s) => s.l > 0);
 }
 
 export { step };

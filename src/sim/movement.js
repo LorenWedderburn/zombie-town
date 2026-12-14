@@ -222,6 +222,8 @@ let used = [],
 // a second, much emptier grid of only those who are or could become one of the dead this tick (the
 // dead, the bitten, named survivors): looking for zombies searches this one, not the whole crowd
 let ZG = [];
+// how many of those are in each row of the grid: searches skip empty rows (most of them, early on)
+const ZROW = new Int32Array(GH);
 function hash() {
   if (G.grid.length !== GW * GH) {
     G.grid = Array.from({ length: GW * GH }, () => []);
@@ -234,6 +236,7 @@ function hash() {
   }
   used = [];
   zused = [];
+  ZROW.fill(0);
   for (const a of G.ag) {
     // light-detail townsfolk are out of everyone's reach by definition (detail.js), so leave them out
     if (a.light) continue;
@@ -244,6 +247,7 @@ function hash() {
     if (a.type === "z" || a.type === "i" || a.type === "s") {
       if (!ZG[k].length) zused.push(k);
       ZG[k].push(a);
+      ZROW[(k / GW) | 0]++;
     }
   }
 }
@@ -253,9 +257,15 @@ function eachZ(x, y, r, fn) {
   const cx = (x / CS) | 0,
     cy = (y / CS) | 0,
     R2 = Math.ceil(r / CS);
-  for (let gy = Math.max(0, cy - R2); gy <= Math.min(GH - 1, cy + R2); gy++)
-    for (let gx = Math.max(0, cx - R2); gx <= Math.min(GW - 1, cx + R2); gx++)
-      for (const b of ZG[gy * GW + gx]) fn(b);
+  const x0 = Math.max(0, cx - R2),
+    x1 = Math.min(GW - 1, cx + R2);
+  for (let gy = Math.max(0, cy - R2); gy <= Math.min(GH - 1, cy + R2); gy++) {
+    if (!ZROW[gy]) continue;
+    for (let gx = x0; gx <= x1; gx++) {
+      const c = ZG[gy * GW + gx];
+      for (let i = 0; i < c.length; i++) fn(c[i]);
+    }
+  }
 }
 function los(a, b) {
   const d = Math.hypot(b.x - a.x, b.y - a.y),
