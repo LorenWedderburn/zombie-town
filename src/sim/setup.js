@@ -200,7 +200,14 @@ function reset(townSeed, runSeed, replay = []) {
         },
         biteSpot: null,
       });
-      giveBag(s, s.inv); // the starting counts become real items (items.js)
+      // the starting counts become real items (items.js): food and water go in the kitchen at home,
+      // not in their hands, and the bag starts with only what they'd really carry about
+      const start = s.inv;
+      giveBag(s, { ...start, food: 0, water: 0 });
+      if (s.home.stock) {
+        s.home.stock.food += start.food;
+        s.home.stock.water += start.water;
+      }
       s.keys = [home.id]; // the key to their own front door (keys.js)
       s.name = s.first + " " + sur;
       if (home.kind === "farmhouse" && !has(s, "Farmer"))

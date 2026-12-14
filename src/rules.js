@@ -1905,7 +1905,7 @@ const RULES = {
     hunger: [10, 40],
     thirst: [10, 40],
     tiredness: [0, 30],
-    food: [0, 2], // food and water in their pockets
+    food: [0, 2], // extra food and water in each survivor's kitchen at home (not carried)
     water: [0, 2],
     strangerTrust: [15, 30], // trust between people who don't know each other
     trustJitter: 5, // each starting bond is up to this much higher or lower
