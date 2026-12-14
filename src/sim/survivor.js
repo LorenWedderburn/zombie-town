@@ -32,6 +32,7 @@ import {
   nearest,
   pathToP,
   slide,
+  steer,
   zNear,
 } from "./movement.js";
 import { alive, has, trust } from "./people.js";
@@ -67,6 +68,19 @@ import { remember } from "./memories.js";
 import { boatGoal, rowTick } from "./boats.js";
 import { hideNow, hideTick } from "./hiding.js";
 
+// Running away: straight on if they can; with a wall or fence in the way, along it (movement.js
+// steer). Boxed in with nowhere to go, they stop running and think again instead of standing there
+// "running" on the spot.
+function runOn(s, sp) {
+  const x = s.x,
+    y = s.y;
+  slide(s, sp);
+  if (Math.abs(s.x - x) + Math.abs(s.y - y) > sp * DT * 0.2) return;
+  steer(s, sp);
+  if (Math.abs(s.x - x) + Math.abs(s.y - y) > sp * DT * 0.2) return;
+  s.fleeT = 0;
+  s.status = "Cornered";
+}
 function survivor(s, night) {
   const dd = DT / TS;
   s.hunger = Math.min(
@@ -257,7 +271,7 @@ function survivor(s, night) {
       if (hideNow(s, z, kn)) return;
       if (freezes(s)) return;
       s.a = Math.atan2(s.y - z.y, s.x - z.x) + rnd(-0.4, 0.4);
-      slide(
+      runOn(
         s,
         (has(s, "Athlete")
           ? RULES.traits.Athlete.fleeSpeed
@@ -387,7 +401,7 @@ function survivor(s, night) {
       if (hideNow(s, z, kn)) return;
       if (freezes(s)) return;
       s.a = Math.atan2(s.y - z.y, s.x - z.x) + rnd(-0.4, 0.4);
-      slide(
+      runOn(
         s,
         (has(s, "Athlete")
           ? RULES.traits.Athlete.fleeSpeed
@@ -408,7 +422,7 @@ function survivor(s, night) {
   }
   if (s.fleeT > 0) {
     s.fleeT -= DT;
-    slide(
+    runOn(
       s,
       (has(s, "Athlete")
         ? RULES.traits.Athlete.keepRunningSpeed
