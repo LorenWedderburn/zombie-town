@@ -557,6 +557,28 @@ const district = (l) =>
   Math.floor((l.x0 + l.w / 2) / DIST) +
   "," +
   Math.floor((l.y0 + l.h / 2) / DIST);
+// What each tile is, for the route maps: 0 open ground, 1 never passable (walls, trees, fences,
+// hedges, water), 2 a window (passable only when open), 3 part of a building (rules depend on
+// which). Tiles never change type once the town is made, so this is worked out once per town.
+let KIND_OF = null,
+  KIND_FOR = null;
+function tileKinds() {
+  if (KIND_OF && KIND_FOR === G.L) return KIND_OF;
+  KIND_OF = KIND_OF || new Uint8Array(W * H);
+  KIND_FOR = G.L;
+  for (let n = 0; n < W * H; n++) {
+    const tt = map[n];
+    KIND_OF[n] =
+      tt === WALL || tt === TREE || tt === FENCE || tt === HEDGE || tt === WATER
+        ? 1
+        : tt === WINDOW
+          ? 2
+          : bid[n] >= 0
+            ? 3
+            : 0;
+  }
+  return KIND_OF;
+}
 function flowTo(l) {
   const home = RESK.has(l.kind),
     key = home ? district(l) : l.id;
@@ -617,39 +639,38 @@ function flowTo(l) {
         }
       }
   }
+  // (the hot loop of route-map building: neighbours written out by hand, and the tiles that never
+  // change looked up from tileKinds(); the same distances as before)
+  const K = tileKinds();
+  let cv = 0;
+  const visit = (n, nx, ny) => {
+    const j = (ny - Y0) * fw + nx - X0;
+    if (a[j] !== FNONE) return;
+    const k = K[n];
+    if (k === 1 || fb[n]) return;
+    if (k === 2 && !winOpen(G.WIN.get(n))) return;
+    if (k === 3) {
+      const b = bid[n];
+      if (home || b !== l.id) {
+        const o = G.L[b];
+        if (RESK.has(o.kind)) return;
+        // no shortcuts through other buildings on the shared route maps (the shopping centre's walkway excepted)
+        const tt = map[n];
+        if (!THROUGH.has(o.kind) && (tt === FLOOR || tt === DOOR)) return;
+      }
+    }
+    a[j] = cv;
+    Q[t++] = n;
+  };
   while (h < t) {
     const c = Q[h++],
       cx = c % W,
-      cy = (c / W) | 0,
-      v = a[(cy - Y0) * fw + cx - X0] + 1;
-    for (const [dx, dy] of D4) {
-      const nx = cx + dx,
-        ny = cy + dy;
-      if (nx < X0 || ny < Y0 || nx >= X1 || ny >= Y1) continue;
-      const n = ny * W + nx,
-        j = (ny - Y0) * fw + nx - X0;
-      if (a[j] !== FNONE) continue;
-      const tt = map[n];
-      if (
-        tt === WALL ||
-        tt === TREE ||
-        tt === FENCE ||
-        tt === HEDGE ||
-        tt === WATER ||
-        fb[n]
-      )
-        continue;
-      if (tt === WINDOW && !winOpen(G.WIN.get(n))) continue;
-      const b = bid[n];
-      if (b >= 0 && (home || b !== l.id)) {
-        const o = G.L[b];
-        if (RESK.has(o.kind)) continue;
-        // no shortcuts through other buildings on the shared route maps (the shopping centre's walkway excepted)
-        if (!THROUGH.has(o.kind) && (tt === FLOOR || tt === DOOR)) continue;
-      }
-      a[j] = v;
-      Q[t++] = n;
-    }
+      cy = (c / W) | 0;
+    cv = a[(cy - Y0) * fw + cx - X0] + 1;
+    if (cx > X0) visit(c - 1, cx - 1, cy);
+    if (cx + 1 < X1) visit(c + 1, cx + 1, cy);
+    if (cy > Y0) visit(c - W, cx, cy - 1);
+    if (cy + 1 < Y1) visit(c + W, cx, cy + 1);
   }
   FLOW.set(key, f);
   // each map is the size of the whole town, so only the most recently made ones are kept
